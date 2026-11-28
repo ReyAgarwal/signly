@@ -67,7 +67,7 @@ export const LETTER_STEPS = {
   V: ['Hold your index and middle fingers straight up and spread apart.', 'Curl your ring and pinky fingers; your thumb holds them down.', 'Palm faces forward.'],
   W: ['Hold your index, middle, and ring fingers up and spread apart.', 'Your thumb holds your pinky down.', 'Palm faces forward.'],
   X: ['Make a fist, then raise your index finger.', 'Bend it into a hook at the two top joints.', 'Thumb rests on the curled fingers. Palm faces a little toward your other hand.'],
-  Y: ['Stick your thumb and pinky straight out.', 'Curl your three middle fingers down.', 'Palm faces forward.'],
+  Y: ['Curl your three middle fingers down.', 'Stick your thumb out to the side, angled up, and your pinky up and out.', 'Palm faces forward.'],
   Z: ['Point your index finger up (other fingers curled, thumb on them).', 'Draw a Z in the air: across, diagonally down and back, then across again.', 'Left-handed signers draw a mirror-image Z.'],
 };
 

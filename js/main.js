@@ -13,7 +13,6 @@
  *
  * Where the coach's knowledge comes from (the "pool" k-NN searches):
  *   - reference: ~6,000 hands of real signers from public datasets (always)
- *   - teacher:   samples added on the Add Samples screen (optional)
  *   - learned:   your own correct signs, saved only when the real signers
  *                strongly agree (see learning.js), if "keep learning" is on
  *
@@ -27,7 +26,7 @@ import { classify, evaluateUnseenPeople } from './classifier.js';
 import { allFingerBends, buildAllTemplates } from './hints.js';
 import { handFeatures } from './features.js';
 import { loadReferenceHands } from './reference.js';
-import { shouldLearn, addLearnedSample, countBySource } from './learning.js';
+import { shouldLearn, addLearnedSample, countLearned } from './learning.js';
 import { STATIC_LETTERS, isMotionLetter } from './letters.js';
 import { addAttempt, makeAttempt, practiceStreak, lettersToPractice } from './progress.js';
 import { FactDeck } from './facts.js';
@@ -41,7 +40,6 @@ import {
 } from './ui.js';
 import { shortcutFor } from './keyboard.js';
 import { drawLiveHand, clearCanvas, matchCanvasToVideo } from './draw.js';
-import { createRecordMode } from './modes/recordMode.js';
 import { createFreeMode } from './modes/freeMode.js';
 import { createLearnMode } from './modes/learnMode.js';
 import { createSpellMode } from './modes/spellMode.js';
@@ -75,10 +73,7 @@ const app = {
   handMirrored: false,
   isTrackerReady: () => cameraState === 'ready',
   sampleCounts: countKnownSamplesPerLetter,
-  addedCounts: countAddedSamplesPerLetter,
   knownLetters: listKnownLetters,
-  addSamples: addTeacherSamples,
-  deleteSamplesFor: deleteTeacherSamplesFor,
   recordAttempt: recordAttempt,
   learnFrom: learnFrom,
   setBestScore: setBestScore,
@@ -86,7 +81,6 @@ const app = {
   masteredLetters: listMasteredLetters,
   weakestLetters: listWeakestLetters,
   setSetting: setSetting,
-  openRecord: (letter) => openModeWithLetter('record', letter),
 };
 
 // ---------- Camera and tracker state ----------
@@ -129,26 +123,24 @@ function toPoolEntry(sample) {
   return {
     letter: sample.letter,
     features: handFeatures(featuresToPoints(sample.features)),
-    source: sample.source ?? 'teacher',
-    group: sample.group ?? 'added',
+    source: sample.source ?? 'learned',
+    group: sample.group ?? 'you',
   };
 }
 
 /**
- * Rebuilds the TRUSTED knowledge: real signers + teacher-added samples.
- * This makes the letter templates (for finger hints and the reference
- * skeleton) and the trusted k-NN pool. The ~6,000 reference entries are
- * computed once and reused, because that's the slow part.
+ * Builds the TRUSTED knowledge: the real signers only. This makes the letter
+ * templates (for finger hints) and the trusted k-NN pool. The ~6,000
+ * reference entries are computed once and reused, because that's the slow part.
  * @returns {void}
  */
 function rebuildTrusted() {
   if (app.referencePool.length !== app.reference.length) {
     app.referencePool = app.reference.map(toPoolEntry);
+    // Templates come only from the real signers, never from what was learned from you.
+    app.templates = buildAllTemplates(app.reference);
   }
-  const teacherSamples = app.data.samples.filter((s) => s.source !== 'learned');
-  // Templates come only from TRUSTED samples, never from what was learned from you.
-  app.templates = buildAllTemplates([...app.reference, ...teacherSamples]);
-  app.trustedPool = [...app.referencePool, ...teacherSamples.map(toPoolEntry)];
+  app.trustedPool = app.referencePool;
 }
 
 /**
@@ -183,27 +175,13 @@ function onSamplesChanged() {
 }
 
 /**
- * Counts trusted samples (real signers + teacher-added) for each letter.
+ * Counts the real signers' samples for each letter.
  * @returns {Object<string, number>} letter -> number of samples.
  */
 function countKnownSamplesPerLetter() {
   const counts = {};
   for (const sample of app.trustedPool) {
     counts[sample.letter] = (counts[sample.letter] ?? 0) + 1;
-  }
-  return counts;
-}
-
-/**
- * Counts samples added on the Add Samples screen, for each letter.
- * @returns {Object<string, number>} letter -> number of added samples.
- */
-function countAddedSamplesPerLetter() {
-  const counts = {};
-  for (const sample of app.data.samples) {
-    if (sample.source !== 'learned') {
-      counts[sample.letter] = (counts[sample.letter] ?? 0) + 1;
-    }
   }
   return counts;
 }
@@ -256,8 +234,8 @@ function setSetting(name, value) {
 }
 
 /**
- * Opens Add Samples or Learn with a letter already chosen.
- * @param {'record'|'learn'} screenName - Which screen.
+ * Opens Learn with a letter already chosen.
+ * @param {'learn'} screenName - Which screen.
  * @param {string} letter - The letter to select.
  * @returns {void}
  */
@@ -370,28 +348,6 @@ function openLetterFromAlphabet(letter) {
   } else {
     openModeWithLetter('learn', letter);
   }
-}
-
-/**
- * Adds samples recorded on the Add Samples screen (by a teacher / fluent signer).
- * @param {Array<Object>} newSamples - Samples from the Add Samples screen.
- * @returns {void}
- */
-function addTeacherSamples(newSamples) {
-  for (const sample of newSamples) {
-    app.data.samples.push({ ...sample, source: 'teacher' });
-  }
-  onSamplesChanged();
-}
-
-/**
- * Deletes the teacher-added samples of one letter (real-signer data is never deleted).
- * @param {string} letter - The letter.
- * @returns {void}
- */
-function deleteTeacherSamplesFor(letter) {
-  app.data.samples = app.data.samples.filter((s) => s.letter !== letter || s.source === 'learned');
-  onSamplesChanged();
 }
 
 /**
@@ -679,10 +635,10 @@ function renderHome() {
   renderHeroArt(byId('hero-art'), app.settings.flipDiagrams);
   const status = byId('home-status');
   if (app.reference.length === 0) {
-    status.textContent = 'The real-signer reference did not load, so the coach only knows samples added on the Add Samples screen.';
+    status.textContent = 'The real-signer reference did not load, so the coach can\'t check signs yet. Reload the page to try again.';
     return;
   }
-  const { learned } = countBySource(app.data.samples);
+  const learned = countLearned(app.data.samples);
   let text = '✓ Ready: compares you with ' + app.reference.length.toLocaleString() + ' hands of real signers';
   if (learned > 0) {
     text += ', plus ' + learned + ' of your own correct signs';
@@ -695,7 +651,7 @@ function renderHome() {
 }
 
 /**
- * Draws the Alphabet chart (all 24 diagrams).
+ * Draws the Alphabet chart (all 26 letters).
  * @returns {void}
  */
 function renderAlphabet() {
@@ -744,13 +700,12 @@ function showProgress() {
  * @returns {void}
  */
 function renderDataSummary() {
-  const { teacher, learned } = countBySource(app.data.samples);
+  const learned = countLearned(app.data.samples);
   byId('knowledge-reference').textContent = app.reference.length.toLocaleString();
-  byId('knowledge-teacher').textContent = String(teacher);
   byId('knowledge-learned').textContent = String(learned);
   byId('keep-learning').checked = app.settings.keepLearning;
-  byId('data-summary').textContent = 'Saved in this browser: ' + teacher + ' added samples, ' + learned
-    + ' learned samples, and ' + app.data.attempts.length + ' practice attempts.';
+  byId('data-summary').textContent = 'Saved in this browser: ' + learned + ' learned samples and '
+    + app.data.attempts.length + ' practice attempts.';
 }
 
 /**
@@ -966,7 +921,7 @@ function setUpEventListeners() {
     onSamplesChanged();
     renderDataSummary();
     byId('accuracy-results').replaceChildren();
-    byId('data-status').textContent = 'All added samples, learned samples, and progress were deleted. The real-signer reference is unchanged.';
+    byId('data-status').textContent = 'All learned samples and progress were deleted. The real-signer reference is unchanged.';
   });
 
   makeConfirmButton(byId('progress-reset'), () => {
@@ -978,7 +933,7 @@ function setUpEventListeners() {
 
 /**
  * Loads the real-signer reference data. If it fails, the app still runs
- * with any samples added in this browser, and shows a warning.
+ * (the Alphabet, diagrams, and quiz work) and shows a warning.
  * @returns {Promise<void>}
  */
 async function loadReference() {
@@ -1014,7 +969,6 @@ async function start() {
     spell: createSpellMode(app),
     challenge: createChallengeMode(app),
     free: createFreeMode(app),
-    record: createRecordMode(app),
   };
 
   quiz = createQuiz(app);

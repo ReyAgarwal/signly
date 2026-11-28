@@ -8,14 +8,14 @@
  *   {
  *     version: 1,
  *     samples:  [ { id, letter, features: [63 numbers], hand, time, source }, ... ],
- *               (source = 'teacher' for samples added on the Add Samples screen,
- *                or 'learned' for samples saved automatically from correct signs)
+ *               (source = 'learned': samples saved automatically from your correct
+ *                signs, see learning.js)
  *     attempts: [ { letter, correct, mode, time }, ... ],
  *     bestScores: { easy: 0, medium: 0, hard: 0 }   (best Challenge score per difficulty)
  *   }
  *
  * Why export/import? localStorage only lives in ONE browser on ONE laptop.
- * Exporting lets teammates combine their recorded samples, and gives you a
+ * Exporting lets you move your progress to another computer, and gives you a
  * backup before competition day.
  *
  * Every localStorage call is wrapped in try/catch because it can fail
@@ -115,12 +115,15 @@ export function cleanData(raw) {
   if (Array.isArray(raw.samples)) {
     for (const sample of raw.samples) {
       if (isValidSample(sample)) {
+        // Only "learned" samples (saved automatically from the user's correct
+        // signs) are kept. Older versions also had hand-recorded samples; the
+        // app no longer uses those, so they're left out.
+        if (sample.source !== 'learned') {
+          continue;
+        }
         // Older or hand-made files might not have an ID, so we add one.
         const id = sample.id ?? makeSampleId(sample.time ?? Date.now());
-        // "learned" = saved automatically from the user's correct signs.
-        // Anything else (including old files) counts as added by a teacher.
-        const source = sample.source === 'learned' ? 'learned' : 'teacher';
-        data.samples.push({ ...sample, id: id, source: source });
+        data.samples.push({ ...sample, id: id, source: 'learned' });
       }
     }
   }

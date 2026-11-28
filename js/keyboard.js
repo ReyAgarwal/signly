@@ -4,14 +4,13 @@
  * Keyboard shortcuts, so you can practice without reaching for the mouse
  * (your hands are busy signing!).
  *
- *   Anywhere:     1-7 = open a screen (menu order), 8 = Add Samples (teacher tool), Esc = Home
+ *   Anywhere:     1-7 = open a screen (menu order), Esc = Home
  *   Alphabet:     type a letter = practice it in Learn (J and Z open Spell);
  *                 in the reading quiz, type a letter = answer, Enter = next question
  *   Learn:        Enter or → = next letter, ← = previous letter, type a letter = pick it
  *   Spell:        / = type a new phrase, → = skip this letter, ← = go back a letter
  *   Challenge:    Enter = start / play again, → = skip word
  *   Free Sign:    Space = add a space, Backspace = delete, Delete = clear
- *   Add Samples:  Space or Enter = record, ← → = change letter, type a letter = pick it
  *
  * shortcutFor() only DECIDES what a key means (it returns an "action" name).
  * main.js and the modes actually DO the action. Keeping them apart makes this
@@ -29,13 +28,11 @@ export const SCREEN_NUMBER_KEYS = {
   5: 'free',
   6: 'progress',
   7: 'data',
-  8: 'record',
 };
 
 /** Shortcuts that only work on one screen: screen -> key -> action. */
 const SCREEN_SHORTCUTS = {
   alphabet: { Enter: 'next-question' },
-  record: { ' ': 'record', Enter: 'record', ArrowRight: 'next-letter', ArrowLeft: 'previous-letter' },
   learn: { Enter: 'next-letter', ArrowRight: 'next-letter', ArrowLeft: 'previous-letter' },
   free: { ' ': 'space', Backspace: 'backspace', Delete: 'clear' },
   spell: { '/': 'focus-input', ArrowRight: 'next-letter', ArrowLeft: 'previous-letter' },
@@ -43,7 +40,7 @@ const SCREEN_SHORTCUTS = {
 };
 
 /** Screens where typing a letter key picks that letter. */
-const LETTER_PICK_SCREENS = ['alphabet', 'record', 'learn'];
+const LETTER_PICK_SCREENS = ['alphabet', 'learn'];
 
 /**
  * Checks whether the user is typing in a box, where we must NOT steal keys.

@@ -4,7 +4,7 @@
   ----------
   The one and only web page of Signly, an ASL fingerspelling coach.
   Every "screen" (Home, Alphabet, Learn, Spell, Challenge, Free Sign, Progress,
-  Test & Data, Add Samples) is a <section> on this page. JavaScript shows one
+  Test & Data) is a <section> on this page. JavaScript shows one
   section at a time, so the app never needs to load another page (and works offline).
 -->
 <html lang="en">
@@ -32,7 +32,6 @@
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20.5h18M6 20.5v-6M11 20.5V8M16 20.5v-9M21 20.5V5"/></symbol>
     <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.2L4.7 18.4A1.8 1.8 0 0 0 6.3 21h11.4a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3M7.2 15h9.6"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
@@ -41,7 +40,6 @@
     <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V8M7 13l5-5 5 5M4 4h16"/></symbol>
-    <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
     <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V17h5v-1.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></symbol>
@@ -199,13 +197,12 @@
         <table class="data-table shortcuts">
           <thead><tr><th scope="col">Where</th><th scope="col">Keys</th></tr></thead>
           <tbody>
-            <tr><td>Anywhere</td><td><kbd>1</kbd>–<kbd>7</kbd> open a screen (same order as the menu) · <kbd>8</kbd> Add Samples (teacher tool) · <kbd>Esc</kbd> Home</td></tr>
+            <tr><td>Anywhere</td><td><kbd>1</kbd>–<kbd>7</kbd> open a screen (same order as the menu) · <kbd>Esc</kbd> Home</td></tr>
             <tr><td>Alphabet</td><td>Type a letter to practice it in Learn (J and Z open Spell)</td></tr>
             <tr><td>Learn</td><td><kbd>Enter</kbd> or <kbd>→</kbd> next letter · <kbd>←</kbd> previous letter · type a letter to jump to it</td></tr>
             <tr><td>Spell</td><td><kbd>/</kbd> type a new phrase · <kbd>→</kbd> skip a letter · <kbd>←</kbd> go back a letter</td></tr>
             <tr><td>Challenge</td><td><kbd>Enter</kbd> start / play again · <kbd>→</kbd> skip word</td></tr>
             <tr><td>Free Sign</td><td><kbd>Space</kbd> add a space · <kbd>Backspace</kbd> delete · <kbd>Delete</kbd> clear</td></tr>
-            <tr><td>Add Samples</td><td><kbd>Space</kbd> or <kbd>Enter</kbd> record · <kbd>←</kbd> <kbd>→</kbd> change letter · type a letter to pick it</td></tr>
           </tbody>
         </table>
       </details>
@@ -269,7 +266,7 @@
       </div>
     </section>
 
-    <!-- ============ CAMERA SCREENS (Learn, Spell, Challenge, Free Sign, Add Samples) ============ -->
+    <!-- ============ CAMERA SCREENS (Learn, Spell, Challenge, Free Sign) ============ -->
     <section id="screen-camera" class="screen" hidden aria-labelledby="camera-title">
       <div class="page-head compact">
         <div>
@@ -302,7 +299,6 @@
             <canvas id="overlay"></canvas>
             <span class="live-chip" aria-hidden="true"><span class="live-dot"></span>Mirror view</span>
             <div id="camera-status" class="camera-status" role="status"></div>
-            <div id="countdown" class="countdown" hidden></div>
             <div id="success-burst" class="success-burst" hidden>
               <span class="success-check" aria-hidden="true">✓</span>
               <span id="success-text" class="success-text"></span>
@@ -396,17 +392,10 @@
               <div id="learn-check" class="feedback-box">
                 <p id="learn-hint" class="hint" aria-live="polite"></p>
                 <div class="meter" aria-hidden="true"><div id="learn-hold-bar" class="meter-fill hold"></div></div>
-                <div class="feedback-meta">
-                  <p id="learn-seeing" class="count-text"></p>
-                  <figure class="reference">
-                    <canvas id="reference-canvas" width="200" height="200" aria-label="Average of real signers' hands"></canvas>
-                    <figcaption id="reference-caption">Average of real signers</figcaption>
-                  </figure>
-                </div>
+                <p id="learn-seeing" class="count-text"></p>
               </div>
               <div id="learn-no-samples" class="notice" hidden>
                 <p id="learn-no-samples-text"></p>
-                <button type="button" id="learn-record-this" class="button">Record this letter</button>
               </div>
               <p id="learn-mixup" class="mixup"></p>
               <div class="button-row">
@@ -560,39 +549,6 @@
             </div>
           </section>
 
-          <!-- ---------- ADD SAMPLES (teacher tool) ---------- -->
-          <section id="panel-record" class="mode-panel" hidden aria-label="Add Samples">
-            <p class="notice">You don't need this screen to learn: the coach already knows every letter
-              from thousands of hands of real signers. Use it only if you are a <strong>fluent signer or
-              ASL teacher</strong> adding extra correct examples, because the coach will treat them as correct.</p>
-            <div class="card">
-              <p class="label">Pick a letter</p>
-              <div id="record-letter-grid" class="letter-grid" role="group" aria-label="Choose a letter to record"></div>
-              <div class="selected-letter-row">
-                <span id="record-selected" class="big-letter target compact">A</span>
-                <svg id="record-diagram" class="hand-diagram medium"></svg>
-                <div>
-                  <p id="record-tip" class="tip"></p>
-                  <p id="record-count" class="count-text"></p>
-                </div>
-              </div>
-              <p id="record-mixup" class="mixup"></p>
-              <div class="button-row">
-                <button type="button" id="record-start" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-record"></use></svg> Record (3 sec)</button>
-                <button type="button" id="record-delete-letter" class="button danger-outline">Delete this letter's added samples</button>
-              </div>
-              <p id="record-status" class="feedback" aria-live="polite"></p>
-              <p id="record-total" class="count-text"></p>
-              <details class="help">
-                <summary>Tips for good samples</summary>
-                <ul>
-                  <li>Each press saves about 30 snapshots in 3 seconds. Move your hand a little while recording.</li>
-                  <li>Use good lighting and keep your whole hand inside the video.</li>
-                </ul>
-              </details>
-              <p class="keyboard-hint"><strong>Keys:</strong> <kbd>Space</kbd>/<kbd>Enter</kbd> record · <kbd>←</kbd> <kbd>→</kbd> change letter · type a letter to pick it</p>
-            </div>
-          </section>
         </div>
       </div>
     </section>
@@ -658,7 +614,6 @@
         <h2 class="card-title">What the coach knows</h2>
         <div class="summary-cards">
           <div class="summary-card"><p class="label">Real signers' hands</p><p id="knowledge-reference" class="score-number">0</p><p class="count-text">built in, never changes</p></div>
-          <div class="summary-card"><p class="label">Added by teachers</p><p id="knowledge-teacher" class="score-number">0</p><p class="count-text">Add Samples screen</p></div>
           <div class="summary-card"><p class="label">Learned from you</p><p id="knowledge-learned" class="score-number">0</p><p class="count-text">max 30 per letter</p></div>
         </div>
         <label class="toggle"><input type="checkbox" id="keep-learning"> Keep learning from my correct signs</label>
@@ -669,9 +624,7 @@
         </p>
         <div class="button-row">
           <button type="button" id="forget-learned" class="button danger-outline">Forget what it learned from me</button>
-          <button type="button" class="button" data-screen="record"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add Samples (teacher tool)</button>
         </div>
-        <p class="count-text">Add Samples is for a fluent signer or ASL teacher to add extra correct examples. Learners never need it.</p>
       </div>
 
       <div class="card">
@@ -683,7 +636,7 @@
           <button type="button" id="export-button" class="button"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Export data</button>
           <label class="button" for="import-file"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg> Import data</label>
           <input type="file" id="import-file" accept=".json,application/json" class="visually-hidden">
-          <button type="button" id="delete-all" class="button danger-outline">Delete added + learned samples and progress</button>
+          <button type="button" id="delete-all" class="button danger-outline">Delete learned samples and progress</button>
         </div>
         <p id="data-status" class="feedback" aria-live="polite"></p>
       </div>

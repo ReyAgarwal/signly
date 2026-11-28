@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { handFeatures, palmFrame, FEATURE_LENGTH } from '../js/features.js';
 import { parseReferenceFile } from '../js/reference.js';
-import { shouldLearn, addLearnedSample, countBySource, LEARNED_PER_LETTER } from '../js/learning.js';
+import { shouldLearn, addLearnedSample, countLearned, LEARNED_PER_LETTER } from '../js/learning.js';
 import { evaluateUnseenPeople } from '../js/classifier.js';
 import { normalizeHand, featuresToPoints } from '../js/landmarks.js';
 import { STATIC_LETTERS } from '../js/letters.js';
@@ -112,15 +112,15 @@ test('the coach only learns when the target, the lock, AND the real signers all 
 });
 
 test('learned samples are capped per letter, dropping the oldest first', () => {
-  let samples = [{ letter: 'A', source: 'teacher', id: 't1' }];
+  let samples = [{ letter: 'B', source: 'learned', id: 'b1' }];
   for (let i = 0; i < LEARNED_PER_LETTER + 5; i++) {
     samples = addLearnedSample(samples, { letter: 'A', source: 'learned', id: 'l' + i });
   }
-  const learned = samples.filter((s) => s.source === 'learned');
-  assert.equal(learned.length, LEARNED_PER_LETTER);
-  assert.equal(learned[0].id, 'l5', 'the 5 oldest should be gone');
-  assert.ok(samples.some((s) => s.id === 't1'), 'teacher samples are never removed');
-  assert.deepEqual(countBySource(samples), { teacher: 1, learned: LEARNED_PER_LETTER });
+  const learnedA = samples.filter((s) => s.letter === 'A');
+  assert.equal(learnedA.length, LEARNED_PER_LETTER);
+  assert.equal(learnedA[0].id, 'l5', 'the 5 oldest should be gone');
+  assert.ok(samples.some((s) => s.id === 'b1'), 'other letters are never removed');
+  assert.equal(countLearned(samples), LEARNED_PER_LETTER + 1);
 });
 
 // ---------- Fair accuracy test ----------

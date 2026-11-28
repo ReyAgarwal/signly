@@ -37,7 +37,7 @@ function makeFakeStorage() {
  * @returns {Object} A sample with 63 features.
  */
 function fakeSample(letter, id) {
-  return { id, letter, features: new Array(63).fill(0.5), hand: 'Right', time: 1 };
+  return { id, letter, features: new Array(63).fill(0.5), hand: 'Right', time: 1, source: 'learned' };
 }
 
 // ---------- Spell-a-Word game ----------
@@ -163,6 +163,13 @@ test('saveData reports a friendly error when storage is full', () => {
   const result = saveData(emptyData(), fullStorage);
   assert.equal(result.ok, false);
   assert.match(result.error, /full/);
+});
+
+test('old hand-recorded samples (not "learned") are left out when loading', () => {
+  const text = JSON.stringify({ samples: [fakeSample('A', 'a1'), { ...fakeSample('B', 'b1'), source: 'teacher' }, { ...fakeSample('C', 'c1'), source: undefined }] });
+  const result = parseImportJson(text);
+  assert.equal(result.error, null);
+  assert.deepEqual(result.data.samples.map((s) => s.letter), ['A']);
 });
 
 test('import rejects bad files and keeps only valid samples', () => {

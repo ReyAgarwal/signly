@@ -1,9 +1,8 @@
 /**
  * draw.js
  * -------
- * Draws hand skeletons (dots for joints, lines for bones) on <canvas> elements:
- *   - the LIVE hand, on top of the webcam video
- *   - the REFERENCE hand in Learn mode, built from the letter's template
+ * Draws the live hand skeleton (dots for joints, lines for bones) on the
+ * <canvas> that sits on top of the webcam video.
  *
  * Each finger gets its own color. The finger the hint is about is drawn
  * thick and red so the user can see exactly which one to fix.
@@ -103,59 +102,4 @@ export function drawLiveHand(canvas, landmarks, highlightFinger) {
   // Scale line thickness with the picture size so it looks the same on any camera.
   const thickness = Math.max(3, canvas.width / 160);
   drawSkeleton(context, pixelPoints, { highlightFinger, lineWidth: thickness, dotRadius: thickness });
-}
-
-/**
- * Draws a template hand (normalized points) centered and sized to fit the canvas.
- * @param {HTMLCanvasElement} canvas - The reference canvas.
- * @param {number[][]|null} points - 21 normalized points [x, y, z], or null to clear.
- * @param {{highlightFinger?:string|null, flipX?:boolean}} options
- *   flipX = mirror the drawing, used so the reference matches the hand the user is using.
- * @returns {void}
- */
-export function drawReferenceHand(canvas, points, options = {}) {
-  const context = canvas.getContext('2d');
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  if (!points) {
-    return;
-  }
-
-  // We only draw x and y (a flat picture), so z is dropped here.
-  const flipSign = options.flipX ? -1 : 1;
-  const flatPoints = [];
-  for (const point of points) {
-    flatPoints.push([point[0] * flipSign, point[1]]);
-  }
-
-  // Find the smallest box that holds the whole hand...
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const [x, y] of flatPoints) {
-    minX = Math.min(minX, x);
-    maxX = Math.max(maxX, x);
-    minY = Math.min(minY, y);
-    maxY = Math.max(maxY, y);
-  }
-
-  // ...then zoom so the box fills the canvas (minus some padding),
-  // and slide it so the box sits in the center.
-  const padding = 24;
-  const boxWidth = Math.max(maxX - minX, 0.001);
-  const boxHeight = Math.max(maxY - minY, 0.001);
-  const zoom = Math.min((canvas.width - 2 * padding) / boxWidth, (canvas.height - 2 * padding) / boxHeight);
-  const offsetX = (canvas.width - boxWidth * zoom) / 2;
-  const offsetY = (canvas.height - boxHeight * zoom) / 2;
-
-  const pixelPoints = [];
-  for (const [x, y] of flatPoints) {
-    pixelPoints.push([offsetX + (x - minX) * zoom, offsetY + (y - minY) * zoom]);
-  }
-
-  drawSkeleton(context, pixelPoints, {
-    highlightFinger: options.highlightFinger ?? null,
-    lineWidth: 6,
-    dotRadius: 5,
-  });
 }

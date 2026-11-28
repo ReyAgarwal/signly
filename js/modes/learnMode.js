@@ -11,15 +11,14 @@
  *     choose how many times each, and drill them. At the end you get a
  *     summary and can practice just the tricky ones again (drill.js).
  *
- * For each letter: a diagram (drag it to turn the 3D hand), photos of real
- * signers, the real signers' average skeleton, live finger hints (the finger
- * to fix turns red), and a success animation when you hold it correctly.
+ * For each letter: numbered steps, a labeled diagram (drag it to turn the 3D
+ * hand), optional photos of real signers, live finger hints (the finger to
+ * fix turns red), and a success animation when you hold it correctly.
  */
 
 import { STATIC_LETTERS, LETTER_MIXUPS } from '../letters.js';
 import { LetterSmoother, HintSmoother } from '../smoothing.js';
 import { findFingerToFix, hintMessage } from '../hints.js';
-import { drawReferenceHand } from '../draw.js';
 import { renderHandDiagram, enableDragToTurn } from '../diagram.js';
 import {
   createDrill, currentDrillLetter, recordDrillSign, skipDrillLetter, isDrillDone, summarizeDrill,
@@ -58,7 +57,6 @@ export function createLearnMode(app) {
 
   const hintText = byId('learn-hint');
   const seeingText = byId('learn-seeing');
-  const referenceCanvas = byId('reference-canvas');
   const diagram = byId('learn-diagram');
   const autoAdvanceBox = byId('learn-auto-advance');
 
@@ -110,14 +108,10 @@ export function createLearnMode(app) {
     byId('learn-check').hidden = !hasSamples;
     byId('learn-no-samples').hidden = hasSamples;
     if (hasSamples) {
-      byId('reference-caption').textContent = 'Average of ' + template.count + ' real signers';
-      drawReferenceHand(referenceCanvas, template.points, { flipX: app.handMirrored });
       hintText.className = 'hint';
       hintText.textContent = 'Make the letter ' + targetLetter + ' and hold it steady.';
       return;
     }
-    byId('reference-caption').textContent = 'No reference yet';
-    drawReferenceHand(referenceCanvas, null);
     byId('learn-no-samples-text').textContent = 'The coach can\'t check ' + targetLetter + ' right now because it has no reference hands for it.';
   }
 
@@ -405,7 +399,6 @@ export function createLearnMode(app) {
 
   byId('learn-next').addEventListener('click', () => moveLetter(1));
   byId('learn-previous').addEventListener('click', () => moveLetter(-1));
-  byId('learn-record-this').addEventListener('click', () => app.openRecord(targetLetter));
   autoAdvanceBox.addEventListener('change', () => app.setSetting('autoAdvance', autoAdvanceBox.checked));
   for (const button of byId('learn-practice-switch').querySelectorAll('button')) {
     button.addEventListener('click', () => setPractice(button.dataset.practice));
@@ -515,7 +508,6 @@ export function createLearnMode(app) {
       if (smooth.lockedLetter) {
         handleLock(smooth.lockedLetter, hand);
       }
-      drawReferenceHand(referenceCanvas, template.points, { flipX: hand.mirrored });
 
       // Signing the right letter? Then no finger hint, just encouragement.
       const looksRight = guess.letter === targetLetter && guess.confidence >= app.minConfidence;

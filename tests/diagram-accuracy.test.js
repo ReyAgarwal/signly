@@ -87,3 +87,26 @@ test('the coach recognizes at least 20 of the 24 diagrams as the right letter', 
   }
   assert.ok(wrong.length <= 4, 'Too many diagrams look like a different letter: ' + wrong.join(', '));
 });
+
+/**
+ * The direction from one point to another in a flat picture, in degrees
+ * (0 = to the right, 90 = straight up), with the hand shown as in the diagrams.
+ * @param {number[][]} points - 21 points in the diagram's directions (y up).
+ * @param {number} from - Starting landmark.
+ * @param {number} to - Ending landmark.
+ * @returns {number} The angle in degrees.
+ */
+function pictureAngle(points, from, to) {
+  return Math.atan2(points[to][1] - points[from][1], points[to][0] - points[from][0]) * 180 / Math.PI;
+}
+
+test('Y: the thumb angles up and out, like real signers (not flat or toward the floor)', () => {
+  // Real signers' average Y, turned to match the diagram (mirror view, y up).
+  const realHands = reference.filter((s) => s.letter === 'Y').map((s) => featuresToPoints(s.features).map((p) => [-p[0], -p[1]]));
+  const average = realHands[0].map((_, i) => [0, 1].map((axis) => realHands.reduce((sum, hand) => sum + hand[i][axis], 0) / realHands.length));
+  const diagram = buildHand(LETTER_POSES.Y).landmarks;
+  const realThumb = pictureAngle(average, 0, 4);
+  const diagramThumb = pictureAngle(diagram, 0, 4);
+  assert.ok(Math.abs(diagramThumb - realThumb) <= 10, 'thumb angle ' + Math.round(diagramThumb) + ' vs real ' + Math.round(realThumb));
+  assert.ok(diagramThumb < 150, 'the thumb should point up and out, not flat sideways');
+});

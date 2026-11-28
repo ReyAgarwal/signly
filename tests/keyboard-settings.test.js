@@ -28,7 +28,7 @@ test('Enter and the right arrow go to the next letter in Learn', () => {
 
 test('typing a letter picks it (lowercase works too); J and Z only on the Alphabet', () => {
   assert.equal(shortcutFor(press('b'), 'learn'), 'pick:B');
-  assert.equal(shortcutFor(press('Y'), 'record'), 'pick:Y');
+  assert.equal(shortcutFor(press('Y'), 'alphabet'), 'pick:Y');
   assert.equal(shortcutFor(press('j'), 'learn'), null);
   assert.equal(shortcutFor(press('z'), 'alphabet'), 'pick:Z');
 });
@@ -41,12 +41,11 @@ test('number keys and Esc switch screens from anywhere', () => {
   assert.equal(shortcutFor(press('1'), 'home'), 'go:alphabet');
   assert.equal(shortcutFor(press('2'), 'spell'), 'go:learn');
   assert.equal(shortcutFor(press('4'), 'home'), 'go:challenge');
-  assert.equal(shortcutFor(press('8'), 'home'), 'go:record');
+  assert.equal(shortcutFor(press('8'), 'home'), null, '8 is no longer a screen');
   assert.equal(shortcutFor(press('Escape'), 'learn'), 'go:home');
 });
 
 test('each mode gets its own keys', () => {
-  assert.equal(shortcutFor(press(' '), 'record'), 'record');
   assert.equal(shortcutFor(press(' '), 'free'), 'space');
   assert.equal(shortcutFor(press('Backspace'), 'free'), 'backspace');
   assert.equal(shortcutFor(press('Enter'), 'challenge'), 'start');

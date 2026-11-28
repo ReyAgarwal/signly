@@ -20,15 +20,14 @@ signing, tells you which finger to fix, and tracks your progress over time.
 
 | Screen | What it does |
 |--------|--------------|
-| **Home** | Big buttons for every mode, a status line ("120 samples recorded for 4 letters..."), and a list of keyboard shortcuts |
+| **Home** | A "New here? Start in 3 steps" guide, big buttons for every mode, a status line, and a list of keyboard shortcuts |
 | **Alphabet** | **Study chart:** a **diagram and a real photo of all 26 letters**, with numbered how-to steps and a "Watch out" note about the letter it's most often confused with. **J and Z** are shown with a bold arrow (a dot marks where the movement starts) and marked "not checked by the coach yet" (the coach looks at one still picture at a time). Click or type a letter to practice it; printable. **Reading quiz:** "Which letter is this?" Shows a real signer's photo (or a diagram) and 4 choices, usually including look-alikes. No camera needed; reading fingerspelling is half the skill. |
 | **Free Sign** | Sign anything. Shows the recognized letter, the confidence %, the actual k-NN neighbor votes, and types out letters you hold steady. |
-| **Learn** | Two ways to practice. **Whole alphabet:** go through A–Y one letter at a time (turn off "go to the next letter" to repeat the same letter; a counter shows how many times in a row you got it). **Practice set:** choose one letter or a few (or a quick pick: *my weakest letters*, or look-alike groups like M · N or A · S · T · E), how many times each, and mixed or in order; at the end a summary shows how many tries each letter took, with *Practice just the tricky ones*. For every letter: **numbered steps** (handshape, thumb, which way the palm faces), a **diagram with finger name tags** that you can drag to turn, **two real photos side by side**, the **average real signer's hand**, and live hints that draw the finger to fix in **red** on the camera *and* the diagram. |
+| **Learn** | Two ways to practice. **Whole alphabet:** go through A–Y one letter at a time (turn off "go to the next letter" to repeat the same letter; a counter shows how many times in a row you got it). **Practice set:** choose one letter or a few (or a quick pick: *my weakest letters*, or look-alike groups like M · N or A · S · T · E), how many times each, and mixed or in order; at the end a summary shows how many tries each letter took, with *Practice just the tricky ones*. For every letter: **numbered steps** (handshape, thumb, which way the palm faces), a **diagram with finger name tags** that you can drag to turn, optional **real photos side by side**, and live hints that draw the finger to fix in **red** on the camera *and* the diagram. |
 | **Spell** | Type **any word or sentence** (your name, "Nice to meet you"...) and the coach teaches you to fingerspell it, letter by letter: diagram, real photos, tip, live finger hints, and a camera check that moves on when you get each letter right. J and Z (motion letters) get a movement diagram and written instructions. |
 | **Challenge** | Timed game: spell as many words as you can. **Easy** (2–3 letters, 90 s), **Medium** (3–4 letters, 60 s, ×2 points), or **Hard** (4–6 letters, 45 s, ×3 points, no picture hints). Best score saved for each level. |
 | **Progress** | Accuracy for every letter, and for every day, so you can see improvement over time. |
-| **Test & Data** | **Fair accuracy test** (hides each person in turn and recognizes their signs using everyone else, shows per-person and per-letter accuracy and which letters get confused), what the coach knows (real signers / teacher-added / learned from you), the **keep learning** switch, **Export/Import**, and dataset credits. |
-| **Add Samples** | *Optional teacher tool, not in the main menu* (open it from **Test & Data**, or press `8`). A fluent signer or ASL teacher can record extra correct examples (about 30 snapshots in 3 seconds). Learners never need it. |
+| **Test & Data** | **Fair accuracy test** (hides each person in turn and recognizes their signs using everyone else, shows per-person and per-letter accuracy and which letters get confused), what the coach knows (real signers / learned from you), the **keep learning** switch, **Export/Import**, and dataset credits. |
 
 ### On every page
 
@@ -46,13 +45,12 @@ Your hands are busy signing, so most things work from the keyboard:
 
 | Where | Keys |
 |-------|------|
-| Anywhere | `1`–`7` open a screen (same order as the menu: Alphabet, Learn, Spell, Challenge, Free Sign, Progress, Test & Data) · `8` Add Samples (teacher tool) · `Esc` Home |
+| Anywhere | `1`–`7` open a screen (same order as the menu: Alphabet, Learn, Spell, Challenge, Free Sign, Progress, Test & Data) · `Esc` Home |
 | Alphabet | Type a letter to practice it in Learn (J and Z open Spell) · in the Reading quiz: type a letter to answer, `Enter` next question |
 | Learn | `Enter` or `→` next letter (in a practice set: skip) · `←` previous letter · type a letter to jump to it |
 | Spell | `/` type a new phrase · `→` skip a letter · `←` go back a letter |
 | Challenge | `Enter` start / play again · `→` skip word |
 | Free Sign | `Space` add a space · `Backspace` delete · `Delete` clear |
-| Add Samples | `Space` or `Enter` record · `←` `→` change letter · type a letter to pick it |
 
 ### About the diagrams
 
@@ -137,7 +135,7 @@ There's nothing to set up: the coach already knows every letter.
 3. Type your name on **Spell** (`3`), then try the timed **Challenge** (`4`).
 
 **Optional:** to back up progress (and anything the coach learned from you), use
-**Test & Data → Export**. A fluent signer can add extra examples on **Add Samples**.
+**Test & Data → Export**.
 
 ---
 
@@ -209,7 +207,6 @@ data/reference-hands.json   ~6,000 real signers' hands (numbers only), from 2 CC
 images/letters/             52 real photos (2 per letter), CC BY 4.0, listed in js/letterPhotos.js
 data/ATTRIBUTION.md         Dataset credits and what we changed
 tools/                      How the reference data was built + the diagram checker (not needed to run the app)
-  modes/recordMode.js       Add Samples screen (optional teacher tool)
   modes/freeMode.js         Free Sign screen
   modes/learnMode.js        Learn screen (diagram, hints, auto-advance)
   modes/spellMode.js        Spell screen (type a phrase, learn to sign it)
@@ -229,7 +226,7 @@ models/                     Hand landmark model
 ## Privacy
 
 - The webcam video is processed **on the laptop only** and is never saved or sent anywhere.
-- When a sign is learned (or added on Add Samples), the app saves just **63 numbers** (21 hand points × x, y, z), not a picture.
+- When a sign is learned, the app saves just **63 numbers** (21 hand points × x, y, z), not a picture.
 - Data lives in the browser's localStorage. **Test & Data → Delete added + learned samples and progress** erases it.
 - The real-signer reference contains only hand-point numbers. The 52 letter photos show only hands, and no names.
 - We use MediaPipe **0.10.35**, the newest version that sends no usage metrics to Google
@@ -242,6 +239,6 @@ models/                     Hand landmark model
 | "Camera permission was denied" | Click the camera icon at the right end of Chrome's address bar → Allow → **Try the camera again**. |
 | "The camera is busy" | Close Zoom, Teams, FaceTime, or other tabs using the camera. |
 | "No hand detected" | Hold one hand inside the video, about an arm's length away, with light on your hand (not behind you). |
-| A letter is often wrong | Check the diagram and the "Watch out" note. Face the camera, keep your whole hand in view, and use good light. The hardest letters for the coach are P, X, R, and D (see **Test & Data**). A fluent signer can also add examples on **Add Samples**. |
+| A letter is often wrong | Check the diagram and the "Watch out" note. Face the camera, keep your whole hand in view, and use good light. The hardest letters for the coach are P, X, R, and D (see **Test & Data**). |
 | Blank page / "code didn't load" | You opened the file directly. Run `python3 serve.py` and go to http://localhost:8000. |
 | "Address already in use" when starting the server | Another server is using port 8000. Stop it, or run `python3 serve.py 8001` and open http://localhost:8001. |

@@ -322,10 +322,8 @@ still means more bent.)
 
 ### The template: the "average hand" for each letter
 
-For each letter, we take the real signers' hands (plus any teacher-added
-samples), compute each one's five finger bends, and **average** them. That's
-the letter's template. We also average the 21 points to get an "average hand",
-which Learn mode draws as the small **"average of real signers"** skeleton.
+For each letter, we take the real signers' hands, compute each one's five
+finger bends, and **average** them. That's the letter's template.
 
 ### Choosing the hint
 
@@ -429,10 +427,6 @@ the real signers' version, so learning just makes the coach recognize your
 or finger hints, and can be erased with one button. You can switch learning off
 on the Test & Data screen.
 
-**Teachers can add examples too:** on the *Add Samples* screen, a fluent signer
-can record extra correct examples. These are trusted, so only a fluent signer
-should use that screen.
-
 ## Progress tracking (progress.js)
 
 Every time a letter locks in during **Learn** or **Spell-a-Word**, we save an
@@ -533,7 +527,11 @@ the average of the real signers:
   redrawn after comparing with photos of real signers: it's the K handshape with
   the whole hand **pointing toward the camera**, so from the front the **index
   points up and the middle finger points down**, about 90° apart, with the thumb
-  touching the middle finger between them.
+  touching the middle finger between them. **Y** was refitted to the average of
+  247 real Y signs: the thumb angles **up and out** (about 130°, not flat), the
+  three middle fingers fold loosely (about 170° of bend, like real signers),
+  and the hand tilts slightly toward the pinky. A test checks the thumb angle
+  stays within 10° of the real signers.
 - **Final check:** the coach (trained on real signers) recognizes **21 of the
   24 drawings** as the right letter. The 3 it misses are N, S, and T: the same
   fist letters it mixes up for real people.

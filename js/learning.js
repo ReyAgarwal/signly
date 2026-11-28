@@ -36,7 +36,7 @@ export const LEARNED_PER_LETTER = 30;
  * @param {string} targetLetter - The letter the user was asked to sign.
  * @param {string} lockedLetter - The letter the coach locked in.
  * @param {{letter:string, confidence:number}|null} trustedGuess
- *   k-NN result using ONLY trusted samples (real signers + teacher-added).
+ *   k-NN result using ONLY the real signers (nothing learned from you).
  * @returns {boolean} True if the sign should be learned.
  */
 export function shouldLearn(targetLetter, lockedLetter, trustedGuess) {
@@ -49,7 +49,7 @@ export function shouldLearn(targetLetter, lockedLetter, trustedGuess) {
 /**
  * Adds a learned sample, removing the oldest learned sample of the same
  * letter if that letter is already at the cap.
- * @param {Array<Object>} samples - All user samples (teacher-added and learned).
+ * @param {Array<Object>} samples - All samples saved for this user (learned ones).
  * @param {{letter:string, source:string}} newSample - The sample to add (source 'learned').
  * @param {number} cap - Max learned samples per letter.
  * @returns {Array<Object>} A new list of samples.
@@ -66,19 +66,10 @@ export function addLearnedSample(samples, newSample, cap = LEARNED_PER_LETTER) {
 }
 
 /**
- * Counts user samples by where they came from.
- * @param {Array<{source?:string}>} samples - User samples.
- * @returns {{teacher:number, learned:number}} How many of each.
+ * Counts the samples the coach learned from this user.
+ * @param {Array<{source?:string}>} samples - Saved samples.
+ * @returns {number} How many are learned samples.
  */
-export function countBySource(samples) {
-  let teacher = 0;
-  let learned = 0;
-  for (const sample of samples) {
-    if (sample.source === 'learned') {
-      learned += 1;
-    } else {
-      teacher += 1;
-    }
-  }
-  return { teacher, learned };
+export function countLearned(samples) {
+  return samples.filter((sample) => sample.source === 'learned').length;
 }

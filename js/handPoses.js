@@ -229,9 +229,14 @@ export const LETTER_POSES = {
     thumb: { base: [0.5, 0.4, 0.8], reach: [-2.15, 4.1, 1.25], layer: 'front' },
   },
   Y: {
-    view: FACING_YOU,
-    fingers: { index: curled(-3), middle: curled(0), ring: curled(3), pinky: straight(20) },
-    thumb: { base: [-1, 0.6, 0.25], middle: [-1, 0.25, 0], tip: [-1, 0.15, 0] },
+    // Fitted to the real signers' average Y (247 signs from 6 groups of people):
+    // the thumb angles UP and out (not flat), the three middle fingers fold
+    // loosely, and the hand tilts slightly toward the pinky side. The pinky has
+    // a slight curve but stays long, like in the photos (it points the same way
+    // as the real signers' pinky: about 63 vs 65 degrees).
+    view: [...FACING_YOU, ['z', -10]],
+    fingers: { index: folded(-3), middle: folded(0), ring: folded(3), pinky: bent(20, 8, 15, 8) },
+    thumb: { base: [-1, 0.6, 0.25], middle: [-1, 1.1, 0], tip: [-1, 0.5, 0] },
   },
 };
 

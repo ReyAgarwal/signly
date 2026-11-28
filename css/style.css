@@ -823,17 +823,7 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-.help {
-  margin: 10px 0;
-}
-
-.help summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--brand);
-}
-
-/* Finger color key */
+/* Red text, for "red finger" notes */
 .text-bad {
   color: var(--bad);
 }
@@ -1409,27 +1399,6 @@ kbd {
   color: var(--ink-3);
 }
 
-.countdown {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 9rem;
-  font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.countdown.recording {
-  font-size: 1.6rem;
-  align-items: flex-start;
-  justify-content: flex-start;
-  padding: 48px 14px;
-  background: none;
-}
-
 /* Success animation: a big green check that pops in and fades out. */
 .success-burst {
   position: absolute;
@@ -1602,14 +1571,12 @@ kbd {
   margin-top: 12px;
 }
 
-.diagram-figure,
-.reference {
+.diagram-figure {
   margin: 0;
   text-align: center;
 }
 
-.diagram-figure figcaption,
-.reference figcaption {
+.diagram-figure figcaption {
   margin-top: 4px;
   font-size: 0.8rem;
   font-weight: 700;
@@ -1623,20 +1590,7 @@ kbd {
   border-radius: var(--radius);
 }
 
-.hand-diagram.medium { width: 130px; height: 130px; flex-shrink: 0; }
 .hand-diagram.small { width: 104px; height: 104px; flex-shrink: 0; }
-
-#reference-canvas {
-  width: 110px;
-  height: 110px;
-  border-radius: var(--radius);
-  background: #0f172a;
-  transform: scaleX(-1);
-}
-
-.reference figcaption {
-  max-width: 110px;
-}
 
 .feedback-box {
   margin: 16px 0 12px;
@@ -1648,13 +1602,6 @@ kbd {
 
 .feedback-box .count-text {
   margin: 8px 0 0;
-}
-
-.selected-letter-row {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  margin: 14px 0 6px;
 }
 
 /* Free Sign */
@@ -2288,44 +2235,8 @@ kbd {
   margin: 12px 0 10px;
 }
 
-/* Hint on the left, the real signers' average hand on the right. */
-.feedback-box {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 16px;
-  align-items: center;
-}
-
-.feedback-box > .hint,
-.feedback-box > .meter {
-  grid-column: 1;
-}
-
-.feedback-box > .feedback-meta {
-  display: contents;
-}
-
-.feedback-box .reference {
-  grid-column: 2;
-  grid-row: 1 / span 3;
-}
-
-.feedback-box #reference-canvas {
-  width: 96px;
-  height: 96px;
-}
-
-.feedback-box .reference figcaption {
-  max-width: 96px;
-  font-size: 0.72rem;
-}
-
 .summary-rows {
   grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-}
-
-.feedback-box .count-text {
-  grid-column: 1;
 }
 
 /* Alphabet cards: the letter sits as a badge on the diagram's corner, so the

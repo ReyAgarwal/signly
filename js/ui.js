@@ -17,7 +17,7 @@ import { createHandDiagram } from './diagram.js';
 import { LETTER_PHOTOS } from './letterPhotos.js';
 
 /** Screens that use the webcam. */
-export const CAMERA_SCREENS = ['learn', 'spell', 'challenge', 'free', 'record'];
+export const CAMERA_SCREENS = ['learn', 'spell', 'challenge', 'free'];
 
 /** The heading shown above the camera for each camera screen. */
 const CAMERA_HEADINGS = {
@@ -25,7 +25,6 @@ const CAMERA_HEADINGS = {
   spell: { eyebrow: 'Practice', title: 'Spell', sub: 'Type a word or sentence, and the coach teaches you how to fingerspell it, letter by letter.' },
   challenge: { eyebrow: 'Game', title: 'Challenge', sub: 'Spell as many words as you can before time runs out.' },
   free: { eyebrow: 'Explore', title: 'Free Sign', sub: 'Sign anything and watch how the coach recognizes it, including the k-NN votes.' },
-  record: { eyebrow: 'Teacher tool', title: 'Add Samples', sub: 'For fluent signers: add extra correct examples for the coach to compare against.' },
 };
 
 /** Timer that hides the success animation (so a new one can cancel the old one). */
@@ -73,7 +72,7 @@ export function formatPercent(fraction) {
 
 /**
  * Shows one screen and hides the others. Camera modes share one layout.
- * @param {string} screenName - "home", "alphabet", "record", "free", "learn", "spell", "progress", or "data".
+ * @param {string} screenName - "home", "alphabet", "free", "learn", "spell", "challenge", "progress", or "data".
  * @returns {void}
  */
 export function showScreen(screenName) {
@@ -328,19 +327,6 @@ export function showSuccessBurst(text) {
   successTimer = setTimeout(() => {
     burst.hidden = true;
   }, 1600);
-}
-
-/**
- * Shows big text over the video (countdown numbers), or hides it.
- * @param {string} text - What to show, or "" to hide.
- * @param {boolean} isRecordingLabel - True for the small "Recording..." label style.
- * @returns {void}
- */
-export function setCountdown(text, isRecordingLabel = false) {
-  const countdown = byId('countdown');
-  countdown.textContent = text;
-  countdown.classList.toggle('recording', isRecordingLabel);
-  countdown.hidden = text === '';
 }
 
 /**
@@ -605,7 +591,6 @@ function describeGroup(group) {
     'ds2-train': 'Dataset 2, main recordings',
     'ds2-test': 'Dataset 2, test photos',
     'ds2-evaluation': 'Dataset 2, evaluation videos',
-    added: 'Added on the Add Samples screen',
   };
   return names[group] ?? group;
 }
