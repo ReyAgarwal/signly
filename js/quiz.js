@@ -4,7 +4,7 @@
  * The reading quiz: "Which letter is this?"
  *
  * Signing is only half of fingerspelling; you also need to READ it when
- * someone else signs. The quiz shows a picture of a hand making a letter
+ * someone else signs. The quiz shows a diagram of a hand (without finger labels)
  * and four choices. Wrong choices are usually look-alike letters, because
  * those are the ones people actually confuse.
  *

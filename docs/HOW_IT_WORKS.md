@@ -552,7 +552,7 @@ mostly need **more repetitions of the letters they get wrong**. A practice set:
 ## Reading quiz (quiz.js)
 
 Fingerspelling has two halves: **signing** and **reading**. The quiz shows a
-picture of a hand with no finger labels (in chart style if Chart is on) and 4 letters. `makeQuestion` picks up to 2 wrong
+diagram of a hand with no finger labels (they'd give away the answer) and 4 letters. `makeQuestion` picks up to 2 wrong
 choices from the answer's look-alike group (for example N for M), then fills the
 rest randomly, so the quiz practices exactly the differences people confuse.
 
@@ -581,18 +581,10 @@ What changed:
 - **J / Z:** left-handed signers draw them as a mirror image (the Left switch
   flips the arrows too).
 
-## Chart style (diagram.js)
+## Comparing with a printed chart
 
-The same 3D hand can be drawn two ways. The **labeled** style gives every
-finger its own color and a name tag. The **chart** style draws the whole hand in
-one skin tone with no tags, like a printed ASL alphabet chart. Because there are
-no colors to tell fingers apart, the chart style uses stronger depth shading
-(farther parts get a darker skin tone). Both are the mirror view: what you see
-in your own camera.
-
-We compared every diagram with a printed ASL chart, flipped left-to-right. The
-chart turned out to mix viewpoints (A and L drawn as a watcher sees them, G, H,
-and P drawn as the signer sees them), so we used it for handshapes only and
-took directions from Lifeprint. That comparison caught P's index pointing the
-wrong way.
-
+We compared every diagram with a printed ASL chart, flipped left-to-right to the
+mirror view. The chart turned out to mix viewpoints (A and L drawn as a watcher
+sees them, G, H, and P drawn as the signer sees them), so we used it for
+handshapes only and took directions from Lifeprint. That comparison caught P's
+index pointing the wrong way.

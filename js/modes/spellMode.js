@@ -128,9 +128,11 @@ export function createSpellMode(app) {
     const step = steps[position];
     byId('spell-current-letter').textContent = step.letter;
     byId('spell-step').textContent = 'Letter ' + (position + 1) + ' of ' + steps.length;
+    // Each letter starts from the normal view, even if the last one was turned.
+    turn = { yaw: 0, pitch: 0 };
+    resetTurn.silently();
     shownDiagramKey = '';
     showDiagram(null);
-    renderHandDiagram(byId('spell-chart'), step.letter, { flipX: app.settings.flipDiagrams, style: 'chart' });
     const note = diagramNote(step.letter);
     diagram.nextElementSibling.textContent = step.kind === 'motion'
       ? 'Start shape + movement (dot = start)'
@@ -252,7 +254,7 @@ export function createSpellMode(app) {
     advanceTimer = setTimeout(() => completeCurrentLetter('done'), NEXT_LETTER_DELAY_MS);
   }
 
-  enableDragToTurn(diagram, (newTurn) => {
+  const resetTurn = enableDragToTurn(diagram, (newTurn) => {
     turn = { ...newTurn };
     if (steps.length > 0 && !finished) {
       showDiagram(null);
@@ -312,7 +314,6 @@ export function createSpellMode(app) {
       if (steps.length > 0 && !finished) {
         shownDiagramKey = '';
         showDiagram(null);
-        renderHandDiagram(byId('spell-chart'), steps[position].letter, { flipX: app.settings.flipDiagrams, style: 'chart' });
       }
     },
 

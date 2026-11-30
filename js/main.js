@@ -260,30 +260,6 @@ function setHand(hand) {
 }
 
 /**
- * Shows or hides the chart-style pictures everywhere (the Chart switch in the header).
- * @param {boolean} show - True to show them.
- * @returns {void}
- */
-function setChart(show) {
-  setSetting('chart', show ? 'on' : 'off');
-  showChartSwitch();
-  quiz.redraw();
-}
-
-/**
- * Updates the Chart switch to match the setting. The chart pictures are always
- * drawn but hidden with CSS (the "hide-chart" class on <body>).
- * @returns {void}
- */
-function showChartSwitch() {
-  const current = app.settings.chart === 'on' ? 'on' : 'off';
-  for (const button of document.querySelectorAll('.chart-switch button')) {
-    button.setAttribute('aria-checked', String(button.dataset.chart === current));
-  }
-  document.body.classList.toggle('hide-chart', app.settings.chart !== 'on');
-}
-
-/**
  * Updates the Right / Left switch in the header to match the setting.
  * @returns {void}
  */
@@ -883,9 +859,6 @@ function setUpEventListeners() {
   for (const button of document.querySelectorAll('.hand-switch button[data-hand]')) {
     button.addEventListener('click', () => setHand(button.dataset.hand));
   }
-  for (const button of document.querySelectorAll('.chart-switch button')) {
-    button.addEventListener('click', () => setChart(button.dataset.chart === 'on'));
-  }
   byId('alphabet-tab-chart').addEventListener('click', () => showAlphabetTab('chart'));
   byId('alphabet-tab-quiz').addEventListener('click', () => showAlphabetTab('quiz'));
   for (const slot of document.querySelectorAll('[data-fact-slot]')) {
@@ -974,7 +947,6 @@ async function start() {
   quiz = createQuiz(app);
   setUpEventListeners();
   showHandSwitch();
-  showChartSwitch();
 
   // Start loading the hand tracker right away in the background. If it
   // fails here, the camera screen will show the error when it opens.

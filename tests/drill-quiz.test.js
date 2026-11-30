@@ -45,8 +45,17 @@ test('a drill only moves on after a correct sign and summarizes the tries', () =
   skipDrillLetter(drill);
   assert.equal(isDrillDone(drill), true);
   const { rows, needsWork } = summarizeDrill(drill);
-  assert.deepEqual(rows[0], { letter: 'M', tries: 2, correct: 1, firstTry: false });
+  assert.deepEqual(rows[0], { letter: 'M', tries: 2, correct: 1, status: 'tricky' });
   assert.deepEqual(needsWork, ['M', 'N']);
+});
+
+test('ending a drill early marks the letters that never came up as "not tried", not as misses', () => {
+  const drill = createDrill(['A', 'B', 'C'], 1, false);
+  recordDrillSign(drill, true);
+  const { rows, needsWork, notTried } = summarizeDrill(drill);
+  assert.deepEqual(rows.map((row) => row.status), ['good', 'not-tried', 'not-tried']);
+  assert.deepEqual(notTried, ['B', 'C']);
+  assert.deepEqual(needsWork, ['B', 'C'], 'letters not tried yet still need practice');
 });
 
 test('presets only use the 24 letters the coach can check', () => {

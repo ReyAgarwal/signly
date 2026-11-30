@@ -12,7 +12,7 @@
  *     summary and can practice just the tricky ones again (drill.js).
  *
  * For each letter: numbered steps, a labeled diagram (drag it to turn the 3D
- * hand), an optional chart-style picture, live finger hints (the finger to
+ * hand), live finger hints (the finger to
  * fix turns red), and a success animation when you hold it correctly.
  */
 
@@ -153,6 +153,9 @@ export function createLearnMode(app) {
     clearTimeout(advanceTimer);
     if (letter !== targetLetter) {
       correctInARow = 0;
+      // A new letter starts from the normal view, even if the last one was turned.
+      turn = { yaw: 0, pitch: 0 };
+      resetTurn.silently();
     }
     targetLetter = letter;
     smoother.reset();
@@ -166,7 +169,6 @@ export function createLearnMode(app) {
     byId('learn-letter').textContent = letter;
     renderSteps(byId('learn-steps'), letter);
     byId('learn-mixup').textContent = LETTER_MIXUPS[letter];
-    renderHandDiagram(byId('learn-chart'), letter, { flipX: app.settings.flipDiagrams, style: 'chart' });
     showPosition();
     showRepeatCounter();
     showLetterGrid();
@@ -281,17 +283,27 @@ export function createLearnMode(app) {
     // Ending early still counts the letters that were left as not done.
     drill.position = drill.queue.length;
     showPracticeCard();
-    const { rows, needsWork } = summarizeDrill(drill);
-    const perfect = rows.length - needsWork.length;
-    byId('learn-summary-title').textContent = perfect === rows.length
-      ? 'Perfect! Every letter with no misses.'
-      : perfect + ' of ' + rows.length + ' letters with no misses. The tricky ones are highlighted.';
+    const { rows, needsWork, notTried } = summarizeDrill(drill);
+    const perfect = rows.filter((row) => row.status === 'good').length;
+    const tried = rows.length - notTried.length;
+    let title = perfect + ' of ' + tried + ' letters with no misses.';
+    if (perfect === rows.length) {
+      title = 'Perfect! Every letter with no misses.';
+    } else if (tried === 0) {
+      title = 'You ended the set before any letters came up.';
+    } else if (notTried.length > 0) {
+      title += ' You ended early, so ' + notTried.join(', ') + (notTried.length === 1 ? ' wasn\'t' : ' weren\'t') + ' practiced yet.';
+    }
+    byId('learn-summary-title').textContent = title;
     const container = byId('learn-summary-rows');
     container.replaceChildren();
     for (const row of rows) {
-      const item = makeElement('div', row.firstTry ? 'summary-row good' : 'summary-row tricky');
+      const item = makeElement('div', 'summary-row ' + row.status);
       item.append(makeElement('strong', '', row.letter));
-      item.append(makeElement('span', '', row.correct + ' correct in ' + row.tries + (row.tries === 1 ? ' try' : ' tries')));
+      const detail = row.status === 'not-tried'
+        ? 'Not practiced yet'
+        : row.correct + ' correct in ' + row.tries + (row.tries === 1 ? ' try' : ' tries');
+      item.append(makeElement('span', '', detail));
       container.append(item);
     }
     byId('learn-summary-missed').hidden = needsWork.length === 0;
@@ -424,7 +436,7 @@ export function createLearnMode(app) {
   byId('learn-summary-again').addEventListener('click', () => startDrill(drill.letters));
   byId('learn-summary-missed').addEventListener('click', () => startDrill(summarizeDrill(drill).needsWork));
   byId('learn-summary-new').addEventListener('click', () => setPractice('set'));
-  enableDragToTurn(diagram, (newTurn) => {
+  const resetTurn = enableDragToTurn(diagram, (newTurn) => {
     turn = { ...newTurn };
     showDiagram(null);
   });
@@ -447,11 +459,10 @@ export function createLearnMode(app) {
       smoother.reset();
     },
 
-    /** Redraws both pictures (after the Right / Left hand switch changes). @returns {void} */
+    /** Redraws the diagram (after the Right / Left hand switch changes). @returns {void} */
     refreshDiagrams() {
       shownDiagramKey = '';
       showDiagram(null);
-      renderHandDiagram(byId('learn-chart'), targetLetter, { flipX: app.settings.flipDiagrams, style: 'chart' });
     },
 
     /**

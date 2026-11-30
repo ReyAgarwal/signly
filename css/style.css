@@ -2015,6 +2015,11 @@ kbd {
   border-color: #bbf7d0;
 }
 
+.summary-row.not-tried {
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+
 .summary-row.tricky {
   background: #fff7ed;
   border-color: #fed7aa;
@@ -2253,20 +2258,30 @@ kbd {
 
 
 /* ===================== Lesson card (Learn and Spell) =====================
-   Top: the big letter next to numbered steps.
-   Below: the labeled diagram and the chart-style picture SIDE BY SIDE, sized as shares of
-   the card's width, so they grow and shrink together when the window does.
-   "container-type" lets the @container rule below look at the CARD's width
-   (not the whole window's), because the card is narrower than the window. */
+   The labeled diagram sits BESIDE the big letter and its numbered steps, so
+   the whole lesson (and the live hint under it) fits high on the screen.
+   Sizes are shares of the CARD's width ("container-type" lets the @container
+   rule below look at the card, not the whole window), so everything grows and
+   shrinks together. On a narrow card they stack: letter and steps, then the diagram. */
 
 .coach-card {
   container-type: inline-size;
 }
 
+.lesson-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-areas: "picture head";
+  gap: 18px;
+  align-items: center;
+}
+
 .lesson-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  grid-area: head;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: center;
 }
 
 .big-letter.lesson-letter {
@@ -2277,17 +2292,17 @@ kbd {
   flex-shrink: 0;
 }
 
+/* "contents" lets the meta line and the steps join the grid above directly. */
 .lesson-text {
-  flex: 1;
-  min-width: 0;
+  display: contents;
 }
 
 .lesson-meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px 8px;
-  margin-bottom: 6px;
+  margin: 0;
 }
 
 .lesson-meta .label {
@@ -2295,6 +2310,7 @@ kbd {
 }
 
 .letter-steps {
+  grid-column: 1 / -1;
   display: grid;
   gap: 3px;
   margin: 0;
@@ -2310,12 +2326,7 @@ kbd {
 }
 
 .picture-row {
-  display: grid;
-  /* Two equal squares: the labeled diagram and the chart-style picture. */
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  align-items: center;
-  margin-top: 14px;
+  grid-area: picture;
 }
 
 .picture-row figure {
@@ -2332,23 +2343,45 @@ kbd {
   color: var(--ink-3);
 }
 
-/* Square pictures that fill their column. */
+/* A square picture that fills its column. */
 .picture-row .hand-diagram {
   width: 100%;
   height: auto;
   aspect-ratio: 1;
 }
 
-/* The chart-style picture: a warm background, like a printed chart. */
-.chart-diagram {
-  background: #fffaf3;
-}
-
-/* A narrow card: smaller letter tile, and a lone diagram stays a sensible size. */
+/* A narrow card: letter and steps on top, the diagram underneath. */
 @container (max-width: 520px) {
+  .lesson-top {
+    display: block;
+  }
+
+  .lesson-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .lesson-text {
+    display: block;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .lesson-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .picture-row {
+    margin-top: 14px;
+  }
+
   .picture-row .diagram-figure {
     width: min(100%, 300px);
-    justify-self: center;
+    margin: 0 auto;
   }
 
   .big-letter.lesson-letter {
@@ -2358,11 +2391,11 @@ kbd {
   }
 }
 
-/* ---------- Alphabet cards: labeled diagram and chart picture as two equal squares ---------- */
+/* ---------- Alphabet cards: one diagram, centered ---------- */
 
 .alphabet-card .card-top {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: minmax(0, 170px);
+  justify-content: center;
 }
 
 .alphabet-card .hand-diagram {
@@ -2384,14 +2417,7 @@ kbd {
   display: block;
 }
 
-/* ---------- Chart switch (header) ---------- */
-
-.switch-name {
-  margin-right: 4px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--ink-2);
-}
+/* ---------- Header switch ---------- */
 
 .header-switches {
   display: flex;
@@ -2400,14 +2426,7 @@ kbd {
   flex-shrink: 0;
 }
 
-/* Narrower windows: drop the word "Chart" (the picture icon stays). */
-@media (max-width: 1100px) {
-  .switch-name {
-    display: none;
-  }
-}
-
-/* Smaller windows: the switches get their own row under the logo and menu.
+/* Smaller windows: the switch gets its own row under the logo and menu.
    (980px matches the camera layout's breakpoint, so the sticky video never
    slides under a taller header.) */
 @media (max-width: 980px) {
@@ -2426,89 +2445,6 @@ kbd {
 @media (max-width: 640px) {
   .topbar {
     position: static;
-  }
-
-}
-
-/* Chart Off: hide every chart-style picture, and let the labeled diagram use the space. */
-body.hide-chart .chart-figure,
-body.hide-chart .alphabet-card .chart-diagram {
-  display: none;
-}
-
-body.hide-chart .picture-row {
-  grid-template-columns: minmax(0, 300px);
-  justify-content: center;
-}
-
-body.hide-chart .alphabet-card .card-top {
-  grid-template-columns: minmax(0, 170px);
-  justify-content: center;
-}
-
-/* ===================== Chart Off (the default) =====================
-   With one picture, the diagram sits BESIDE the letter and the steps, so the
-   whole lesson (and the live hint under it) fits higher up on the screen. */
-
-body.hide-chart .lesson-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  grid-template-areas: "pictures head";
-  gap: 18px;
-  align-items: center;
-}
-
-body.hide-chart .lesson-head {
-  grid-area: head;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px 14px;
-  align-items: center;
-}
-
-/* "contents" lets the meta line and the steps join the grid above directly. */
-body.hide-chart .lesson-text {
-  display: contents;
-}
-
-body.hide-chart .lesson-meta {
-  flex-direction: column;
-  align-items: flex-start;
-  margin: 0;
-}
-
-body.hide-chart .letter-steps {
-  grid-column: 1 / -1;
-}
-
-body.hide-chart .picture-row {
-  grid-area: pictures;
-  grid-template-columns: minmax(0, 1fr);
-  margin-top: 0;
-}
-
-/* A narrow card: back to letter + steps on top, diagram underneath. */
-@container (max-width: 520px) {
-  body.hide-chart .lesson-top {
-    display: block;
-  }
-
-  body.hide-chart .lesson-head {
-    display: flex;
-  }
-
-  body.hide-chart .lesson-text {
-    display: block;
-  }
-
-  body.hide-chart .lesson-meta {
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 6px;
-  }
-
-  body.hide-chart .picture-row {
-    margin-top: 14px;
   }
 }
 

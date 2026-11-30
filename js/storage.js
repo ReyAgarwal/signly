@@ -267,23 +267,19 @@ export const DEFAULT_SETTINGS = {
   flipDiagrams: false,
   autoAdvance: true,
   spellPictureHints: true,
-  // The extra chart-style picture (skin tones, like a printed ASL chart) next
-  // to each labeled diagram: 'off' by default, so the labeled diagram has room.
-  chart: 'off',
   quickStartSeen: false,
 };
 
 /** Settings that must be one of a fixed list of values. */
 const ALLOWED_VALUES = {
   challengeDifficulty: ['easy', 'medium', 'hard'],
-  chart: ['on', 'off'],
 };
 
 /**
  * Loads settings, filling in defaults for anything missing or broken.
  * @param {Storage|null} storage - Where to load from (defaults to the browser's localStorage).
  * @returns {{challengeDifficulty:string, keepLearning:boolean, flipDiagrams:boolean, autoAdvance:boolean,
- *   spellPictureHints:boolean, chart:string, quickStartSeen:boolean}} The settings.
+ *   spellPictureHints:boolean, quickStartSeen:boolean}} The settings.
  */
 export function loadSettings(storage = getBrowserStorage()) {
   const settings = { ...DEFAULT_SETTINGS };

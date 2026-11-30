@@ -38,8 +38,7 @@ export function createQuiz(app) {
   }
 
   /**
-   * Draws the question's picture, with no finger labels (that would be a hint):
-   * in chart style when the Chart switch is on, otherwise the colored diagram.
+   * Draws the question's picture, with no finger labels (that would be a hint).
    * @returns {void}
    */
   function showPicture() {
@@ -48,8 +47,7 @@ export function createQuiz(app) {
     if (!question) {
       return;
     }
-    const style = app.settings.chart === 'on' ? 'chart' : 'labeled';
-    picture.append(createHandDiagram(question.answer, { flipX: app.settings.flipDiagrams, style, className: 'hand-diagram quiz-diagram' }));
+    picture.append(createHandDiagram(question.answer, { flipX: app.settings.flipDiagrams, className: 'hand-diagram quiz-diagram' }));
   }
 
   /**
@@ -128,7 +126,7 @@ export function createQuiz(app) {
     },
     answer,
     next,
-    /** Redraws the picture (after the Chart or Right / Left switch changes). @returns {void} */
+    /** Redraws the picture (after the Right / Left switch changes). @returns {void} */
     redraw: showPicture,
   };
 }

@@ -136,21 +136,33 @@ export function isDrillDone(drill) {
 
 /**
  * Summarizes a finished (or stopped) drill.
+ * Each letter gets a status:
+ *   'good'      = every try was correct,
+ *   'tricky'    = at least one miss or skip,
+ *   'not-tried' = the set was ended before this letter came up.
  * @param {Object} drill - The drill state.
- * @returns {{rows:Array<{letter:string, tries:number, correct:number, firstTry:boolean}>, needsWork:string[]}}
- *   One row per letter, and the letters that took extra tries.
+ * @returns {{rows:Array<{letter:string, tries:number, correct:number, status:string}>,
+ *   needsWork:string[], notTried:string[]}}
+ *   One row per letter; needsWork = letters to practice again (tricky or not tried yet).
  */
 export function summarizeDrill(drill) {
   const rows = [];
   const needsWork = [];
+  const notTried = [];
   for (const letter of drill.letters) {
     const { tries, correct } = drill.results[letter];
-    // Every extra try (beyond one per correct sign) means a miss or a skip.
-    const perfect = tries > 0 && tries === correct;
-    rows.push({ letter, tries, correct, firstTry: perfect });
-    if (!perfect) {
+    let status = 'good';
+    if (tries === 0) {
+      status = 'not-tried';
+      notTried.push(letter);
+    } else if (tries > correct) {
+      // Every extra try (beyond one per correct sign) means a miss or a skip.
+      status = 'tricky';
+    }
+    rows.push({ letter, tries, correct, status });
+    if (status !== 'good') {
       needsWork.push(letter);
     }
   }
-  return { rows, needsWork };
+  return { rows, needsWork, notTried };
 }

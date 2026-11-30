@@ -48,22 +48,6 @@ const BONE_WIDTHS = {
 /** First landmark number of each finger (MediaPipe numbering). */
 const FIRST_LANDMARK = { thumb: 1, index: 5, middle: 9, ring: 13, pinky: 17 };
 
-/**
- * Colors for the "chart" style: one skin tone for the whole hand, like a
- * printed ASL alphabet chart. Farther-away parts get a darker skin tone, so
- * fingers that overlap are still easy to tell apart.
- */
-export const CHART_COLORS = {
-  skin: '#f7d2aa',
-  shade: '#c98c5a',
-  outline: '#6b4128',
-  nail: '#fdeee6',
-  forearm: '#f1c79a',
-};
-
-/** In the chart style there are no finger colors, so depth shading is stronger. */
-const CHART_SHADE_STRENGTH = 2.2;
-
 /** Thickness of the dark outline around every shape. */
 const OUTLINE_WIDTH = 0.15;
 
@@ -515,20 +499,14 @@ export function mixColors(first, second, amount) {
 }
 
 /**
- * Draws one bone as a rounded line with an outline. (The style is 'labeled',
- * with a color per finger, or 'chart', with one skin tone.)
+ * Draws one bone as a rounded line with an outline.
  * @param {SVGElement} svg - Where to draw.
  * @param {Object} shape - A 'bone' shape.
  * @returns {void}
  */
-function drawBone(svg, shape, style) {
+function drawBone(svg, shape) {
   let fill = mixColors(DIAGRAM_COLORS[shape.finger], SHADE_COLOR, shape.shade ?? 0);
   let outline = DIAGRAM_COLORS.outline;
-  if (style === 'chart') {
-    const base = shape.finger === 'forearm' ? CHART_COLORS.forearm : CHART_COLORS.skin;
-    fill = mixColors(base, CHART_COLORS.shade, Math.min(1, (shape.shade ?? 0) * CHART_SHADE_STRENGTH));
-    outline = CHART_COLORS.outline;
-  }
   if (shape.highlighted) {
     fill = DIAGRAM_COLORS.highlightFill;
     outline = DIAGRAM_COLORS.highlightOutline;
@@ -548,13 +526,12 @@ function drawBone(svg, shape, style) {
  * Draws the palm as a rounded shape with an outline.
  * @param {SVGElement} svg - Where to draw.
  * @param {Object} shape - The 'palm' shape.
- * @param {string} style - 'labeled' (colors) or 'chart' (skin tone).
  * @returns {void}
  */
-function drawPalm(svg, shape, style) {
+function drawPalm(svg, shape) {
   const pointText = shape.points.map((p) => p[0].toFixed(3) + ',' + p[1].toFixed(3)).join(' ');
-  const outline = style === 'chart' ? CHART_COLORS.outline : DIAGRAM_COLORS.outline;
-  const fill = style === 'chart' ? CHART_COLORS.skin : DIAGRAM_COLORS.palm;
+  const outline = DIAGRAM_COLORS.outline;
+  const fill = DIAGRAM_COLORS.palm;
   // A thick stroke with round corners makes the palm look soft instead of pointy.
   const rounding = 0.8;
   svg.append(svgElement('polygon', {
@@ -571,15 +548,14 @@ function drawPalm(svg, shape, style) {
  * Draws a fingernail.
  * @param {SVGElement} svg - Where to draw.
  * @param {Object} shape - A 'nail' shape.
- * @param {string} style - 'labeled' (colors) or 'chart' (skin tone).
  * @returns {void}
  */
-function drawNail(svg, shape, style) {
+function drawNail(svg, shape) {
   svg.append(svgElement('ellipse', {
     cx: shape.center[0], cy: shape.center[1], rx: shape.radiusAlong, ry: shape.radiusAcross,
     transform: 'rotate(' + shape.angleDegrees + ' ' + shape.center[0] + ' ' + shape.center[1] + ')',
-    fill: style === 'chart' ? CHART_COLORS.nail : DIAGRAM_COLORS.nail,
-    stroke: style === 'chart' ? CHART_COLORS.outline : DIAGRAM_COLORS.outline,
+    fill: DIAGRAM_COLORS.nail,
+    stroke: DIAGRAM_COLORS.outline,
     'stroke-width': OUTLINE_WIDTH * 0.7,
   }));
 }
@@ -650,21 +626,20 @@ function drawLabel(svg, shape) {
  * Draws a list of shapes (palm, bones, nails, motion arrow, name tags) into an <svg>.
  * @param {SVGElement} svg - Where to draw.
  * @param {Array<Object>} shapes - From buildDiagramShapes().
- * @param {string} style - 'labeled' (a color per finger) or 'chart' (skin tone, like a printed chart).
  * @returns {void}
  */
-function drawShapes(svg, shapes, style = 'labeled') {
+function drawShapes(svg, shapes) {
   for (const shape of shapes) {
     if (shape.type === 'label') {
       drawLabel(svg, shape);
     } else if (shape.type === 'palm') {
-      drawPalm(svg, shape, style);
+      drawPalm(svg, shape);
     } else if (shape.type === 'nail') {
-      drawNail(svg, shape, style);
+      drawNail(svg, shape);
     } else if (shape.type === 'motion') {
       drawMotion(svg, shape);
     } else {
-      drawBone(svg, shape, style);
+      drawBone(svg, shape);
     }
   }
 }
@@ -682,11 +657,10 @@ function poseFor(letter) {
  * Draws (or redraws) the diagram for a letter into an existing <svg>.
  * @param {SVGElement} svg - The SVG element to fill.
  * @param {string} letter - The letter, e.g. "B".
- * @param {{flipX?:boolean, highlightFinger?:string|null, labels?:boolean, style?:string, turn?:{yaw:number, pitch:number}}} options
+ * @param {{flipX?:boolean, highlightFinger?:string|null, labels?:boolean, turn?:{yaw:number, pitch:number}}} options
  *   flipX = mirror the picture (for left-handed signers),
  *   highlightFinger = finger to draw in red,
  *   labels = write each finger's name next to it,
- *   style = 'labeled' (a color per finger, the default) or 'chart' (skin tone, like a printed chart),
  *   turn = extra rotation in degrees when the user drags the picture to look around.
  * @returns {void}
  */
@@ -703,11 +677,8 @@ export function renderHandDiagram(svg, letter, options = {}) {
     pose = { ...basePose, view: [...(basePose.view ?? []), ['y', options.turn.yaw], ['x', options.turn.pitch]], motion: undefined };
   }
   const hand = buildHand(pose);
-  const style = options.style ?? 'labeled';
   const { shapes, viewBox } = buildDiagramShapes(hand, {
     ...options,
-    // The chart style looks like a printed chart, so it has no name tags.
-    labels: style === 'chart' ? false : options.labels,
     thumbLayer: pose.thumb.layer,
     showForearm: pose.forearm !== false,
     motion: pose.motion,
@@ -719,7 +690,7 @@ export function renderHandDiagram(svg, letter, options = {}) {
     label += ', with an arrow showing the movement';
   }
   svg.setAttribute('aria-label', label);
-  drawShapes(svg, shapes, style);
+  drawShapes(svg, shapes);
 }
 
 /**
@@ -736,7 +707,7 @@ export function diagramNote(letter) {
  * Double-clicking (or pressing the returned reset function) goes back to normal.
  * @param {SVGElement} svg - The diagram to make draggable.
  * @param {function({yaw:number, pitch:number}):void} redraw - Called with the new turn.
- * @returns {function():void} A function that resets the turn to zero.
+ * @returns {function():void} A function that resets the turn to zero (reset.silently() resets it without redrawing).
  */
 export function enableDragToTurn(svg, redraw) {
   const turn = { yaw: 0, pitch: 0 };
@@ -765,6 +736,11 @@ export function enableDragToTurn(svg, redraw) {
     turn.yaw = 0;
     turn.pitch = 0;
     redraw(turn);
+  };
+  // Forget the turn without redrawing (for when the caller is about to draw a new letter anyway).
+  reset.silently = () => {
+    turn.yaw = 0;
+    turn.pitch = 0;
   };
   svg.addEventListener('dblclick', reset);
   return reset;

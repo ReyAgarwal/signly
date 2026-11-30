@@ -25,7 +25,7 @@ Our event theme is about improving how people learn and practice skills. A good 
 | Progress | Your accuracy for every letter and every day, your practice streak, and which letters to work on next. |
 | Test & Data | The accuracy test described below, the "keep learning" switch, export and import for moving your progress to another computer, and the dataset credits. |
 
-Every page has two switches at the top. Right / Left flips every picture for left-handed signers, since signing with your left hand is correct ASL. Chart adds a second drawing of each hand next to the labeled diagram, in skin tones with no labels, like a printed ASL alphabet chart. It's off by default so the labeled diagram has room. Every picture shows the hand the way you'll see it in your own camera, which works like a mirror.
+Every page has a Right / Left switch at the top. It flips every picture for left-handed signers, since signing with your left hand is correct ASL. Every picture shows the hand the way you'll see it in your own camera, which works like a mirror.
 
 The first time you open a page that uses the camera, a Quick start card explains where to sit, what the green bar means, and what a red finger means. The "How this works" button brings it back.
 
@@ -122,7 +122,7 @@ js/
   letters.js                The letters, the steps for each one, and common mix-ups
   handPoses.js              Diagram recipes: finger bends, thumb, and hand angle for each letter
   handModel.js              Turns a recipe into a 3D hand (21 points) using rotations
-  diagram.js                Draws the 3D hand as an SVG picture: labeled colors, or chart-style skin tones
+  diagram.js                Draws the 3D hand as an SVG picture, with finger colors and name tags
   draw.js                   Draws the live hand skeleton over the video, with the red finger
   games.js                  Challenge rules: word list, difficulty levels, timer, scoring
   drill.js                  Practice sets: repeated letters, look-alike groups, the summary

@@ -235,8 +235,6 @@ export function renderAlphabetChart(container, options) {
     const top = makeElement('div', 'card-top');
     top.append(makeElement('span', 'card-letter', letter));
     top.append(createHandDiagram(letter, { flipX: options.flipX }));
-    // The same hand in chart style (shown only when the Chart switch is on).
-    top.append(createHandDiagram(letter, { flipX: options.flipX, style: 'chart', className: 'hand-diagram chart-diagram' }));
     card.append(top);
 
     // J and Z move, so the coach can't check them yet: say so on the card.

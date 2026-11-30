@@ -94,22 +94,16 @@ test('settings use defaults, save, load, and ignore junk', () => {
   assert.deepEqual(loadSettings(null), DEFAULT_SETTINGS);
 });
 
-test('the chart-style pictures are off by default, and only "on" or "off" is accepted', () => {
+test('settings from older versions (photos, chart) are ignored', () => {
   const data = new Map();
   const storage = {
     getItem: (key) => (data.has(key) ? data.get(key) : null),
     setItem: (key, value) => data.set(key, String(value)),
   };
-  assert.equal(loadSettings(storage).chart, 'off');
   assert.equal(loadSettings(storage).quickStartSeen, false);
-
-  // The old "photos" setting (photos were removed) is simply ignored.
-  data.set(SETTINGS_KEY, JSON.stringify({ photos: 'on' }));
-  assert.equal(loadSettings(storage).chart, 'off');
-  assert.equal('photos' in loadSettings(storage), false);
-
-  data.set(SETTINGS_KEY, JSON.stringify({ chart: 'on' }));
-  assert.equal(loadSettings(storage).chart, 'on');
-  data.set(SETTINGS_KEY, JSON.stringify({ chart: 'sometimes' }));
-  assert.equal(loadSettings(storage).chart, 'off');
+  data.set(SETTINGS_KEY, JSON.stringify({ photos: 'on', chart: 'on', showPhotos: true }));
+  const settings = loadSettings(storage);
+  assert.equal('photos' in settings, false);
+  assert.equal('chart' in settings, false);
+  assert.equal('showPhotos' in settings, false);
 });
