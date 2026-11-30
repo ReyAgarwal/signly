@@ -64,12 +64,12 @@
         <button type="button" data-screen="data" title="Keyboard shortcut: 7"><svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg><span>Test &amp; Data</span></button>
       </nav>
       <div class="header-switches">
-      <div class="hand-switch photo-switch" role="radiogroup" aria-label="Show photos of real signers next to the diagrams?"
-           title="Show or hide the photos of real signers next to each diagram.">
+      <div class="hand-switch chart-switch" role="radiogroup" aria-label="Also show each hand in chart style?"
+           title="Also show each hand drawn in skin tones, like a printed ASL chart.">
         <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
-        <span class="switch-name">Photos</span>
-        <button type="button" role="radio" data-photos="show" aria-checked="true">On</button>
-        <button type="button" role="radio" data-photos="hide" aria-checked="false">Off</button>
+        <span class="switch-name">Chart</span>
+        <button type="button" role="radio" data-chart="on" aria-checked="false">On</button>
+        <button type="button" role="radio" data-chart="off" aria-checked="true">Off</button>
       </div>
       <div class="hand-switch" role="radiogroup" aria-label="Which hand do you sign with?"
            title="Sign with your dominant hand. Left-handed signers use their left hand, and that's correct ASL. This flips every picture.">
@@ -235,8 +235,7 @@
       <div id="alphabet-chart-view">
         <p class="note"><strong>J and Z</strong> are shown with an arrow because they're signed with a movement.
           The coach checks one still picture at a time, so it can't check them yet. They're left out of
-          Learn and Challenge for now, but Spell explains how to make them. Photos: real signers from
-          Sowrow et al. (2024), CC BY 4.0.</p>
+          Learn and Challenge for now, but Spell explains how to make them.</p>
         <div id="alphabet-grid" class="alphabet-grid"></div>
       </div>
 
@@ -258,7 +257,7 @@
             <p id="quiz-feedback" class="feedback" aria-live="polite"></p>
             <div class="button-row">
               <button type="button" id="quiz-next" class="button primary">Next question <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
-              <span class="count-text">Shows photos, or diagrams when Photos is Off (top right).</span>
+              <span class="count-text">The pictures have no finger labels, so you have to read the shape. Turn Chart on (top right) for skin-tone pictures.</span>
             </div>
             <p class="keyboard-hint"><strong>Keys:</strong> type the letter to answer · <kbd>Enter</kbd> next question</p>
           </div>
@@ -290,7 +289,7 @@
           <li><strong>Hold still.</strong> The green bar fills while you hold the right sign. A ✓ means you got it.</li>
           <li><strong>Fix the red finger.</strong> If a finger turns red, the hint above the bar says what to change.</li>
         </ol>
-        <p class="count-text">Left-handed? Click <strong>Left</strong> at the top: every picture flips. Want photos of real signers too? Turn <strong>Photos</strong> on.</p>
+        <p class="count-text">Left-handed? Click <strong>Left</strong> at the top: every picture flips. Want a skin-tone drawing like a printed ASL chart too? Turn <strong>Chart</strong> on.</p>
       </div>
       <div class="camera-layout">
         <div class="camera-column">
@@ -383,9 +382,9 @@
                     <svg id="learn-diagram" class="hand-diagram turnable"></svg>
                     <figcaption>Diagram · drag to turn it, double-click to reset</figcaption>
                   </figure>
-                  <figure class="photos-figure">
-                    <div id="learn-photos" class="letter-photos"></div>
-                    <figcaption>Real signers · photos: Sowrow et al. 2024, CC BY 4.0</figcaption>
+                  <figure class="chart-figure">
+                    <svg id="learn-chart" class="hand-diagram chart-diagram"></svg>
+                    <figcaption>Chart style</figcaption>
                   </figure>
                 </div>
               </div>
@@ -462,9 +461,9 @@
                     <svg id="spell-diagram" class="hand-diagram turnable"></svg>
                     <figcaption>Diagram · drag to turn it</figcaption>
                   </figure>
-                  <figure class="photos-figure">
-                    <div id="spell-photos" class="letter-photos"></div>
-                    <figcaption>Real signers · photos: Sowrow et al. 2024, CC BY 4.0</figcaption>
+                  <figure class="chart-figure">
+                    <svg id="spell-chart" class="hand-diagram chart-diagram"></svg>
+                    <figcaption>Chart style</figcaption>
                   </figure>
                 </div>
               </div>
@@ -645,10 +644,7 @@
         <h2 class="card-title">Where the real-signer data comes from</h2>
         <p>The reference hands were made from photos in two public datasets, both shared under the
           Creative Commons Attribution 4.0 (CC BY 4.0) license. We ran MediaPipe on the photos and kept
-          only the 21 hand points of each one. The letter photos shown next to the diagrams (two per
-          letter) come from the first dataset; we made them square (filling the edges with a blurred copy
-          of the photo), and mirrored some so they match the right-hand diagrams. The Photos switch at
-          the top hides them.</p>
+          only the 21 hand points of each one. No photos are included in the app.</p>
         <ul class="credits">
           <li>Sowrow, A. R. A., Iftekhar, M. I. A. S., Prova, S. I., &amp; Huq, M. R. (2024).
             <em>Images of American Sign Language (ASL) Alphabet Gestures</em> (Version 2). Mendeley Data.
@@ -667,7 +663,7 @@
 
   <footer class="site-footer">
     <p><strong>Signly</strong> · ASL fingerspelling coach · Runs entirely in your browser · Hand tracking by
-      Google MediaPipe · Real-signer data and photos from two CC BY 4.0 datasets (credits on Test &amp; Data)</p>
+      Google MediaPipe · Real-signer data from two CC BY 4.0 datasets (credits on Test &amp; Data)</p>
   </footer>
 </body>
 </html>

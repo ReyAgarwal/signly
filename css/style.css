@@ -2025,13 +2025,6 @@ kbd {
   color: var(--good);
 }
 
-/* ---------- Real-signer photos ---------- */
-
-/* Left-handed mode mirrors the photos, just like the diagrams. */
-.letter-photo.flipped {
-  transform: scaleX(-1);
-}
-
 /* A diagram you can drag to turn shows a "grab" hand cursor. */
 .hand-diagram.turnable {
   cursor: grab;
@@ -2105,14 +2098,6 @@ kbd {
   background: var(--surface-2);
   border: 1px solid var(--line);
   overflow: hidden;
-}
-
-.quiz-picture .letter-photo {
-  width: 100%;
-  height: 100%;
-  border: none;
-  border-radius: 0;
-  object-fit: contain;
 }
 
 .quiz-picture .quiz-diagram {
@@ -2240,7 +2225,7 @@ kbd {
 }
 
 /* Alphabet cards: the letter sits as a badge on the diagram's corner, so the
-   diagram and the photo get the whole width. */
+   two pictures get the whole width. */
 .alphabet-card .card-top {
   position: relative;
   display: grid;
@@ -2269,7 +2254,7 @@ kbd {
 
 /* ===================== Lesson card (Learn and Spell) =====================
    Top: the big letter next to numbered steps.
-   Below: the diagram and the two photos SIDE BY SIDE, sized as shares of
+   Below: the labeled diagram and the chart-style picture SIDE BY SIDE, sized as shares of
    the card's width, so they grow and shrink together when the window does.
    "container-type" lets the @container rule below look at the CARD's width
    (not the whole window's), because the card is narrower than the window. */
@@ -2326,8 +2311,8 @@ kbd {
 
 .picture-row {
   display: grid;
-  /* Diagram gets a bit more room than each photo. */
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr);
+  /* Two equal squares: the labeled diagram and the chart-style picture. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   align-items: center;
   margin-top: 14px;
@@ -2354,29 +2339,13 @@ kbd {
   aspect-ratio: 1;
 }
 
-.letter-photos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+/* The chart-style picture: a warm background, like a printed chart. */
+.chart-diagram {
+  background: #fffaf3;
 }
 
-.letter-photo {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-}
-
-/* A narrow card: the diagram on its own row, the two photos side by side under it. */
+/* A narrow card: smaller letter tile, and a lone diagram stays a sensible size. */
 @container (max-width: 520px) {
-  .picture-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .picture-row .diagram-figure {
     width: min(100%, 300px);
     justify-self: center;
@@ -2389,7 +2358,7 @@ kbd {
   }
 }
 
-/* ---------- Alphabet cards: diagram and photo as two equal squares ---------- */
+/* ---------- Alphabet cards: labeled diagram and chart picture as two equal squares ---------- */
 
 .alphabet-card .card-top {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2401,10 +2370,6 @@ kbd {
   max-width: none;
   height: auto;
   aspect-ratio: 1;
-}
-
-.alphabet-card .card-photo .letter-photos {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .card-steps {
@@ -2419,7 +2384,7 @@ kbd {
   display: block;
 }
 
-/* ---------- Photos switch (header) ---------- */
+/* ---------- Chart switch (header) ---------- */
 
 .switch-name {
   margin-right: 4px;
@@ -2435,7 +2400,7 @@ kbd {
   flex-shrink: 0;
 }
 
-/* Narrower windows: drop the word "Photos" (the picture icon stays). */
+/* Narrower windows: drop the word "Chart" (the picture icon stays). */
 @media (max-width: 1100px) {
   .switch-name {
     display: none;
@@ -2465,27 +2430,27 @@ kbd {
 
 }
 
-/* Photos Off: hide every photo, and let the diagram use the space. */
-body.hide-photos .photos-figure,
-body.hide-photos .card-photo {
+/* Chart Off: hide every chart-style picture, and let the labeled diagram use the space. */
+body.hide-chart .chart-figure,
+body.hide-chart .alphabet-card .chart-diagram {
   display: none;
 }
 
-body.hide-photos .picture-row {
+body.hide-chart .picture-row {
   grid-template-columns: minmax(0, 300px);
   justify-content: center;
 }
 
-body.hide-photos .alphabet-card .card-top {
+body.hide-chart .alphabet-card .card-top {
   grid-template-columns: minmax(0, 170px);
   justify-content: center;
 }
 
-/* ===================== Photos Off (the default) =====================
-   Without photos, the diagram sits BESIDE the letter and the steps, so the
+/* ===================== Chart Off (the default) =====================
+   With one picture, the diagram sits BESIDE the letter and the steps, so the
    whole lesson (and the live hint under it) fits higher up on the screen. */
 
-body.hide-photos .lesson-top {
+body.hide-chart .lesson-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   grid-template-areas: "pictures head";
@@ -2493,7 +2458,7 @@ body.hide-photos .lesson-top {
   align-items: center;
 }
 
-body.hide-photos .lesson-head {
+body.hide-chart .lesson-head {
   grid-area: head;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -2502,21 +2467,21 @@ body.hide-photos .lesson-head {
 }
 
 /* "contents" lets the meta line and the steps join the grid above directly. */
-body.hide-photos .lesson-text {
+body.hide-chart .lesson-text {
   display: contents;
 }
 
-body.hide-photos .lesson-meta {
+body.hide-chart .lesson-meta {
   flex-direction: column;
   align-items: flex-start;
   margin: 0;
 }
 
-body.hide-photos .letter-steps {
+body.hide-chart .letter-steps {
   grid-column: 1 / -1;
 }
 
-body.hide-photos .picture-row {
+body.hide-chart .picture-row {
   grid-area: pictures;
   grid-template-columns: minmax(0, 1fr);
   margin-top: 0;
@@ -2524,25 +2489,25 @@ body.hide-photos .picture-row {
 
 /* A narrow card: back to letter + steps on top, diagram underneath. */
 @container (max-width: 520px) {
-  body.hide-photos .lesson-top {
+  body.hide-chart .lesson-top {
     display: block;
   }
 
-  body.hide-photos .lesson-head {
+  body.hide-chart .lesson-head {
     display: flex;
   }
 
-  body.hide-photos .lesson-text {
+  body.hide-chart .lesson-text {
     display: block;
   }
 
-  body.hide-photos .lesson-meta {
+  body.hide-chart .lesson-meta {
     flex-direction: row;
     align-items: center;
     margin-bottom: 6px;
   }
 
-  body.hide-photos .picture-row {
+  body.hide-chart .picture-row {
     margin-top: 14px;
   }
 }

@@ -12,7 +12,7 @@
  *     summary and can practice just the tricky ones again (drill.js).
  *
  * For each letter: numbered steps, a labeled diagram (drag it to turn the 3D
- * hand), optional photos of real signers, live finger hints (the finger to
+ * hand), an optional chart-style picture, live finger hints (the finger to
  * fix turns red), and a success animation when you hold it correctly.
  */
 
@@ -25,7 +25,7 @@ import {
   DRILL_PRESETS, MIN_REPEATS, MAX_REPEATS,
 } from '../drill.js';
 import {
-  byId, makeElement, setMeter, renderLetterGrid, showSuccessBurst, formatPercent, renderLetterPhotos, renderSteps,
+  byId, makeElement, setMeter, renderLetterGrid, showSuccessBurst, formatPercent, renderSteps,
 } from '../ui.js';
 
 /** After picking a letter, give the user this long to get their hand ready. */
@@ -166,7 +166,7 @@ export function createLearnMode(app) {
     byId('learn-letter').textContent = letter;
     renderSteps(byId('learn-steps'), letter);
     byId('learn-mixup').textContent = LETTER_MIXUPS[letter];
-    renderLetterPhotos(byId('learn-photos'), letter, app.settings.flipDiagrams);
+    renderHandDiagram(byId('learn-chart'), letter, { flipX: app.settings.flipDiagrams, style: 'chart' });
     showPosition();
     showRepeatCounter();
     showLetterGrid();
@@ -447,11 +447,11 @@ export function createLearnMode(app) {
       smoother.reset();
     },
 
-    /** Redraws the diagram and photos (after the Right / Left hand switch changes). @returns {void} */
+    /** Redraws both pictures (after the Right / Left hand switch changes). @returns {void} */
     refreshDiagrams() {
       shownDiagramKey = '';
       showDiagram(null);
-      renderLetterPhotos(byId('learn-photos'), targetLetter, app.settings.flipDiagrams);
+      renderHandDiagram(byId('learn-chart'), targetLetter, { flipX: app.settings.flipDiagrams, style: 'chart' });
     },
 
     /**

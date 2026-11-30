@@ -3,7 +3,7 @@
  * -------------
  * The reading quiz on the Alphabet page: "Which letter is this?"
  *
- * Shows a real signer's photo (or a diagram), and four letters to choose
+ * Shows a picture of a hand (a diagram without labels), and four letters to choose
  * from. Wrong choices are usually look-alikes (quiz.js), so the quiz trains
  * exactly the differences learners mix up. No camera needed.
  */
@@ -11,7 +11,7 @@
 import { STATIC_LETTERS } from './letters.js';
 import { makeQuestion } from './quiz.js';
 import { createHandDiagram } from './diagram.js';
-import { byId, makeElement, renderLetterPhotos } from './ui.js';
+import { byId, makeElement } from './ui.js';
 
 /**
  * Creates the quiz.
@@ -27,7 +27,6 @@ export function createQuiz(app) {
   let open = false;
 
   const feedback = byId('quiz-feedback');
-  let photoChoice = 0;
 
   /**
    * Updates the score and streak chips.
@@ -39,7 +38,8 @@ export function createQuiz(app) {
   }
 
   /**
-   * Draws the question's picture: a photo, or a diagram when the Photos switch is Off.
+   * Draws the question's picture, with no finger labels (that would be a hint):
+   * in chart style when the Chart switch is on, otherwise the colored diagram.
    * @returns {void}
    */
   function showPicture() {
@@ -48,14 +48,8 @@ export function createQuiz(app) {
     if (!question) {
       return;
     }
-    if (app.settings.photos !== 'on') {
-      picture.append(createHandDiagram(question.answer, { flipX: app.settings.flipDiagrams, className: 'hand-diagram quiz-diagram' }));
-      return;
-    }
-    const holder = makeElement('div', 'letter-photos');
-    renderLetterPhotos(holder, question.answer, app.settings.flipDiagrams, 2);
-    const photos = Array.from(holder.children);
-    picture.append(photos[Math.min(photoChoice, photos.length - 1)]);
+    const style = app.settings.chart === 'on' ? 'chart' : 'labeled';
+    picture.append(createHandDiagram(question.answer, { flipX: app.settings.flipDiagrams, style, className: 'hand-diagram quiz-diagram' }));
   }
 
   /**
@@ -68,8 +62,6 @@ export function createQuiz(app) {
     feedback.textContent = '';
     feedback.className = 'feedback';
 
-    // Show ONE photo, picked at random from the two people.
-    photoChoice = Math.floor(Math.random() * 2);
     showPicture();
 
     const choices = byId('quiz-choices');
@@ -136,7 +128,7 @@ export function createQuiz(app) {
     },
     answer,
     next,
-    /** Redraws the picture (after the Photos or Right / Left switch changes). @returns {void} */
+    /** Redraws the picture (after the Chart or Right / Left switch changes). @returns {void} */
     redraw: showPicture,
   };
 }

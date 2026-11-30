@@ -260,27 +260,27 @@ function setHand(hand) {
 }
 
 /**
- * Shows or hides the real-signer photos everywhere (the Photos switch in the header).
- * @param {boolean} show - True to show the photos.
+ * Shows or hides the chart-style pictures everywhere (the Chart switch in the header).
+ * @param {boolean} show - True to show them.
  * @returns {void}
  */
-function setPhotos(show) {
-  setSetting('photos', show ? 'on' : 'off');
-  showPhotoSwitch();
+function setChart(show) {
+  setSetting('chart', show ? 'on' : 'off');
+  showChartSwitch();
   quiz.redraw();
 }
 
 /**
- * Updates the Photos switch to match the setting. The photos themselves are
- * hidden with CSS (the "hide-photos" class on <body>), so nothing is redrawn.
+ * Updates the Chart switch to match the setting. The chart pictures are always
+ * drawn but hidden with CSS (the "hide-chart" class on <body>).
  * @returns {void}
  */
-function showPhotoSwitch() {
-  const current = app.settings.photos === 'on' ? 'show' : 'hide';
-  for (const button of document.querySelectorAll('.photo-switch button')) {
-    button.setAttribute('aria-checked', String(button.dataset.photos === current));
+function showChartSwitch() {
+  const current = app.settings.chart === 'on' ? 'on' : 'off';
+  for (const button of document.querySelectorAll('.chart-switch button')) {
+    button.setAttribute('aria-checked', String(button.dataset.chart === current));
   }
-  document.body.classList.toggle('hide-photos', app.settings.photos !== 'on');
+  document.body.classList.toggle('hide-chart', app.settings.chart !== 'on');
 }
 
 /**
@@ -883,8 +883,8 @@ function setUpEventListeners() {
   for (const button of document.querySelectorAll('.hand-switch button[data-hand]')) {
     button.addEventListener('click', () => setHand(button.dataset.hand));
   }
-  for (const button of document.querySelectorAll('.photo-switch button')) {
-    button.addEventListener('click', () => setPhotos(button.dataset.photos === 'show'));
+  for (const button of document.querySelectorAll('.chart-switch button')) {
+    button.addEventListener('click', () => setChart(button.dataset.chart === 'on'));
   }
   byId('alphabet-tab-chart').addEventListener('click', () => showAlphabetTab('chart'));
   byId('alphabet-tab-quiz').addEventListener('click', () => showAlphabetTab('quiz'));
@@ -974,7 +974,7 @@ async function start() {
   quiz = createQuiz(app);
   setUpEventListeners();
   showHandSwitch();
-  showPhotoSwitch();
+  showChartSwitch();
 
   // Start loading the hand tracker right away in the background. If it
   // fails here, the camera screen will show the error when it opens.

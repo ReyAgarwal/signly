@@ -25,7 +25,7 @@ Our event theme is about improving how people learn and practice skills. A good 
 | Progress | Your accuracy for every letter and every day, your practice streak, and which letters to work on next. |
 | Test & Data | The accuracy test described below, the "keep learning" switch, export and import for moving your progress to another computer, and the dataset credits. |
 
-Every page has two switches at the top. Right / Left flips every picture for left-handed signers, since signing with your left hand is correct ASL. Photos adds two photos of real signers next to each diagram. We turned photos off by default because we think the labeled diagrams are easier to follow.
+Every page has two switches at the top. Right / Left flips every picture for left-handed signers, since signing with your left hand is correct ASL. Chart adds a second drawing of each hand next to the labeled diagram, in skin tones with no labels, like a printed ASL alphabet chart. It's off by default so the labeled diagram has room. Every picture shows the hand the way you'll see it in your own camera, which works like a mirror.
 
 The first time you open a page that uses the camera, a Quick start card explains where to sit, what the green bar means, and what a red finger means. The "How this works" button brings it back.
 
@@ -48,9 +48,9 @@ We drew the hand diagrams with our own code instead of copying a chart. `handPos
 
 Then we compared every diagram with the real signers. The finger bends are all within the range real people use. Thumb positions were fitted to the real data, except for M, N, and T, where the thumb is hidden under the fingers and the camera can't see it, so we followed the ASL definition instead. Y was fitted to the average of 247 real Y signs. When we show the coach its own drawings, it recognizes 21 of the 24. The three it misses are N, S, and T, the same fist letters it mixes up for real people. `tests/diagram-accuracy.test.js` checks all of this every time the tests run.
 
-P gave us the most trouble. It's the K handshape tipped forward, and our first versions confused our own team. Now it's drawn the way most ASL charts show it, from the thumb side: the index points straight out, the middle finger points straight down, and the thumb sits between them. A few other letters are drawn from the side too (C, O, Q, and X), because that's the angle where the shape makes sense, and their diagrams say "Drawn from the side." You can always drag a diagram to see it from the front.
+P gave us the most trouble. It's the K handshape with the wrist bent, and our first versions confused our own team. Now it's drawn from the side: the middle finger points straight down, the thumb sits between it and the index, and the index points left. That direction matters. A right-handed signer points P's index forward and a little to their own left, so in the mirror view it points left. A few other letters are drawn from the side too (C, O, Q, and X), because that's the angle where the shape makes sense, and their diagrams say "Drawn from the side." You can always drag a diagram to see it from the front.
 
-We also went through all 26 diagrams next to the photos and fixed the ones that didn't hold together. In M, N, and T the thumb used to be drawn on top of the fingers, which made them look like S; now it's tucked underneath, with just the tip poking out between the right two fingers. E's thumb now lies flat under the bent fingertips, B's folded thumb no longer sticks out past the hand, K's thumb sits in the V between the two raised fingers, and H's thumb holds down the ring and pinky the same way it does in U.
+We also went through all 26 diagrams next to real signers' photos and a printed ASL chart, and fixed the ones that didn't hold together. One thing we learned from the chart: printed charts often mix viewpoints. Ours showed A and L from the watcher's side but G, H, and P from the signer's side, so flipping it to a mirror view would make G and H point the wrong way. We used the chart for the handshapes and Lifeprint for the directions. In M, N, and T the thumb used to be drawn on top of the fingers, which made them look like S; now it's tucked underneath, with just the tip poking out between the right two fingers. E's thumb now lies flat under the bent fingertips, B's folded thumb no longer sticks out past the hand, K's thumb sits in the V between the two raised fingers, and H's thumb holds down the ring and pinky the same way it does in U.
 
 In November 2026 we fact-checked the written steps against Lifeprint (ASL University), Signing Savvy's list of common fingerspelling mistakes, and Wikipedia's article on the American manual alphabet. That caught an actual mistake in R. The middle finger crosses behind the index, and our diagram had it in front. It also led to clearer steps for M, N, T, G, and H, and to mirror-image J and Z for left-handed signers. The sources are listed in `js/letters.js`. A review by an ASL teacher would still be the best check.
 
@@ -58,7 +58,7 @@ In November 2026 we fact-checked the written steps against Lifeprint (ASL Univer
 
 `data/reference-hands.json` stores the 21 hand points of each real signer's hand, as numbers rather than pictures. To test the coach fairly, we hide all of one person's signs, try to recognize them using everyone else's, and repeat that for each of the six groups of signers. Out of 1,440 signs, it gets 76% right. By person, the score runs from 54% to 88%. The 54% group was filmed from the side, with hands partly out of frame.
 
-That's a strict test, with one still photo per sign judged instantly. In the app you hold each sign for half a second while the coach votes across several video frames, which is more forgiving. The hardest letters are P (47%), X (59%), R (60%), and D (66%). `tools/README.md` has the full results, and `data/ATTRIBUTION.md` credits both datasets and the 52 letter photos.
+That's a strict test, with one still photo per sign judged instantly. In the app you hold each sign for half a second while the coach votes across several video frames, which is more forgiving. The hardest letters are P (47%), X (59%), R (60%), and D (66%). `tools/README.md` has the full results, and `data/ATTRIBUTION.md` credits both datasets.
 
 ## Running it on your own computer
 
@@ -122,9 +122,8 @@ js/
   letters.js                The letters, the steps for each one, and common mix-ups
   handPoses.js              Diagram recipes: finger bends, thumb, and hand angle for each letter
   handModel.js              Turns a recipe into a 3D hand (21 points) using rotations
-  diagram.js                Draws the 3D hand as an SVG picture, with finger labels
+  diagram.js                Draws the 3D hand as an SVG picture: labeled colors, or chart-style skin tones
   draw.js                   Draws the live hand skeleton over the video, with the red finger
-  letterPhotos.js           Which real photo to show for each letter, and which are mirrored
   games.js                  Challenge rules: word list, difficulty levels, timer, scoring
   drill.js                  Practice sets: repeated letters, look-alike groups, the summary
   quiz.js                   Reading quiz questions (four choices, mostly look-alikes)
@@ -141,9 +140,8 @@ js/
   modes/freeMode.js         Free Sign screen
 
 data/reference-hands.json   About 6,000 real signers' hands (numbers only) from two CC BY 4.0 datasets
-data/ATTRIBUTION.md         Dataset and photo credits, and what we changed
-images/letters/             52 real photos (two per letter), CC BY 4.0, listed in js/letterPhotos.js
-tools/                      How we built the reference data, picked the photos, and checked the diagrams (the app doesn't need these)
+data/ATTRIBUTION.md         Dataset credits, and what we changed
+tools/                      How we built the reference data and checked the diagrams (the app doesn't need these)
 tests/                      Unit tests (node --test)
 docs/HOW_IT_WORKS.md        The math, explained in plain language with examples
 vendor/mediapipe/           MediaPipe library files (Apache-2.0, unchanged)
@@ -154,7 +152,7 @@ If you want to understand how recognition works, read `landmarks.js`, `classifie
 
 ## Privacy
 
-The webcam video is processed in your browser. It's never saved or sent anywhere. When the coach learns from one of your correct signs, it keeps 63 numbers (21 hand points, each with an x, y, and z), not a picture. Everything is stored in this browser's localStorage, and the "Delete learned samples and progress" button on the Test & Data page erases it. The real-signer data is only numbers, and the 52 letter photos show hands and nothing else.
+The webcam video is processed in your browser. It's never saved or sent anywhere. When the coach learns from one of your correct signs, it keeps 63 numbers (21 hand points, each with an x, y, and z), not a picture. Everything is stored in this browser's localStorage, and the "Delete learned samples and progress" button on the Test & Data page erases it. The real-signer data is only numbers, and the app contains no photos of anyone.
 
 We use MediaPipe 0.10.35 on purpose. It's the newest version that doesn't send usage metrics to Google; version 1.x and later do. `vendor/mediapipe/README.md` has the details.
 

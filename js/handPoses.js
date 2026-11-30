@@ -182,12 +182,13 @@ export const LETTER_POSES = {
     thumb: { base: [-0.1, 0.6, 1], touch: { finger: 'index', at: 3 }, bend: [0, -0.6, 1] },
   },
   P: {
-    // The K handshape with the wrist bent so the hand points forward and down:
-    // the index points straight out, the middle finger points straight down,
-    // and the thumb touches the middle finger between them. Drawn from the
-    // thumb side (like most ASL charts) so all three are easy to see.
-    view: [['x', -45], ['y', 90], ['z', -135], ['y', -20]],
-    note: 'Drawn from the thumb side',
+    // The K handshape with the wrist bent, so the middle finger points straight
+    // down. A right-handed signer's index points forward and a little to THEIR
+    // left (Lifeprint: "10 o'clock"), so in the mirror video it points LEFT.
+    // Drawn from the side so the index, the middle finger, and the thumb
+    // between them are all easy to see.
+    view: [['x', -45], ['y', -90], ['z', 135], ['y', 20]],
+    note: 'Drawn from the side',
     fingers: { index: straight(-2), middle: bent(4, 90, 5, 0), ring: curled(3), pinky: curled(6) },
     thumb: { base: [0, 0.6, 1], touch: { finger: 'middle', at: 0.7 }, layer: 'front' },
   },
@@ -248,7 +249,7 @@ export const LETTER_POSES = {
     // Fitted to the real signers' average Y (247 signs from 6 groups of people):
     // the thumb angles UP and out (not flat), the three middle fingers fold
     // loosely, and the hand tilts slightly toward the pinky side. The pinky has
-    // a slight curve but stays long, like in the photos (it points the same way
+    // a slight curve but stays long, like in real signers' photos (it points the same way
     // as the real signers' pinky: about 63 vs 65 degrees).
     view: [...FACING_YOU, ['z', -10]],
     fingers: { index: folded(-3), middle: folded(0), ring: folded(3), pinky: bent(20, 8, 15, 8) },

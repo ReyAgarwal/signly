@@ -368,28 +368,6 @@ person so nobody dominates. Result: **6,036 hands, about 250 per letter, from at
 least 4 different people**. The answer key stores only numbers. `tools/README.md`
 shows every step.
 
-### The letter photos (images/letters/, js/letterPhotos.js)
-
-Next to each diagram the app shows two **real photos** from the first dataset,
-from two different people. Which photo? For each person we picked the most
-**typical** one: the photo whose hand is closest (smallest k-NN distance, on
-average) to every *other* person's hands for that letter. That avoids showing
-someone's unusual version of a letter (`tools/rank-photos.mjs`).
-
-Some people in the photos signed with their left hand or were photographed
-from the other side, so a few photos are **mirrored** to match the right-hand
-diagrams. MediaPipe's "Left"/"Right" label was often wrong on tightly cropped
-photos, so instead we compared each photo's 21 points with the diagram's 21
-points, as-is and flipped, after turning them to the best-matching angle
-(a "Procrustes" fit), and kept whichever matched better (`tools/orient-photos.mjs`).
-
-The dataset's photos are 300 × 300, but most are really a narrower photo with
-white bars added. `tools/crop-photos.mjs` finds the real photo inside the bars
-(ffmpeg's `cropdetect` finds black borders, so we run it on the photo's
-*negative*, where white turns black), and fits it into a square whose empty
-edges are filled with a blurred copy of the same photo. Now every photo is the
-same size and shape, so they line up neatly side by side.
-
 ## The fair accuracy test: "leave one person out" (classifier.js → evaluateUnseenPeople)
 
 How well does the coach work for a **brand-new person**? We can't just test on
@@ -533,9 +511,10 @@ the average of the real signers:
   match the real signers. For M, N, and T the thumb is hidden under the
   fingers, so MediaPipe has to guess where it is; those follow the ASL definition.
 - **Direction:** the real data showed X is turned the same way as C. **P** is
-  the K handshape with the wrist bent, drawn from the thumb side like most ASL
-  charts: the **index points straight out, the middle finger straight down**,
-  and the thumb touches the middle finger between them. **Y** was refitted to the average of
+  the K handshape with the wrist bent, drawn from the side: the **middle finger
+  points straight down**, the thumb touches it, and the **index points left**,
+  because a right-handed signer points it forward and to their own left
+  (Lifeprint: "10 o'clock"), which is left in the mirror view. **Y** was refitted to the average of
   247 real Y signs: the thumb angles **up and out** (about 130°, not flat), the
   three middle fingers fold loosely (about 170° of bend, like real signers),
   and the hand tilts slightly toward the pinky. A test checks the thumb angle
@@ -573,7 +552,7 @@ mostly need **more repetitions of the letters they get wrong**. A practice set:
 ## Reading quiz (quiz.js)
 
 Fingerspelling has two halves: **signing** and **reading**. The quiz shows a
-real photo (or a diagram) and 4 letters. `makeQuestion` picks up to 2 wrong
+picture of a hand with no finger labels (in chart style if Chart is on) and 4 letters. `makeQuestion` picks up to 2 wrong
 choices from the answer's look-alike group (for example N for M), then fills the
 rest randomly, so the quiz practices exactly the differences people confuse.
 
@@ -601,4 +580,19 @@ What changed:
   "the change from K to P is all wrist."
 - **J / Z:** left-handed signers draw them as a mirror image (the Left switch
   flips the arrows too).
+
+## Chart style (diagram.js)
+
+The same 3D hand can be drawn two ways. The **labeled** style gives every
+finger its own color and a name tag. The **chart** style draws the whole hand in
+one skin tone with no tags, like a printed ASL alphabet chart. Because there are
+no colors to tell fingers apart, the chart style uses stronger depth shading
+(farther parts get a darker skin tone). Both are the mirror view: what you see
+in your own camera.
+
+We compared every diagram with a printed ASL chart, flipped left-to-right. The
+chart turned out to mix viewpoints (A and L drawn as a watcher sees them, G, H,
+and P drawn as the signer sees them), so we used it for handshapes only and
+took directions from Lifeprint. That comparison caught P's index pointing the
+wrong way.
 

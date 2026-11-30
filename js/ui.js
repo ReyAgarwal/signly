@@ -14,7 +14,6 @@
 import { STATIC_LETTERS, ALPHABET, LETTER_STEPS, LETTER_MIXUPS, isMotionLetter } from './letters.js';
 import { statsByLetter, statsByDay, letterHistory, overallStats } from './progress.js';
 import { createHandDiagram, diagramNote } from './diagram.js';
-import { LETTER_PHOTOS } from './letterPhotos.js';
 
 /** Screens that use the webcam. */
 export const CAMERA_SCREENS = ['learn', 'spell', 'challenge', 'free'];
@@ -236,9 +235,8 @@ export function renderAlphabetChart(container, options) {
     const top = makeElement('div', 'card-top');
     top.append(makeElement('span', 'card-letter', letter));
     top.append(createHandDiagram(letter, { flipX: options.flipX }));
-    const photo = makeElement('div', 'card-photo');
-    renderLetterPhotos(photo, letter, options.flipX, 1);
-    top.append(photo);
+    // The same hand in chart style (shown only when the Chart switch is on).
+    top.append(createHandDiagram(letter, { flipX: options.flipX, style: 'chart', className: 'hand-diagram chart-diagram' }));
     card.append(top);
 
     // J and Z move, so the coach can't check them yet: say so on the card.
@@ -275,25 +273,6 @@ export function renderSteps(list, letter) {
   list.replaceChildren();
   for (const text of LETTER_STEPS[letter] ?? []) {
     list.append(makeElement('li', '', text));
-  }
-}
-
-/**
- * Shows the real-signer photos of a letter (from letterPhotos.js).
- * @param {HTMLElement} container - Where to put the photos.
- * @param {string} letter - The letter.
- * @param {boolean} flipX - True to mirror the photos (left-handed mode), like the diagrams.
- * @param {number} limit - How many photos to show at most.
- * @returns {void}
- */
-export function renderLetterPhotos(container, letter, flipX = false, limit = 2) {
-  container.replaceChildren();
-  for (const photo of (LETTER_PHOTOS[letter] ?? []).slice(0, limit)) {
-    const image = makeElement('img', flipX ? 'letter-photo flipped' : 'letter-photo');
-    image.src = photo.src;
-    image.alt = 'Photo of a real signer making the letter ' + letter;
-    image.loading = 'lazy';
-    container.append(image);
   }
 }
 

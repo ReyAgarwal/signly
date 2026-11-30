@@ -17,7 +17,7 @@ import { parsePhrase } from '../phrase.js';
 import { LetterSmoother, HintSmoother } from '../smoothing.js';
 import { findFingerToFix, hintMessage } from '../hints.js';
 import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
-import { byId, makeElement, setMeter, showSuccessBurst, formatPercent, renderLetterPhotos, renderSteps } from '../ui.js';
+import { byId, makeElement, setMeter, showSuccessBurst, formatPercent, renderSteps } from '../ui.js';
 
 /** After moving to a new letter, give the user this long to change handshape. */
 const GET_READY_MS = 1000;
@@ -130,7 +130,7 @@ export function createSpellMode(app) {
     byId('spell-step').textContent = 'Letter ' + (position + 1) + ' of ' + steps.length;
     shownDiagramKey = '';
     showDiagram(null);
-    renderLetterPhotos(byId('spell-photos'), step.letter, app.settings.flipDiagrams);
+    renderHandDiagram(byId('spell-chart'), step.letter, { flipX: app.settings.flipDiagrams, style: 'chart' });
     const note = diagramNote(step.letter);
     diagram.nextElementSibling.textContent = step.kind === 'motion'
       ? 'Start shape + movement (dot = start)'
@@ -312,7 +312,7 @@ export function createSpellMode(app) {
       if (steps.length > 0 && !finished) {
         shownDiagramKey = '';
         showDiagram(null);
-        renderLetterPhotos(byId('spell-photos'), steps[position].letter, app.settings.flipDiagrams);
+        renderHandDiagram(byId('spell-chart'), steps[position].letter, { flipX: app.settings.flipDiagrams, style: 'chart' });
       }
     },
 

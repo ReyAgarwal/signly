@@ -267,24 +267,23 @@ export const DEFAULT_SETTINGS = {
   flipDiagrams: false,
   autoAdvance: true,
   spellPictureHints: true,
-  // Photos of real signers: 'off' by default, because the labeled diagrams
-  // are clearer for most learners. (A text value, so an older saved "true"
-  // from before this change doesn't turn them back on.)
-  photos: 'off',
+  // The extra chart-style picture (skin tones, like a printed ASL chart) next
+  // to each labeled diagram: 'off' by default, so the labeled diagram has room.
+  chart: 'off',
   quickStartSeen: false,
 };
 
 /** Settings that must be one of a fixed list of values. */
 const ALLOWED_VALUES = {
   challengeDifficulty: ['easy', 'medium', 'hard'],
-  photos: ['on', 'off'],
+  chart: ['on', 'off'],
 };
 
 /**
  * Loads settings, filling in defaults for anything missing or broken.
  * @param {Storage|null} storage - Where to load from (defaults to the browser's localStorage).
  * @returns {{challengeDifficulty:string, keepLearning:boolean, flipDiagrams:boolean, autoAdvance:boolean,
- *   spellPictureHints:boolean, photos:string, quickStartSeen:boolean}} The settings.
+ *   spellPictureHints:boolean, chart:string, quickStartSeen:boolean}} The settings.
  */
 export function loadSettings(storage = getBrowserStorage()) {
   const settings = { ...DEFAULT_SETTINGS };
