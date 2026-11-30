@@ -115,11 +115,14 @@ function thumbDepth(bonePoints, layer, palmDepth, boneNumber) {
   if (boneLayer === 'front') {
     return 100 + boneNumber;
   }
-  if (boneLayer === 'behind') {
+  if (boneLayer === 'behind' || boneLayer === 'peek') {
     return palmDepth + 0.01 + boneNumber * 0.001;
   }
   return averageDepth(bonePoints);
 }
+
+/** For a 'peek' thumb tip: how much of the last bone shows in front of the fingers. */
+const PEEK_SHARE = 0.42;
 
 /**
  * Makes a fingernail shape on a fingertip, if the nail faces the viewer.
@@ -201,6 +204,15 @@ export function buildDiagramShapes(hand, options = {}) {
         shade: ((nearest - averageDepth([start3d, end3d])) / depthRange) * MAX_DEPTH_SHADE,
       };
       shapes.push(shape);
+
+      // 'peek' (M, N, T): the thumb is tucked under the fingers, so the whole
+      // bone is drawn behind them, and only the end of the tip is drawn again
+      // on top, as if poking out between two fingers.
+      const layer = Array.isArray(options.thumbLayer) ? options.thumbLayer[bone] : options.thumbLayer;
+      if (finger === 'thumb' && layer === 'peek') {
+        const peekStart = start3d.map((value, axis) => value + (end3d[axis] - value) * (1 - PEEK_SHARE));
+        shapes.push({ ...shape, from: project(peekStart, flipX), depth: 200 });
+      }
 
       if (bone === 2 && finger !== 'thumb') {
         const realLength = Math.sqrt((end3d[0] - start3d[0]) ** 2 + (end3d[1] - start3d[1]) ** 2 + (end3d[2] - start3d[2]) ** 2);
@@ -675,6 +687,15 @@ export function renderHandDiagram(svg, letter, options = {}) {
   }
   svg.setAttribute('aria-label', label);
   drawShapes(svg, shapes);
+}
+
+/**
+ * The caption note for a letter whose diagram is drawn from an unusual angle.
+ * @param {string} letter - The letter.
+ * @returns {string} For example "Drawn from the side", or "" for the normal front view.
+ */
+export function diagramNote(letter) {
+  return poseFor(letter)?.note ?? '';
 }
 
 /**

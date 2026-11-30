@@ -15,9 +15,12 @@
  *       spot on a finger (at: 0 = knuckle ... 3 = fingertip), OR
  *   thumb = { base, reach: [x, y, z] }: the thumb tip reaches an exact spot
  *   thumb.layer = 'front' or 'behind': draw the thumb in front of / behind the fingers
- *       (or a list of 3, one per thumb bone, e.g. tucked under but the tip in front)
+ *       (or a list of 3, one per thumb bone; 'peek' = tucked under, with only the
+ *       end of the tip showing, like M, N, and T)
  *   view = rotations of the whole hand, e.g. [['y', -70]] turns the palm to the side
  *   forearm = false hides the arm (for letters where the bent wrist would make it confusing)
+ *   note = a short caption when the drawing isn't the straight-on mirror view,
+ *          e.g. "Drawn from the side" (the angle that shows the handshape best)
  *   motion = for J and Z: the path the fingertip draws, as [x, y] steps in picture units,
  *            starting from landmark `from` (shown as a bold arrow; curve = smooth J hook)
  *
@@ -77,8 +80,8 @@ function bent(spread, knuckle, middle, top) {
  *     has to guess where it is, and the real-signer data isn't reliable there.
  */
 
-/** Thumb tucked under the fingers, with only its tip drawn on top (M, N, T). */
-const TIP_PEEKS_OUT = ['behind', 'behind', 'front'];
+/** Thumb tucked under the fingers, with only the end of its tip showing (M, N, T). */
+const TIP_PEEKS_OUT = ['behind', 'behind', 'peek'];
 
 /**
  * Most letters face you. Real signers angle the palm slightly toward the
@@ -97,11 +100,14 @@ export const LETTER_POSES = {
   B: {
     view: FACING_YOU,
     fingers: { index: straight(-2), middle: straight(0), ring: straight(2), pinky: straight(5) },
-    // Thumb folded across the palm.
-    thumb: { base: [0.45, 0.6, 0.65], middle: [1, 0.3, 0.35], tip: [1, 0.15, 0.1], layer: 'front' },
+    // Thumb folded across the palm. Its tip ends by the ring finger's base and
+    // doesn't stick out past the hand.
+    thumb: { base: [0.3, 0.6, 0.7], reach: [0.45, 2.3, 0.95], layer: 'front' },
   },
   C: {
-    view: [['y', -60]],
+    // Seen from the side, so the curve of the fingers and thumb reads like the letter C.
+    view: [['y', -90]],
+    note: 'Drawn from the side',
     fingers: { index: bent(-2, 30, 40, 30), middle: bent(0, 30, 40, 30), ring: bent(2, 30, 40, 30), pinky: bent(4, 30, 40, 30) },
     // Thumb curved only a little, opposite the fingers, leaving a gap.
     thumb: { base: [-0.1, 0.55, 1], middle: [0, 0.8, 0.9], tip: [0.05, 1, 0.7] },
@@ -114,25 +120,28 @@ export const LETTER_POSES = {
   E: {
     view: FACING_YOU,
     fingers: { index: bent(-2, 30, 95, 45), middle: bent(0, 30, 95, 45), ring: bent(2, 30, 95, 45), pinky: bent(4, 30, 95, 45) },
-    // Thumb tucked across the palm, under the bent fingertips.
-    thumb: { base: [-0.3, 0.75, 0.8], reach: [-1.1, 2.75, 1.55], layer: 'behind' },
+    // Thumb lies flat across the palm, just under the bent fingertips, which rest on it.
+    thumb: { base: [0.1, 0.8, 0.7], reach: [0.45, 3.05, 1.8], layer: 'behind' },
   },
   F: {
-    view: FACING_YOU,
-    fingers: { index: bent(-4, 45, 60, 35), middle: straight(2), ring: straight(9), pinky: straight(17) },
+    view: [['y', 15]],
+    // The index finger curls forward to meet the thumb tip; the other three stand up and spread.
+    fingers: { index: bent(-8, 25, 70, 45), middle: straight(2), ring: straight(9), pinky: straight(17) },
     thumb: { base: [-0.15, 0.7, 1], touch: { finger: 'index', at: 3 } },
   },
   G: {
     // Turned sideways: index points across your body, palm facing you, seen from a bit above.
     view: [['y', 180], ['z', 90], ['x', 35]],
     fingers: { index: straight(0), middle: curled(0), ring: curled(3), pinky: curled(6) },
-    // Thumb parallel to the index finger.
-    thumb: { base: [-0.3, 1, 0.5], middle: [0, 1, 0.15], tip: [0.05, 1, 0], layer: 'front' },
+    // Thumb parallel to the index finger, with a small gap between them.
+    thumb: { base: [-0.3, 1, 0.75], middle: [0, 1, 0.3], tip: [0.05, 1, 0.1], layer: 'front' },
   },
   H: {
+    // The U handshape turned sideways: index and middle point across your body,
+    // and the thumb holds down the ring and pinky fingers.
     view: [['y', 180], ['z', 90], ['x', 35]],
     fingers: { index: straight(-1), middle: straight(1), ring: folded(3), pinky: folded(6) },
-    thumb: { base: [0.1, 0.8, 0.6], reach: [-1.4, 4.4, 0.95] },
+    thumb: { base: [-0.3, 0.75, 0.8], reach: [-0.35, 3.35, 1.7], layer: 'front' },
   },
   I: {
     view: FACING_YOU,
@@ -142,8 +151,8 @@ export const LETTER_POSES = {
   K: {
     view: FACING_YOU,
     fingers: { index: straight(-8), middle: bent(14, 35, 10, 5), ring: curled(3), pinky: curled(6) },
-    // Thumb tip touches the middle finger, in the gap between index and middle.
-    thumb: { base: [0.1, 0.8, 0.6], reach: [-1.4, 4.4, 0.95], layer: 'front' },
+    // Thumb tip sits in the V between the index and middle fingers, against the middle finger.
+    thumb: { base: [0.05, 0.85, 0.55], reach: [-0.7, 4.25, 1.0], layer: 'front' },
   },
   L: {
     view: FACING_YOU,
@@ -164,26 +173,31 @@ export const LETTER_POSES = {
     thumb: { base: [0.3, 0.6, 0.6], reach: [0.05, 2.3, 1.95], layer: TIP_PEEKS_OUT },
   },
   O: {
-    view: [['y', -60]],
-    fingers: { index: bent(-2, 40, 55, 35), middle: bent(0, 40, 55, 35), ring: bent(2, 40, 55, 35), pinky: bent(4, 42, 55, 30) },
-    thumb: { base: [-0.1, 0.6, 1], touch: { finger: 'index', at: 3 } },
+    // Seen from the side, like C, so you can compare them: here the fingertips
+    // curl all the way down to meet the thumb, leaving a round hole in the middle.
+    view: [['y', -80], ['x', 8]],
+    note: 'Drawn from the side',
+    fingers: { index: bent(-2, 45, 75, 55), middle: bent(0, 45, 75, 55), ring: bent(2, 45, 75, 55), pinky: bent(4, 47, 75, 52) },
+    // The thumb bows outward as it reaches the fingertips, which makes the O round.
+    thumb: { base: [-0.1, 0.6, 1], touch: { finger: 'index', at: 3 }, bend: [0, -0.6, 1] },
   },
   P: {
-    // Like K, but the whole hand points FORWARD (toward the camera): the index
-    // angles up, the middle finger angles down (90 degrees apart), and the thumb
-    // touches the middle finger between them. Seen from the front, like the photos
-    // of real signers, the index points up and the middle finger points down.
-    view: [['x', 45], ['y', -6]],
-    forearm: false,
-    fingers: { index: straight(-2), middle: bent(4, 100, 5, 0), ring: curled(3), pinky: curled(6) },
-    thumb: { base: [0, 0.6, 1], touch: { finger: 'middle', at: 0.55 } },
+    // The K handshape with the wrist bent so the hand points forward and down:
+    // the index points straight out, the middle finger points straight down,
+    // and the thumb touches the middle finger between them. Drawn from the
+    // thumb side (like most ASL charts) so all three are easy to see.
+    view: [['x', -45], ['y', 90], ['z', -135], ['y', -20]],
+    note: 'Drawn from the thumb side',
+    fingers: { index: straight(-2), middle: bent(4, 90, 5, 0), ring: curled(3), pinky: curled(6) },
+    thumb: { base: [0, 0.6, 1], touch: { finger: 'middle', at: 0.7 }, layer: 'front' },
   },
   Q: {
-    // The G handshape, pointing down and forward.
-    view: [['x', 125], ['y', 35]],
-    forearm: false,
-    fingers: { index: bent(0, 10, 25, 15), middle: curled(0), ring: curled(3), pinky: curled(6) },
-    thumb: { base: [-0.3, 1, 0.5], middle: [0, 1, 0.15], tip: [0.05, 1, 0], layer: 'front' },
+    // The G handshape pointing down at the floor. Drawn from the thumb side, so
+    // you can see the index finger and the thumb both pointing down with a gap between.
+    view: [['x', -150], ['y', 90], ['z', 30], ['x', 20]],
+    note: 'Drawn from the thumb side',
+    fingers: { index: bent(0, 10, 20, 10), middle: curled(0), ring: curled(3), pinky: curled(6) },
+    thumb: { base: [-0.3, 1, 0.75], middle: [0, 1, 0.3], tip: [0.05, 1, 0.1], layer: 'front' },
   },
   R: {
     view: FACING_YOU,
@@ -223,10 +237,12 @@ export const LETTER_POSES = {
     thumb: { base: [-0.3, 0.75, 0.8], reach: [0.4, 3.35, 1.4], layer: 'front' },
   },
   X: {
-    // Turned like C, so you can see the hook of the index finger from the side.
-    view: [['y', -50]],
+    // Seen from the side, so the hook of the index finger shows clearly.
+    // (The thumb rests on the curled fingers, on the far side.)
+    view: [['y', -80], ['x', 10]],
+    note: 'Drawn from the side',
     fingers: { index: bent(-3, 5, 65, 30), middle: curled(0), ring: curled(3), pinky: curled(6) },
-    thumb: { base: [0.5, 0.4, 0.8], reach: [-2.15, 4.1, 1.25], layer: 'front' },
+    thumb: { base: [0.5, 0.4, 0.8], reach: [-2.15, 4.1, 1.25] },
   },
   Y: {
     // Fitted to the real signers' average Y (247 signs from 6 groups of people):

@@ -13,7 +13,7 @@
 
 import { STATIC_LETTERS, ALPHABET, LETTER_STEPS, LETTER_MIXUPS, isMotionLetter } from './letters.js';
 import { statsByLetter, statsByDay, letterHistory, overallStats } from './progress.js';
-import { createHandDiagram } from './diagram.js';
+import { createHandDiagram, diagramNote } from './diagram.js';
 import { LETTER_PHOTOS } from './letterPhotos.js';
 
 /** Screens that use the webcam. */
@@ -244,6 +244,9 @@ export function renderAlphabetChart(container, options) {
     // J and Z move, so the coach can't check them yet: say so on the card.
     if (moves) {
       card.append(makeElement('span', 'motion-badge', '↻ Moves · not checked by the coach yet'));
+    }
+    if (diagramNote(letter)) {
+      card.append(makeElement('span', 'card-view-note', diagramNote(letter)));
     }
     // Numbered steps. (Spans, not a list, because a list isn't allowed inside a button.)
     const steps = makeElement('span', 'card-steps');

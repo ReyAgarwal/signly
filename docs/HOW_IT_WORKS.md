@@ -489,6 +489,15 @@ The result is 21 points in the **same order MediaPipe uses**, so the same
 
 - We flatten 3D to 2D by keeping x and y. z (depth) is only used to decide
   **what's in front**.
+- **Choosing the angle:** most letters are drawn straight on, the way you see
+  your hand in the mirror video. C, O, X, P, and Q are drawn from the side,
+  because from the front their important part (the curve, the hole, the hook,
+  or the fingers pointing down) is hidden behind the rest of the hand. Those
+  diagrams say "Drawn from the side" in their caption.
+- **Tucked thumbs (M, N, T):** the thumb is drawn behind the fingers, and then
+  only the last part of its tip is drawn again on top, so it looks like it's
+  poking out between two fingers (between ring and pinky for M, middle and
+  ring for N, index and middle for T).
 - Each bone is drawn as a thick rounded line with a dark outline. The palm is a
   rounded shape.
 - **Painter's algorithm:** sort all the shapes from farthest to closest, and
@@ -523,11 +532,10 @@ the average of the real signers:
   spots and kept the one whose distances to the fingertips and knuckles best
   match the real signers. For M, N, and T the thumb is hidden under the
   fingers, so MediaPipe has to guess where it is; those follow the ASL definition.
-- **Direction:** the real data showed X is turned the same way as C. P was
-  redrawn after comparing with photos of real signers: it's the K handshape with
-  the whole hand **pointing toward the camera**, so from the front the **index
-  points up and the middle finger points down**, about 90° apart, with the thumb
-  touching the middle finger between them. **Y** was refitted to the average of
+- **Direction:** the real data showed X is turned the same way as C. **P** is
+  the K handshape with the wrist bent, drawn from the thumb side like most ASL
+  charts: the **index points straight out, the middle finger straight down**,
+  and the thumb touches the middle finger between them. **Y** was refitted to the average of
   247 real Y signs: the thumb angles **up and out** (about 130°, not flat), the
   three middle fingers fold loosely (about 170° of bend, like real signers),
   and the hand tilts slightly toward the pinky. A test checks the thumb angle

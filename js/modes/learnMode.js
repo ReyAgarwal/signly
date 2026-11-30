@@ -19,7 +19,7 @@
 import { STATIC_LETTERS, LETTER_MIXUPS } from '../letters.js';
 import { LetterSmoother, HintSmoother } from '../smoothing.js';
 import { findFingerToFix, hintMessage } from '../hints.js';
-import { renderHandDiagram, enableDragToTurn } from '../diagram.js';
+import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
 import {
   createDrill, currentDrillLetter, recordDrillSign, skipDrillLetter, isDrillDone, summarizeDrill,
   DRILL_PRESETS, MIN_REPEATS, MAX_REPEATS,
@@ -75,6 +75,9 @@ export function createLearnMode(app) {
     }
     shownDiagramKey = key;
     renderHandDiagram(diagram, targetLetter, { flipX, highlightFinger, turn, labels: true });
+    // Some letters are drawn from the side, because that angle shows the shape best.
+    const note = diagramNote(targetLetter);
+    diagram.nextElementSibling.textContent = (note ? note + ' · ' : '') + 'drag to turn it, double-click to reset';
   }
 
   /**

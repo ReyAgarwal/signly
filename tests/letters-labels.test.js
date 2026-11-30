@@ -75,3 +75,12 @@ test('finger name tags: one per finger, none overlapping, all outside the hand',
     }
   }
 });
+
+test('diagrams drawn from an unusual angle say so in their caption', async () => {
+  const { diagramNote } = await import('../js/diagram.js');
+  for (const letter of ['C', 'O', 'X', 'P', 'Q']) {
+    assert.match(diagramNote(letter), /side/, letter + ' should say it is drawn from the side');
+  }
+  assert.equal(diagramNote('A'), '', 'straight-on letters need no note');
+});
+

@@ -2659,3 +2659,11 @@ body.hide-photos .picture-row {
   margin-top: 10px;
 }
 
+/* "Drawn from the side": shown under diagrams that aren't the straight-on view. */
+.card-view-note {
+  margin-top: -4px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--ink-3);
+  text-align: center;
+}

@@ -16,7 +16,7 @@ import { LETTER_MIXUPS } from '../letters.js';
 import { parsePhrase } from '../phrase.js';
 import { LetterSmoother, HintSmoother } from '../smoothing.js';
 import { findFingerToFix, hintMessage } from '../hints.js';
-import { renderHandDiagram, enableDragToTurn } from '../diagram.js';
+import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
 import { byId, makeElement, setMeter, showSuccessBurst, formatPercent, renderLetterPhotos, renderSteps } from '../ui.js';
 
 /** After moving to a new letter, give the user this long to change handshape. */
@@ -131,9 +131,10 @@ export function createSpellMode(app) {
     shownDiagramKey = '';
     showDiagram(null);
     renderLetterPhotos(byId('spell-photos'), step.letter, app.settings.flipDiagrams);
+    const note = diagramNote(step.letter);
     diagram.nextElementSibling.textContent = step.kind === 'motion'
       ? 'Start shape + movement (dot = start)'
-      : 'Diagram · drag to turn it';
+      : (note ? note + ' · ' : '') + 'drag to turn it';
     renderSteps(byId('spell-steps'), step.letter);
 
     if (step.kind === 'motion') {
