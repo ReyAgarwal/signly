@@ -219,7 +219,8 @@ export const LETTER_POSES = {
     // the middle finger crosses BEHIND the index: the index bends slightly
     // forward and the middle finger leans back over it (checked against
     // Lifeprint and against the depth of real signers' fingertips).
-    fingers: { index: bent(8, 14, 4, 0), middle: bent(-13, -4, 0, 0), ring: folded(3), pinky: folded(6) },
+    // Spread wide enough at the tips that the X of the crossing is easy to see.
+    fingers: { index: bent(14, 14, 4, 0), middle: bent(-20, -4, 0, 0), ring: folded(3), pinky: folded(6) },
     thumb: { base: [0.1, 0.8, 0.6], reach: [-0.95, 3.95, 2.15], layer: 'front' },
   },
   S: {
@@ -251,9 +252,9 @@ export const LETTER_POSES = {
     thumb: { base: [-0.3, 0.75, 0.8], reach: [0.4, 3.35, 1.4], layer: 'front' },
   },
   X: {
-    // Seen from the side, so the hook of the index finger shows clearly.
-    // (The thumb rests on the curled fingers, on the far side.)
-    view: [['y', -80], ['x', 10]],
+    // Seen three-quarters from the side, so you see both the hook of the index
+    // finger and the fist under it. (The thumb rests on the curled fingers.)
+    view: [['y', -60], ['x', 12]],
     note: 'Drawn from the side',
     fingers: { index: bent(-3, 5, 65, 30), middle: curled(0), ring: curled(3), pinky: curled(6) },
     thumb: { base: [0.5, 0.4, 0.8], reach: [-2.15, 4.1, 1.25] },

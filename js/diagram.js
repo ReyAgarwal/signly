@@ -48,6 +48,9 @@ const BONE_WIDTHS = {
 /** First landmark number of each finger (MediaPipe numbering). */
 const FIRST_LANDMARK = { thumb: 1, index: 5, middle: 9, ring: 13, pinky: 17 };
 
+/** How wide the fleshy pad at the base of the thumb is drawn (part of the palm). */
+const THUMB_PAD_WIDTH = 1.55;
+
 /** Thickness of the dark outline around every shape. */
 const OUTLINE_WIDTH = 0.15;
 
@@ -176,10 +179,16 @@ export function buildDiagramShapes(hand, options = {}) {
   }
   const depthRange = Math.max(nearest - farthest, 0.001);
 
-  // The palm: wrist corners, thumb base, and the four knuckles.
+  // The palm: wrist corners, thumb base, and the four knuckles. The first
+  // thumb bone (thumb base to thumb knuckle) is drawn as part of the palm,
+  // as the fleshy pad at the base of the thumb. In a real hand that bone is
+  // inside the palm, so only the last two thumb bones stick out on their own.
   const palmCorners = [hand.wristThumbSide, points[1], points[5], points[9], points[13], points[17], hand.wristPinkySide];
   const palmDepth = averageDepth(palmCorners) - 0.05;
-  shapes.push({ type: 'palm', points: palmCorners.map((p) => project(p, flipX)), depth: palmDepth });
+  shapes.push({
+    type: 'palm', points: palmCorners.map((p) => project(p, flipX)), depth: palmDepth,
+    thumbPad: { from: project(points[1], flipX), to: project(points[2], flipX), width: THUMB_PAD_WIDTH },
+  });
 
   // The forearm is always drawn first (behind everything), unless the recipe hides it.
   if (options.showForearm !== false) {
@@ -191,7 +200,8 @@ export function buildDiagramShapes(hand, options = {}) {
 
   for (const finger of Object.keys(FIRST_LANDMARK)) {
     const first = FIRST_LANDMARK[finger];
-    for (let bone = 0; bone < 3; bone++) {
+    // Thumb bone 0 is the pad at the base of the thumb, drawn with the palm above.
+    for (let bone = finger === 'thumb' ? 1 : 0; bone < 3; bone++) {
       const start3d = points[first + bone];
       const end3d = points[first + bone + 1];
       let depth = averageDepth([start3d, end3d]);
@@ -215,7 +225,7 @@ export function buildDiagramShapes(hand, options = {}) {
         // A small round nail on the end, so it's clearly a fingertip poking out.
         const tip = project(end3d, flipX);
         shapes.push({
-          type: 'nail', center: tip, radiusAlong: shape.width * 0.26, radiusAcross: shape.width * 0.22,
+          type: 'nail', finger: 'thumb', center: tip, radiusAlong: shape.width * 0.26, radiusAcross: shape.width * 0.22,
           angleDegrees: 0, depth: 201,
         });
       }
@@ -224,7 +234,7 @@ export function buildDiagramShapes(hand, options = {}) {
         const realLength = Math.sqrt((end3d[0] - start3d[0]) ** 2 + (end3d[1] - start3d[1]) ** 2 + (end3d[2] - start3d[2]) ** 2);
         const nail = makeNail(shape.from, shape.to, realLength, shape.width, hand.nailFacing[finger], depth);
         if (nail) {
-          shapes.push(nail);
+          shapes.push({ ...nail, finger });
         }
       }
     }
@@ -548,14 +558,32 @@ function drawPalm(svg, shape) {
   const fill = DIAGRAM_COLORS.palm;
   // A thick stroke with round corners makes the palm look soft instead of pointy.
   const rounding = 0.8;
+  // The thumb pad tapers: wide where it joins the palm, narrower at the
+  // thumb knuckle (two round strokes, one for each half).
+  const pad = shape.thumbPad;
+  const padParts = [];
+  if (pad) {
+    const middle = [(pad.from[0] + pad.to[0]) / 2, (pad.from[1] + pad.to[1]) / 2];
+    padParts.push({ from: pad.from, to: middle, width: pad.width });
+    padParts.push({ from: middle, to: pad.to, width: pad.width * 0.78 });
+  }
+  const padLine = (part) => ({ x1: part.from[0], y1: part.from[1], x2: part.to[0], y2: part.to[1], 'stroke-linecap': 'round' });
+  // Outlines first (palm and thumb pad), then the fills on top, so the
+  // shapes join into one smooth palm with no line between them.
   svg.append(svgElement('polygon', {
     points: pointText, fill: outline, stroke: outline,
     'stroke-width': rounding + 2 * OUTLINE_WIDTH, 'stroke-linejoin': 'round',
   }));
+  for (const part of padParts) {
+    svg.append(svgElement('line', { ...padLine(part), stroke: outline, 'stroke-width': part.width + 2 * OUTLINE_WIDTH }));
+  }
   svg.append(svgElement('polygon', {
     points: pointText, fill, stroke: fill,
     'stroke-width': rounding, 'stroke-linejoin': 'round',
   }));
+  for (const part of padParts) {
+    svg.append(svgElement('line', { ...padLine(part), stroke: fill, 'stroke-width': part.width }));
+  }
 }
 
 /**
@@ -565,12 +593,15 @@ function drawPalm(svg, shape) {
  * @returns {void}
  */
 function drawNail(svg, shape) {
+  // A pale version of the finger's own color with a soft edge, so nails read
+  // as nails and not as dark-ringed holes.
+  const fingerColor = DIAGRAM_COLORS[shape.finger] ?? DIAGRAM_COLORS.nail;
   svg.append(svgElement('ellipse', {
     cx: shape.center[0], cy: shape.center[1], rx: shape.radiusAlong, ry: shape.radiusAcross,
     transform: 'rotate(' + shape.angleDegrees + ' ' + shape.center[0] + ' ' + shape.center[1] + ')',
-    fill: DIAGRAM_COLORS.nail,
-    stroke: DIAGRAM_COLORS.outline,
-    'stroke-width': OUTLINE_WIDTH * 0.7,
+    fill: mixColors(fingerColor, '#ffffff', 0.65),
+    stroke: mixColors(fingerColor, DIAGRAM_COLORS.outline, 0.45),
+    'stroke-width': OUTLINE_WIDTH * 0.45,
   }));
 }
 
@@ -728,8 +759,12 @@ export function enableDragToTurn(svg, redraw) {
   let dragStart = null;
 
   svg.addEventListener('pointerdown', (event) => {
+    // Stop the browser from treating the drag as "select text", which would
+    // highlight the finger labels (and nearby words) blue while you turn the hand.
+    event.preventDefault();
     dragStart = { x: event.clientX, y: event.clientY, yaw: turn.yaw, pitch: turn.pitch };
     svg.setPointerCapture(event.pointerId);
+    svg.classList.add('dragging');
   });
   svg.addEventListener('pointermove', (event) => {
     if (!dragStart) {
@@ -742,6 +777,7 @@ export function enableDragToTurn(svg, redraw) {
   });
   const stop = () => {
     dragStart = null;
+    svg.classList.remove('dragging');
   };
   svg.addEventListener('pointerup', stop);
   svg.addEventListener('pointercancel', stop);
@@ -756,7 +792,12 @@ export function enableDragToTurn(svg, redraw) {
     turn.yaw = 0;
     turn.pitch = 0;
   };
-  svg.addEventListener('dblclick', reset);
+  svg.addEventListener('dblclick', (event) => {
+    // A double-click would normally select a word; we only want the reset.
+    event.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    reset();
+  });
   return reset;
 }
 

@@ -13,7 +13,7 @@
 
 import { STATIC_LETTERS, ALPHABET, LETTER_STEPS, LETTER_MIXUPS, isMotionLetter } from './letters.js';
 import { statsByLetter, statsByDay, overallStats } from './progress.js';
-import { createHandDiagram, diagramNote } from './diagram.js';
+import { createHandDiagram, diagramNote, renderHandDiagram, enableDragToTurn } from './diagram.js';
 
 /** Screens that use the webcam. */
 export const CAMERA_SCREENS = ['learn', 'spell', 'challenge', 'free'];
@@ -192,9 +192,24 @@ export function renderLetterGrid(container, options) {
 }
 
 /**
+ * Makes a diagram that works exactly like the one in Learn: finger name tags,
+ * and you can drag it to turn the hand (double-click to reset).
+ * @param {string} letter - The letter.
+ * @param {{flipX?:boolean, highlightFinger?:string|null}} options - Mirror it, or draw one finger red.
+ * @returns {SVGElement} The diagram.
+ */
+export function makeLessonDiagram(letter, options = {}) {
+  const svg = createHandDiagram(letter, { ...options, labels: true, className: 'hand-diagram turnable' });
+  enableDragToTurn(svg, (turn) => {
+    renderHandDiagram(svg, letter, { ...options, labels: true, turn });
+  });
+  return svg;
+}
+
+/**
  * Draws the Home page pictures: the letters A, S, L (spelling "ASL") as three
- * hand cards, left to right, plus the two small pictures in "How a lesson
- * goes". Everything is drawn by our own diagram code.
+ * hand cards, left to right, plus the two pictures in "How a lesson goes".
+ * They're the same labeled, turnable diagrams as in Learn.
  * @param {boolean} flipX - True to mirror the drawings (left-handed mode).
  * @returns {void}
  */
@@ -203,11 +218,11 @@ export function renderHomeArt(flipX = false) {
   hero.replaceChildren();
   for (const letter of ['A', 'S', 'L']) {
     const card = makeElement('div', 'hero-card');
-    card.append(createHandDiagram(letter, { flipX }), makeElement('span', 'hero-card-letter', letter));
+    card.append(makeLessonDiagram(letter, { flipX }), makeElement('span', 'hero-card-letter', letter));
     hero.append(card);
   }
-  byId('how-copy').replaceChildren(createHandDiagram('B', { flipX }));
-  byId('how-fix').replaceChildren(createHandDiagram('B', { flipX, highlightFinger: 'ring' }));
+  byId('how-copy').replaceChildren(makeLessonDiagram('B', { flipX }));
+  byId('how-fix').replaceChildren(makeLessonDiagram('B', { flipX, highlightFinger: 'ring' }));
 }
 
 /**

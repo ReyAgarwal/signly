@@ -73,6 +73,9 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
   Each screen has at most one primary button. Second choices are text links.
 - **Lesson card (Learn, Spell):** ink letter tile, numbered steps, labeled
   diagram, red finger + hint, finger-colored hold meter.
+- **Every diagram you can learn from works the same way** (Learn, Spell, and
+  the Home pictures): finger name tags, drag to turn, double-click to reset,
+  and dragging never highlights text (`user-select: none`).
 - **Home:** a solid ink panel with the intro text and one button on the left,
   and the letters A, S, L as three hand cards on the right, left to right
   with a slight fan. (Our team liked this from an earlier version, so we kept

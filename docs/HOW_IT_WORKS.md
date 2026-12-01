@@ -485,6 +485,14 @@ The result is 21 points in the **same order MediaPipe uses**, so the same
   the tip, since that's the part you need to find.
 - Each bone is drawn as a thick rounded line with a dark outline. The palm is a
   rounded shape.
+- **The base of the thumb is part of the palm.** In a real hand the first
+  thumb bone is inside the palm (the fleshy pad below the thumb), so we draw it
+  in the palm's color, tapering from wide to narrow, and join it to the palm by
+  drawing both outlines first and both fills on top. Only the last two thumb
+  bones are drawn as a yellow "finger". Before this, the thumb looked like a
+  long extra finger growing out of the wrist.
+- Fingernails are a pale tint of their finger's color with a soft edge, so
+  curled fingers don't look like they have holes in them.
 - **Painter's algorithm:** sort all the shapes from farthest to closest, and
   draw them in that order. Closer shapes cover farther ones, like stacking paper.
   For a few letters where the exact depth is too close to call (S, M, N, T), the

@@ -1044,7 +1044,7 @@ kbd {
    fanned out on the right, left to right. */
 .home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: var(--space-6);
   align-items: center;
   margin-top: var(--space-2);
@@ -1116,8 +1116,8 @@ kbd {
 .hero-card:nth-child(3) { transform: rotate(6deg) translateY(10px); }
 
 .hero-card .hand-diagram {
-  width: clamp(96px, 10vw, 140px);
-  height: clamp(96px, 10vw, 140px);
+  width: clamp(150px, 13vw, 200px);
+  height: clamp(150px, 13vw, 200px);
   border: none;
 }
 
@@ -1212,7 +1212,7 @@ kbd {
 .how-visual {
   display: grid;
   place-items: center;
-  height: 190px;
+  height: 250px;
   margin-bottom: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--rule);
@@ -1221,8 +1221,8 @@ kbd {
 }
 
 .how-visual svg {
-  width: 160px;
-  height: 160px;
+  width: 230px;
+  height: 230px;
 }
 
 .how-hold {
@@ -2737,5 +2737,16 @@ kbd {
   .hero-card-letter {
     font-size: var(--step-2);
   }
+}
+
+/* Diagrams are pictures, not text: dragging or double-clicking one never
+   highlights the finger labels. */
+.hand-diagram {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hand-diagram.turnable.dragging {
+  cursor: grabbing;
 }
 
