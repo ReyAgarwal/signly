@@ -70,10 +70,12 @@ Both fonts are in `fonts/` (OFL license), so the app still works offline.
   Each screen has at most one primary button. Second choices are text links.
 - **Lesson card (Learn, Spell):** ink letter tile, numbered steps, labeled
   diagram, red finger + hint, finger-colored hold meter.
-- **Home:** intro text on the left, a real example lesson (the letter A with a
-  red finger) on the right; "What you're learning"; "How a lesson goes"
-  (numbered, because it really is a sequence); "Where to go next" as a
-  grouped list with keyboard keys.
+- **Home:** a solid ink panel with the intro text and one button on the left,
+  and the letters A, S, L as three hand cards on the right, left to right
+  with a slight fan. (Our team liked this from an earlier version, so we kept
+  it, in ink instead of the old purple gradient.) Then "What you're learning";
+  "How a lesson goes" (numbered, because it really is a sequence); and "Where
+  to go next" as a grouped list with keyboard keys.
 - **Progress:** a plain summary sentence and the alphabet as the chart (24
   tiles shaded green / yellow / red by accuracy, click to practice).
 - **Fun facts:** a margin note with a thumb-yellow rule, not a card.
@@ -97,12 +99,16 @@ animations off.
 | Big-number stat cards (Progress, Test & data) | Stat strips; a sentence and the alphabet map say more |
 | 🔥 and other emoji | Decoration that doesn't teach anything |
 | Hover-lift and soft shadows on every card | Only live things are raised now |
-| Tilted hero cards and gradient blobs | The real lesson is a better picture than decoration |
+| Gradient blobs behind the hero | Decoration that says nothing about signing |
+| An example lesson card as the Home picture | Tried it; the team preferred the A, S, L cards, which spell what you're learning |
 | A separate "chart style" skin-tone drawing | It was the same hand in another color (removed earlier) |
 | Real-signer photos next to diagrams | Mixed sizes and quality, and the labeled diagrams teach better (removed earlier) |
 | Cream background + serif + terracotta | Another overused look |
 
 ## Exceptions we chose on purpose
+
+- **The A, S, L cards are tilted** (a fan), even though tilted cards are a
+  common template look. Our team asked for them back; they spell "ASL".
 
 - **Challenge scoreboard** keeps big numbers (time, score, best): it's a real
   game display, not decoration.

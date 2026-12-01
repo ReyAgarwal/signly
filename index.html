@@ -15,8 +15,44 @@
   <meta name="description" content="Signly: learn the ASL alphabet with a coach that watches your hand through your webcam. Free, private, and works offline.">
   <!-- An empty icon, so the browser doesn't ask the server for favicon.ico (and log a 404). -->
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/style.css">
-  <script type="module" src="js/main.js"></script>
+  <!-- version-stamp: start (made by tools/stamp-version.mjs, do not edit by hand) -->
+  <link rel="stylesheet" href="css/style.css?v=8d42f0721f">
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/camera.js": "./js/camera.js?v=8d42f0721f",
+      "./js/classifier.js": "./js/classifier.js?v=8d42f0721f",
+      "./js/diagram.js": "./js/diagram.js?v=8d42f0721f",
+      "./js/draw.js": "./js/draw.js?v=8d42f0721f",
+      "./js/drill.js": "./js/drill.js?v=8d42f0721f",
+      "./js/facts.js": "./js/facts.js?v=8d42f0721f",
+      "./js/features.js": "./js/features.js?v=8d42f0721f",
+      "./js/games.js": "./js/games.js?v=8d42f0721f",
+      "./js/handModel.js": "./js/handModel.js?v=8d42f0721f",
+      "./js/handPoses.js": "./js/handPoses.js?v=8d42f0721f",
+      "./js/hints.js": "./js/hints.js?v=8d42f0721f",
+      "./js/keyboard.js": "./js/keyboard.js?v=8d42f0721f",
+      "./js/landmarks.js": "./js/landmarks.js?v=8d42f0721f",
+      "./js/learning.js": "./js/learning.js?v=8d42f0721f",
+      "./js/letters.js": "./js/letters.js?v=8d42f0721f",
+      "./js/main.js": "./js/main.js?v=8d42f0721f",
+      "./js/modes/challengeMode.js": "./js/modes/challengeMode.js?v=8d42f0721f",
+      "./js/modes/freeMode.js": "./js/modes/freeMode.js?v=8d42f0721f",
+      "./js/modes/learnMode.js": "./js/modes/learnMode.js?v=8d42f0721f",
+      "./js/modes/spellMode.js": "./js/modes/spellMode.js?v=8d42f0721f",
+      "./js/phrase.js": "./js/phrase.js?v=8d42f0721f",
+      "./js/progress.js": "./js/progress.js?v=8d42f0721f",
+      "./js/quiz.js": "./js/quiz.js?v=8d42f0721f",
+      "./js/quizScreen.js": "./js/quizScreen.js?v=8d42f0721f",
+      "./js/reference.js": "./js/reference.js?v=8d42f0721f",
+      "./js/smoothing.js": "./js/smoothing.js?v=8d42f0721f",
+      "./js/storage.js": "./js/storage.js?v=8d42f0721f",
+      "./js/ui.js": "./js/ui.js?v=8d42f0721f"
+    }
+  }
+  </script>
+  <script type="module" src="js/main.js?v=8d42f0721f"></script>
+  <!-- version-stamp: end -->
 </head>
 <body>
   <!-- Icons: simple line drawings defined once here and reused with <use href="#i-name">.
@@ -100,15 +136,7 @@
           <p class="quiet-line"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Runs in your browser. Your video never leaves this computer.</p>
           <p id="home-status" class="quiet-line"></p>
         </div>
-        <figure class="lesson-specimen card">
-          <div class="specimen-head">
-            <span class="big-letter target lesson-letter" aria-hidden="true">A</span>
-            <ol id="hero-steps" class="letter-steps"></ol>
-          </div>
-          <div id="hero-art" class="specimen-diagram"></div>
-          <p class="hint">Curl your middle finger more.</p>
-          <figcaption>A lesson looks like this: the finger to fix turns red, on the drawing and on your camera.</figcaption>
-        </figure>
+        <div id="hero-art" class="hero-letters" role="img" aria-label="The letters A, S, and L in ASL fingerspelling"></div>
       </div>
 
       <section class="home-section basics" aria-labelledby="basics-title">

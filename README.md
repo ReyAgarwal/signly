@@ -79,6 +79,10 @@ Don't double-click `index.html`. Browsers block the camera and JavaScript module
 
 Everything the app needs is in this folder, including the MediaPipe library (`vendor/mediapipe/`) and the hand-tracking model (`models/hand_landmarker.task`). Before competition, turn off Wi-Fi and go through every mode once to be sure. To back up your progress, use Export on the Test & Data page.
 
+## After changing code
+
+Run `npm run stamp` (or `node tools/stamp-version.mjs`) after changing any `.js` or `.css` file. It writes a version tag into `index.html`, so browsers download the new files instead of mixing them with old cached copies, which once made the published app fail to start. A test fails if you forget.
+
 ## Tests
 
 The tests use Node's built-in test runner, so there's nothing to install.

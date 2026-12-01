@@ -192,16 +192,20 @@ export function renderLetterGrid(container, options) {
 }
 
 /**
- * Draws the Home page's example lesson: the letter A with its steps and a
- * diagram whose middle finger is red (the finger to fix), plus the two small
- * pictures in "How a lesson goes". Everything is drawn by our own diagram
- * code, so it matches the real lessons exactly.
+ * Draws the Home page pictures: the letters A, S, L (spelling "ASL") as three
+ * hand cards, left to right, plus the two small pictures in "How a lesson
+ * goes". Everything is drawn by our own diagram code.
  * @param {boolean} flipX - True to mirror the drawings (left-handed mode).
  * @returns {void}
  */
 export function renderHomeArt(flipX = false) {
-  renderSteps(byId('hero-steps'), 'A');
-  byId('hero-art').replaceChildren(createHandDiagram('A', { flipX, labels: true, highlightFinger: 'middle' }));
+  const hero = byId('hero-art');
+  hero.replaceChildren();
+  for (const letter of ['A', 'S', 'L']) {
+    const card = makeElement('div', 'hero-card');
+    card.append(createHandDiagram(letter, { flipX }), makeElement('span', 'hero-card-letter', letter));
+    hero.append(card);
+  }
   byId('how-copy').replaceChildren(createHandDiagram('B', { flipX }));
   byId('how-fix').replaceChildren(createHandDiagram('B', { flipX, highlightFinger: 'ring' }));
 }
@@ -425,8 +429,6 @@ export function progressSentence(overall, streak, bestScores) {
     + formatPercent(overall.accuracy) + '), and practiced ' + overall.lettersPracticed + ' of the 24 letters the coach checks.';
   if (streak > 1) {
     text += ' You\'ve practiced ' + streak + ' days in a row.';
-  } else if (streak === 1) {
-    text += ' You practiced today.';
   }
   if (bestScores.easy + bestScores.medium + bestScores.hard > 0) {
     text += ' Best Challenge scores: Easy ' + bestScores.easy + ', Medium ' + bestScores.medium + ', Hard ' + bestScores.hard + '.';
