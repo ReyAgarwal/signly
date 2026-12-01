@@ -191,24 +191,26 @@ export const LETTER_POSES = {
   },
   P: {
     // The K handshape with the wrist bent down: the middle finger points to the
-    // floor and the index points forward, toward the camera. This is the CAMERA'S
-    // view, fitted to the average of 250 real signers' P (it matched their shape
-    // best, and the coach reads it as P). From the camera, the thumb is hidden
-    // behind the middle finger, so it's drawn at its true depth, not on top.
-    view: [['x', 80], ['z', -20]],
-    note: 'Index points toward the camera',
+    // floor and the index points out to the side (forward and toward your other
+    // hand, which is LEFT in the mirror view). From the camera, the thumb faces
+    // the signer, so it's hidden behind the fingers. It's drawn at its true
+    // depth (behind), not on top: real signers' thumb tips are behind the middle
+    // finger in 68% of 250 P signs.
+    view: [['x', -45], ['y', -90], ['z', 135], ['y', 20]],
+    note: 'Thumb is hidden behind the middle finger',
     forearm: false,
     fingers: { index: straight(-2), middle: bent(4, 90, 5, 0), ring: curled(3), pinky: curled(6) },
-    thumb: { base: [0, 0.6, 1], touch: { finger: 'middle', at: 0.7 } },
+    // The thumb tip presses on the side of the middle finger that faces the index.
+    thumb: { base: [0, 0.6, 1], touch: { finger: 'middle', at: 0.7, offset: [-0.35, 0, 0] } },
   },
   Q: {
-    // The G handshape pointing down at the floor. This is the CAMERA'S view,
-    // fitted to the average of 257 real signers' Q. The thumb sits just behind
-    // the index finger (real signers: behind it 77% of the time), so it's drawn
-    // at its true depth, peeking out beside the index.
-    view: [['x', 120], ['y', 30], ['z', 10]],
+    // The G handshape turned to point down: you see the back of the hand, the
+    // index hangs down (tipped slightly toward the camera), and the thumb points
+    // down just behind it, on the thumb side. Drawn at its true depth: real
+    // signers' thumb tips are behind the index in 77% of 257 Q signs.
+    view: [['x', 160], ['y', 25]],
     forearm: false,
-    fingers: { index: bent(0, 10, 20, 10), middle: curled(0), ring: curled(3), pinky: curled(6) },
+    fingers: { index: straight(0), middle: curled(0), ring: curled(3), pinky: curled(6) },
     thumb: { base: [-0.3, 1, 0.75], middle: [0, 1, 0.3], tip: [0.05, 1, 0.1] },
   },
   R: {

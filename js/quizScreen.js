@@ -34,7 +34,7 @@ export function createQuiz(app) {
    */
   function showScore() {
     byId('quiz-score').textContent = right + ' / ' + asked + ' correct';
-    byId('quiz-streak').textContent = 'Streak ' + streak + (streak >= 3 ? ' 🔥' : '');
+    byId('quiz-streak').textContent = streak + ' in a row';
   }
 
   /**

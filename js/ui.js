@@ -12,7 +12,7 @@
  */
 
 import { STATIC_LETTERS, ALPHABET, LETTER_STEPS, LETTER_MIXUPS, isMotionLetter } from './letters.js';
-import { statsByLetter, statsByDay, letterHistory, overallStats } from './progress.js';
+import { statsByLetter, statsByDay, overallStats } from './progress.js';
 import { createHandDiagram, diagramNote } from './diagram.js';
 
 /** Screens that use the webcam. */
@@ -20,10 +20,10 @@ export const CAMERA_SCREENS = ['learn', 'spell', 'challenge', 'free'];
 
 /** The heading shown above the camera for each camera screen. */
 const CAMERA_HEADINGS = {
-  learn: { eyebrow: 'Practice', title: 'Learn', sub: 'Copy the picture, hold the sign steady, and fix the finger that turns red.' },
-  spell: { eyebrow: 'Practice', title: 'Spell', sub: 'Type a word or sentence, and the coach teaches you how to fingerspell it, letter by letter.' },
-  challenge: { eyebrow: 'Game', title: 'Challenge', sub: 'Spell as many words as you can before time runs out.' },
-  free: { eyebrow: 'Explore', title: 'Free Sign', sub: 'Sign anything and watch how the coach recognizes it, including the k-NN votes.' },
+  learn: { title: 'Learn', sub: 'Copy the drawing, hold the sign steady, and fix the finger that turns red.' },
+  spell: { title: 'Spell', sub: 'Type a word or sentence, and Signly walks you through fingerspelling it, letter by letter.' },
+  challenge: { title: 'Challenge', sub: 'Spell as many words as you can before time runs out.' },
+  free: { title: 'Free sign', sub: 'Sign anything and see which letter the coach reads, and how sure it is.' },
 };
 
 /** Timer that hides the success animation (so a new one can cancel the old one). */
@@ -87,7 +87,6 @@ export function showScreen(screenName) {
   }
   if (isCameraScreen) {
     const heading = CAMERA_HEADINGS[screenName];
-    byId('camera-eyebrow').textContent = heading.eyebrow;
     byId('camera-title').textContent = heading.title;
     byId('camera-sub').textContent = heading.sub;
   }
@@ -145,6 +144,8 @@ export function setCameraStatus(text, isError = false) {
 export function setMeter(fillElement, fraction) {
   const clamped = Math.max(0, Math.min(1, fraction));
   fillElement.style.width = (clamped * 100).toFixed(1) + '%';
+  // The hold meter's finger-colored stripe uses this to stay full width (see style.css).
+  fillElement.style.setProperty('--progress', clamped.toFixed(3));
 }
 
 /**
@@ -191,18 +192,18 @@ export function renderLetterGrid(container, options) {
 }
 
 /**
- * Draws the Home page artwork: the letters A, S, L as hand diagrams.
- * (Drawn by our own diagram code, so no pictures need to be downloaded.)
- * @param {HTMLElement} container - The hero art area.
+ * Draws the Home page's example lesson: the letter A with its steps and a
+ * diagram whose middle finger is red (the finger to fix), plus the two small
+ * pictures in "How a lesson goes". Everything is drawn by our own diagram
+ * code, so it matches the real lessons exactly.
+ * @param {boolean} flipX - True to mirror the drawings (left-handed mode).
  * @returns {void}
  */
-export function renderHeroArt(container, flipX = false) {
-  container.replaceChildren();
-  for (const letter of ['A', 'S', 'L']) {
-    const card = makeElement('div', 'hero-card');
-    card.append(createHandDiagram(letter, { flipX }), makeElement('span', '', letter));
-    container.append(card);
-  }
+export function renderHomeArt(flipX = false) {
+  renderSteps(byId('hero-steps'), 'A');
+  byId('hero-art').replaceChildren(createHandDiagram('A', { flipX, labels: true, highlightFinger: 'middle' }));
+  byId('how-copy').replaceChildren(createHandDiagram('B', { flipX }));
+  byId('how-fix').replaceChildren(createHandDiagram('B', { flipX, highlightFinger: 'ring' }));
 }
 
 /**
@@ -212,7 +213,7 @@ export function renderHeroArt(container, flipX = false) {
  * @returns {void}
  */
 export function showFact(slot, fact) {
-  slot.querySelector('.fact-topic').textContent = 'Did you know? · ' + fact.topic;
+  slot.querySelector('.fact-topic').textContent = fact.topic;
   slot.querySelector('.fact-text').textContent = fact.text;
 }
 
@@ -410,15 +411,55 @@ export function makeAccuracyBar(fraction) {
 }
 
 /**
- * Makes a small summary card (a label with a big number).
- * @param {string} label - What the number means.
- * @param {string} value - The number to show.
- * @returns {HTMLElement} The card.
+ * Writes the Progress summary as one or two plain sentences.
+ * @param {{total:number, correct:number, accuracy:number, lettersPracticed:number}} overall - From overallStats().
+ * @param {number} streak - Days in a row with at least one correct sign.
+ * @param {{easy:number, medium:number, hard:number}} bestScores - Best Challenge scores.
+ * @returns {string} The summary.
  */
-function makeSummaryCard(label, value) {
-  const card = makeElement('div', 'summary-card');
-  card.append(makeElement('p', 'label', label), makeElement('p', 'score-number', value));
-  return card;
+export function progressSentence(overall, streak, bestScores) {
+  if (overall.total === 0) {
+    return 'You haven\'t practiced yet. Sign a letter in Learn, Spell, or Challenge and your results will show up here.';
+  }
+  let text = 'You\'ve signed ' + overall.correct + ' of ' + overall.total + ' letters correctly ('
+    + formatPercent(overall.accuracy) + '), and practiced ' + overall.lettersPracticed + ' of the 24 letters the coach checks.';
+  if (streak > 1) {
+    text += ' You\'ve practiced ' + streak + ' days in a row.';
+  } else if (streak === 1) {
+    text += ' You practiced today.';
+  }
+  if (bestScores.easy + bestScores.medium + bestScores.hard > 0) {
+    text += ' Best Challenge scores: Easy ' + bestScores.easy + ', Medium ' + bestScores.medium + ', Hard ' + bestScores.hard + '.';
+  }
+  return text;
+}
+
+/**
+ * Draws the alphabet as a map of how well you know each letter: one tile per
+ * letter, shaded by your accuracy. Clicking a tile practices that letter.
+ * @param {HTMLElement} container - Where to draw the tiles.
+ * @param {Object<string, {total:number, correct:number, accuracy:number}>} byLetter - From statsByLetter().
+ * @param {function(string):void} onPick - Called with a letter when a tile is clicked.
+ * @returns {void}
+ */
+export function renderLetterMap(container, byLetter, onPick) {
+  container.replaceChildren();
+  for (const letter of STATIC_LETTERS) {
+    const stats = byLetter[letter];
+    let level = 'untried';
+    let detail = 'not tried';
+    if (stats) {
+      // 80% or better counts as "got it", like the practice suggestions do.
+      level = stats.accuracy >= 0.8 ? 'strong' : stats.accuracy >= 0.5 ? 'okay' : 'weak';
+      detail = stats.correct + ' of ' + stats.total;
+    }
+    const tile = makeElement('button', 'letter-map-tile ' + level);
+    tile.type = 'button';
+    tile.append(makeElement('strong', '', letter), makeElement('span', '', detail));
+    tile.setAttribute('aria-label', 'Practice ' + letter + ': ' + detail);
+    tile.addEventListener('click', () => onPick(letter));
+    container.append(tile);
+  }
 }
 
 /**
@@ -455,45 +496,17 @@ function renderPracticeNext(letters, byLetter, onPick) {
  */
 export function renderProgress(attempts, bestScores, extras) {
   const overall = overallStats(attempts);
-  const summary = byId('progress-summary');
-  const streakCard = makeSummaryCard('Day streak 🔥', String(extras.streak));
-  streakCard.classList.add('streak');
-  renderPracticeNext(extras.practiceNext, statsByLetter(attempts), extras.onPractice);
-  summary.replaceChildren(
-    streakCard,
-    makeSummaryCard('Attempts', String(overall.total)),
-    makeSummaryCard('Overall accuracy', overall.total > 0 ? formatPercent(overall.accuracy) : '-'),
-    makeSummaryCard('Letters practiced', overall.lettersPracticed + ' / 24'),
-    makeSummaryCard('Best: Easy', String(bestScores.easy)),
-    makeSummaryCard('Best: Medium', String(bestScores.medium)),
-    makeSummaryCard('Best: Hard', String(bestScores.hard)),
-  );
+  const byLetter = statsByLetter(attempts);
+  byId('progress-summary').textContent = progressSentence(overall, extras.streak, bestScores);
+  renderPracticeNext(extras.practiceNext, byLetter, extras.onPractice);
+  // The alphabet itself is the chart: every letter, shaded by how well you sign it.
+  renderLetterMap(byId('progress-letters'), byLetter, extras.onPractice);
 
-  const lettersBox = byId('progress-letters');
   const daysBox = byId('progress-days');
   if (attempts.length === 0) {
-    const note = 'No practice yet. Lock in letters in Learn, Spell, or Challenge and your results will show up here.';
-    lettersBox.replaceChildren(makeElement('p', 'empty-note', note));
-    daysBox.replaceChildren();
+    daysBox.replaceChildren(makeElement('p', 'empty-note', 'Each day you practice gets a row here.'));
     return;
   }
-
-  // One row per practiced letter: attempts, accuracy bar, and recent days.
-  const byLetter = statsByLetter(attempts);
-  const letterRows = [];
-  for (const letter of STATIC_LETTERS) {
-    const stats = byLetter[letter];
-    if (!stats) {
-      continue;
-    }
-    const recentDays = makeElement('div', 'day-cells');
-    for (const day of letterHistory(attempts, letter, 5)) {
-      const cell = makeElement('span', 'day-cell', day.day.slice(5) + ': ' + formatPercent(day.accuracy));
-      recentDays.append(cell);
-    }
-    letterRows.push([letter, stats.correct + ' / ' + stats.total, makeAccuracyBar(stats.accuracy), recentDays]);
-  }
-  lettersBox.replaceChildren(makeTable(['Letter', 'Correct', 'Accuracy', 'Recent days (month-day: accuracy)'], letterRows));
 
   // One row per day, newest first, so improvement over time is easy to see.
   const dayRows = [];

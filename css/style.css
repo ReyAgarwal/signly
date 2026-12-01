@@ -10,39 +10,119 @@
  * Change a color once at the top and it updates everywhere.
  */
 
-/* ===================== 1. Design tokens ===================== */
+/* ===================== 1. Design tokens =====================
+   See DESIGN.md for why each of these was chosen (and what was rejected).
+   Every color, size, radius, and shadow below comes from these tokens. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("../fonts/atkinson-hyperlegible-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("../fonts/atkinson-hyperlegible-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 600 800;
+  font-display: swap;
+}
 
 :root {
-  --bg: #f6f7fb;
-  --surface: #ffffff;
-  --surface-2: #f1f4f9;
-  --ink: #0f172a;
-  --ink-2: #334155;
-  --ink-3: #5b6577;
-  --line: #e3e7ef;
-  --line-strong: #cbd2de;
+  /* The six colors. */
+  --ink: #1c2430;      /* text and primary buttons */
+  --paper: #ffffff;    /* cards */
+  --mirror: #e9eef1;   /* page background: cool, like glass */
+  --rule: #c9d3da;     /* borders and dividers */
+  --correct: #1e7b45;  /* a correct sign, a finished hold */
+  --fix: #c2412d;      /* the finger to fix, errors */
 
-  --brand: #4f46e5;
-  --brand-strong: #3730a3;
-  --brand-soft: #eef0ff;
-  --brand-soft-2: #dfe3ff;
-  --violet: #7c3aed;
+  /* The five finger colors: the same ones the live skeleton uses (draw.js).
+     They're the app's identity, so they only appear where fingers matter:
+     the logo, the hold meter, and the diagrams. */
+  --finger-thumb: #f59e0b;
+  --finger-index: #22c55e;
+  --finger-middle: #38bdf8;
+  --finger-ring: #a78bfa;
+  --finger-pinky: #2dd4bf;
 
-  --good: #15803d;
-  --good-soft: #dcfce7;
-  --bad: #b91c1c;
-  --bad-soft: #fee2e2;
-  --warn-soft: #fff7e0;
-  --warn-ink: #7a4a00;
-  --warn-line: #f5b83d;
+  /* Shades made FROM the six colors (not new colors). */
+  --ink-2: color-mix(in srgb, var(--ink) 84%, var(--paper));
+  --ink-3: color-mix(in srgb, var(--ink) 68%, var(--paper));
+  --rule-strong: color-mix(in srgb, var(--rule) 70%, var(--ink));
+  --correct-soft: color-mix(in srgb, var(--correct) 12%, var(--paper));
+  --fix-soft: color-mix(in srgb, var(--fix) 10%, var(--paper));
+  --note: color-mix(in srgb, var(--finger-thumb) 14%, var(--paper));
 
-  --radius-lg: 20px;
-  --radius: 14px;
-  --radius-sm: 10px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 20px rgba(15, 23, 42, 0.06);
-  --shadow-lg: 0 14px 40px rgba(30, 27, 75, 0.18);
-  --header-height: 68px;
+  /* Older names used around the stylesheet, pointed at the tokens above. */
+  --bg: var(--mirror);
+  --surface: var(--paper);
+  --surface-2: var(--mirror);
+  --line: var(--rule);
+  --line-strong: var(--rule-strong);
+  --brand: var(--ink);
+  --brand-strong: var(--ink);
+  --brand-soft: var(--mirror);
+  --brand-soft-2: var(--rule);
+  --violet: var(--ink);
+  --good: var(--correct);
+  --good-soft: var(--correct-soft);
+  --bad: var(--fix);
+  --bad-soft: var(--fix-soft);
+  --warn-soft: var(--note);
+  --warn-ink: var(--ink);
+  --warn-line: var(--finger-thumb);
+
+  /* Type: Bricolage Grotesque for headings, Atkinson Hyperlegible for everything
+     else (it was made so similar letters like I, l, and 1 are easy to tell apart). */
+  --font-head: "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Helvetica Neue", sans-serif;
+  /* Type scale: each step is 1.25 times the last, from a 17px base. */
+  --step--1: 0.8rem;    /* 13.6px */
+  --step-0: 1rem;       /* 17px */
+  --step-1: 1.25rem;    /* 21px */
+  --step-2: 1.5625rem;  /* 26.5px */
+  --step-3: 1.95rem;    /* 33px */
+  --step-4: 2.44rem;    /* 41.5px */
+  --step-5: 3.05rem;    /* 52px */
+
+  /* Spacing scale. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+
+  /* Radius and shadow follow importance:
+       live things (the camera mirror, the success check): 20px + the only shadow
+       content cards: 12px, a border, no shadow
+       buttons and inputs: 8px
+       keyboard keys: 4px */
+  --radius-live: 20px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-key: 4px;
+  --shadow-live: 0 10px 30px rgba(28, 36, 48, 0.16);
+
+  /* Older names, pointed at the rule above. */
+  --radius-lg: var(--radius-card);
+  --radius: var(--radius-card);
+  --radius-sm: var(--radius-control);
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: none;
+
+  --header-height: 64px;
 }
 
 /* ===================== 2. Base ===================== */
@@ -52,36 +132,38 @@
 }
 
 html {
+  font-size: 17px;
   scroll-padding-top: calc(var(--header-height) + 16px);
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--mirror);
   color: var(--ink);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  font-size: 17px;
+  font-family: var(--font-body);
+  font-size: var(--step-0);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3 {
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-family: var(--font-head);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
-h1 { font-size: 2.1rem; font-weight: 800; margin: 0.15em 0 0.3em; }
-h2 { font-size: 1.35rem; font-weight: 750; margin: 0 0 0.6em; }
-h3 { font-size: 1.1rem; font-weight: 750; margin: 0 0 0.3em; }
-p { margin: 0.4em 0; }
+h1 { font-size: var(--step-4); font-weight: 750; margin: 0 0 var(--space-3); }
+h2 { font-size: var(--step-2); font-weight: 700; margin: 0 0 var(--space-3); }
+h3 { font-size: var(--step-1); font-weight: 700; margin: 0 0 var(--space-2); }
+p { margin: var(--space-2) 0; }
 
 button, label.button, input {
   font: inherit;
 }
 
 :focus-visible {
-  outline: 3px solid #f59e0b;
-  outline-offset: 2px;
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
 [hidden] {
@@ -95,6 +177,13 @@ button, label.button, input {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* The hidden list of icon drawings (they're shown with <use>). */
@@ -123,9 +212,8 @@ button, label.button, input {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
 }
 
 .topbar-inner {
@@ -151,32 +239,41 @@ button, label.button, input {
   text-align: left;
 }
 
+/* The logo: five bars in finger order (thumb to pinky), at the heights of
+   real fingers, in the same colors as the live skeleton. */
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--brand), var(--violet));
-  color: #ffffff;
-  font-size: 1.2rem;
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 30px;
 }
+
+.brand-mark i {
+  display: block;
+  width: 6px;
+  border-radius: 3px;
+}
+
+.brand-mark i:nth-child(1) { height: 14px; background: var(--finger-thumb); }
+.brand-mark i:nth-child(2) { height: 25px; background: var(--finger-index); }
+.brand-mark i:nth-child(3) { height: 30px; background: var(--finger-middle); }
+.brand-mark i:nth-child(4) { height: 26px; background: var(--finger-ring); }
+.brand-mark i:nth-child(5) { height: 19px; background: var(--finger-pinky); }
 
 .brand-text {
   display: flex;
   flex-direction: column;
-  font-size: 1.1rem;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-family: var(--font-head);
+  font-size: var(--step-1);
+  font-weight: 750;
+  line-height: 1.05;
 }
 
 .brand-text small {
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  font-weight: 400;
   color: var(--ink-3);
-  letter-spacing: 0.02em;
 }
 
 .nav {
@@ -191,24 +288,27 @@ button, label.button, input {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 11px;
+  padding: var(--space-2) var(--space-3);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-2);
-  font-size: 0.93rem;
-  font-weight: 650;
+  font-size: var(--step-0);
+  font-weight: 400;
   cursor: pointer;
 }
 
 .nav button:hover {
-  background: var(--surface-2);
+  background: var(--mirror);
   color: var(--ink);
 }
 
+/* The page you're on: bold ink with a bar underneath. */
 .nav button[aria-current="page"] {
-  background: var(--brand-soft);
-  color: var(--brand-strong);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--ink);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
 }
 
 .nav-divider {
@@ -231,73 +331,56 @@ button, label.button, input {
 main {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 20px 24px 40px;
+  padding: var(--space-5) var(--space-5) var(--space-7);
 }
 
 .page-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin: 10px 0 22px;
+  gap: var(--space-4);
+  margin: var(--space-2) 0 var(--space-5);
 }
 
 .page-head.compact {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
 }
 
 .page-head.compact h1 {
-  font-size: 1.75rem;
+  font-size: var(--step-3);
 }
 
 .page-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--brand);
-}
-
-.eyebrow.light {
-  color: #c7d2fe;
 }
 
 .page-sub {
   margin: 0;
-  max-width: 72ch;
+  max-width: 68ch;
   color: var(--ink-3);
 }
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: 20px 22px;
-  box-shadow: var(--shadow);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  padding: var(--space-5);
 }
 
 .screen > .card + .card {
-  margin-top: 18px;
+  margin-top: var(--space-4);
 }
 
 .card-title {
-  font-size: 1.2rem;
-  margin-bottom: 10px;
+  font-size: var(--step-1);
+  margin-bottom: var(--space-3);
 }
 
 .section-title {
-  font-size: 1.45rem;
-  margin: 0 0 14px;
+  font-size: var(--step-2);
+  margin: 0 0 var(--space-4);
 }
 
 .site-footer {
@@ -321,19 +404,19 @@ main {
   background: var(--warn-soft);
   color: var(--warn-ink);
   border: 1px solid var(--warn-line);
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .banner.error {
   background: var(--bad-soft);
   color: var(--bad);
-  border-color: #f3b4b4;
+  border-color: var(--fix);
 }
 
 .banner.success {
   background: var(--good-soft);
   color: var(--good);
-  border-color: #9fdcb3;
+  border-color: var(--correct);
 }
 
 .banner-close {
@@ -360,7 +443,7 @@ main {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--ink-3);
@@ -374,18 +457,17 @@ main {
 .hand-switch button {
   padding: 5px 11px;
   border: none;
-  border-radius: 9px;
+  border-radius: 6px;
   background: transparent;
   color: var(--ink-2);
-  font-size: 0.88rem;
+  font-size: var(--step--1);
   font-weight: 700;
   cursor: pointer;
 }
 
 .hand-switch button[aria-checked="true"] {
-  background: var(--surface);
-  color: var(--brand-strong);
-  box-shadow: var(--shadow-sm);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 /* ===================== 4. Reusable pieces ===================== */
@@ -394,75 +476,44 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 44px;
-  padding: 9px 18px;
-  border-radius: 12px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .button:hover:not(:disabled) {
-  border-color: var(--brand);
-  color: var(--brand-strong);
-}
-
-.button:active:not(:disabled) {
-  transform: translateY(1px);
+  border-color: var(--ink);
+  background: var(--mirror);
 }
 
 .button.primary {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #ffffff;
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
 .button.primary:hover:not(:disabled) {
-  background: var(--brand-strong);
-  border-color: var(--brand-strong);
-  color: #ffffff;
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+  color: var(--paper);
 }
 
 .button.large {
   min-height: 52px;
-  padding: 12px 24px;
-  font-size: 1.05rem;
-}
-
-/* White button for dark backgrounds (the hero). */
-.button.primary.on-dark {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: var(--brand-strong);
-}
-
-.button.primary.on-dark:hover {
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-}
-
-.button.ghost {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.4);
-  color: #ffffff;
-  box-shadow: none;
-}
-
-.button.ghost:hover {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: #ffffff;
-  color: #ffffff;
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--step-1);
 }
 
 .button.danger-outline {
-  color: var(--bad);
-  border-color: #f0b2b2;
+  color: var(--fix);
+  border-color: var(--fix);
 }
 
 .button.danger-outline:hover:not(:disabled) {
@@ -473,9 +524,9 @@ main {
 
 .button.confirming,
 .button.confirming:hover:not(:disabled) {
-  background: var(--bad);
-  border-color: var(--bad);
-  color: #ffffff;
+  background: var(--fix);
+  border-color: var(--fix);
+  color: var(--paper);
 }
 
 .button:disabled {
@@ -494,11 +545,11 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-key);
+  background: var(--mirror);
   color: var(--ink-2);
-  font-size: 0.82rem;
+  font-size: var(--step--1);
   font-weight: 700;
 }
 
@@ -507,28 +558,25 @@ main {
 }
 
 .chip-button {
-  padding: 6px 13px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: 0.92rem;
-  font-weight: 650;
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--step-0);
   cursor: pointer;
 }
 
 .chip-button:hover {
-  border-color: var(--brand);
-  color: var(--brand-strong);
-  background: var(--brand-soft);
+  border-color: var(--ink);
+  background: var(--mirror);
 }
 
+/* Small labels: sentence case, just a bit bolder and quieter than body text. */
 .label {
-  margin: 0 0 8px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  margin: 0 0 var(--space-2);
+  font-size: var(--step--1);
+  font-weight: 700;
   color: var(--ink-3);
 }
 
@@ -549,7 +597,7 @@ main {
 
 .feedback {
   font-size: 1.1rem;
-  font-weight: 650;
+  font-weight: 700;
   min-height: 1.5em;
 }
 
@@ -557,9 +605,10 @@ main {
 .feedback.bad { color: var(--bad); }
 
 .hint {
-  margin: 0 0 10px;
-  font-size: 1.35rem;
-  font-weight: 750;
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-head);
+  font-size: var(--step-2);
+  font-weight: 700;
   min-height: 1.4em;
   color: var(--bad);
 }
@@ -569,9 +618,10 @@ main {
 }
 
 .mixup {
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid #f7d58a;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--finger-thumb);
   background: var(--warn-soft);
   color: var(--warn-ink);
   font-size: 0.97rem;
@@ -583,15 +633,15 @@ main {
 
 .mixup::before {
   content: "Watch out: ";
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .notice {
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  border: 1px solid var(--brand-soft-2);
-  border-left: 5px solid var(--brand);
-  background: var(--brand-soft);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--ink);
+  background: var(--paper);
   color: var(--ink-2);
 }
 
@@ -629,7 +679,7 @@ main {
 .toggle input {
   width: 20px;
   height: 20px;
-  accent-color: var(--brand);
+  accent-color: var(--ink);
 }
 
 .toggle-row {
@@ -651,9 +701,9 @@ kbd {
   display: inline-block;
   min-width: 1.7em;
   padding: 0 6px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--rule-strong);
   border-bottom-width: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius-key);
   background: var(--surface);
   font-family: inherit;
   font-size: 0.82em;
@@ -665,21 +715,31 @@ kbd {
 
 .meter {
   height: 12px;
-  border-radius: 999px;
-  background: #e7eaf3;
+  border-radius: 6px;
+  background: var(--mirror);
+  border: 1px solid var(--rule);
   overflow: hidden;
 }
 
 .meter-fill {
   height: 100%;
   width: 0%;
-  border-radius: 999px;
-  background: var(--brand);
+  background: var(--ink);
   transition: width 0.1s linear;
 }
 
+/* The hold meter: five segments in finger order (thumb to pinky) that fill in
+   as you hold the sign. setMeter() sets --progress, so the stripe stays the
+   width of the whole meter while the fill grows over it. */
 .meter-fill.hold {
-  background: linear-gradient(90deg, #22c55e, var(--good));
+  background: linear-gradient(90deg,
+    var(--finger-thumb) 0 20%, var(--finger-index) 20% 40%, var(--finger-middle) 40% 60%,
+    var(--finger-ring) 60% 80%, var(--finger-pinky) 80% 100%) left / calc(100% / max(var(--progress, 1), 0.01)) 100% no-repeat;
+}
+
+/* Overall progress bars use the "correct" green. */
+.meter-fill.progress {
+  background: var(--correct);
 }
 
 /* Segmented control (difficulty picker) */
@@ -694,35 +754,34 @@ kbd {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 10px 8px;
-  border-radius: 12px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
   color: var(--ink);
-  font-size: 1.05rem;
-  font-weight: 750;
+  font-size: var(--step-0);
+  font-weight: 700;
   cursor: pointer;
 }
 
 .segmented button small {
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: var(--step--1);
+  font-weight: 400;
   color: var(--ink-3);
 }
 
 .segmented button:hover:not(:disabled) {
-  border-color: var(--brand);
+  border-color: var(--ink);
 }
 
 .segmented button[aria-checked="true"] {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #ffffff;
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
 .segmented button[aria-checked="true"] small {
-  color: #e0e7ff;
+  color: var(--rule);
 }
 
 .segmented button:disabled {
@@ -744,12 +803,10 @@ kbd {
 }
 
 .data-table th {
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--step--1);
+  font-weight: 700;
   color: var(--ink-3);
-  background: var(--surface-2);
+  background: var(--mirror);
 }
 
 .data-table tr:last-child td {
@@ -767,15 +824,14 @@ kbd {
   flex: 1;
   min-width: 80px;
   height: 10px;
-  border-radius: 999px;
-  background: #e7eaf3;
+  border-radius: 5px;
+  background: var(--mirror);
   overflow: hidden;
 }
 
 .bar-fill {
   height: 100%;
-  border-radius: 999px;
-  background: var(--brand);
+  background: var(--ink);
 }
 
 .bar-fill.good { background: var(--good); }
@@ -789,37 +845,65 @@ kbd {
 
 .day-cell {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-key);
   font-size: 0.82rem;
   font-weight: 700;
   background: var(--surface-2);
   color: var(--ink-2);
 }
 
-.summary-cards {
+/* Progress: one plain summary sentence, then the alphabet as a chart. */
+.progress-summary {
+  max-width: 68ch;
+  margin: 0 0 var(--space-5);
+  font-size: var(--step-1);
+}
+
+.letter-map {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
-.summary-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  box-shadow: var(--shadow-sm);
+.letter-map-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
 }
 
-.summary-card .label {
-  margin-bottom: 2px;
+.letter-map-tile strong {
+  font-size: var(--step-2);
+  line-height: 1.1;
 }
 
+.letter-map-tile span {
+  font-size: var(--step--1);
+  color: var(--ink-3);
+}
+
+.letter-map-tile.untried { border-style: dashed; }
+.letter-map-tile.strong { background: var(--correct-soft); border-color: var(--correct); }
+.letter-map-tile.okay { background: var(--note); border-color: var(--finger-thumb); }
+.letter-map-tile.weak { background: var(--fix-soft); border-color: var(--fix); }
+
+.letter-map-tile:hover {
+  border-color: var(--ink);
+}
+
+/* Only the Challenge scoreboard uses big numbers: it's a real game display. */
 .score-number {
   margin: 0;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--font-head);
+  font-size: var(--step-4);
+  font-weight: 700;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -828,50 +912,41 @@ kbd {
   color: var(--bad);
 }
 
-/* "Did you know?" fun facts */
+/* "Did you know?" fun facts: a margin note, like one written next to a lesson. */
 .fact-card {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  margin-top: 14px;
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #fffaf0, #fff4d6);
-  border: 1px solid #f7dca0;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--finger-thumb);
+  background: var(--note);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
 .screen > .fact-card {
-  margin: 18px 0;
+  margin: var(--space-5) 0;
 }
 
 .fact-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: #fde68a;
-  color: #92400e;
-  font-size: 1.15rem;
+  display: none;
 }
 
 .fact-body {
   flex: 1;
+  max-width: 68ch;
 }
 
 .fact-topic {
   margin: 0;
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: #92400e;
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--ink-3);
 }
 
 .fact-text {
   margin: 2px 0 0;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 .fact-next {
@@ -880,18 +955,18 @@ kbd {
   gap: 6px;
   align-self: center;
   flex-shrink: 0;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid #f0c66d;
-  background: #ffffff;
-  color: #92400e;
-  font-size: 0.85rem;
-  font-weight: 750;
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--step--1);
+  font-weight: 700;
   cursor: pointer;
 }
 
 .fact-next:hover {
-  background: #fef3c7;
+  border-color: var(--ink);
 }
 
 /* Learn: mastery count */
@@ -903,7 +978,7 @@ kbd {
 
 .mastery-count {
   margin: 0;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--good);
 }
 
@@ -928,13 +1003,13 @@ kbd {
   border: 1px solid var(--line-strong);
   background: var(--surface);
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .practice-letter small {
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ink-3);
 }
 
@@ -943,203 +1018,244 @@ kbd {
   background: var(--brand-soft);
 }
 
-.summary-card.streak {
-  background: linear-gradient(135deg, #fff7ed, #ffedd5);
-  border-color: #fdba74;
-}
-
-.summary-card.streak .score-number {
-  color: #c2410c;
-}
-
 /* ===================== 5. Screens ===================== */
 
-/* ---------- Home ---------- */
+/* ---------- Home ----------
+   Text on the left, a real example lesson on the right. No gradient, no
+   tilted cards: the lesson itself is the picture. */
 
-.hero {
-  position: relative;
+.home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 28px;
-  align-items: center;
-  padding: 48px 48px 44px;
-  border-radius: 28px;
-  color: #ffffff;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.16), transparent 40%),
-    radial-gradient(circle at 10% 110%, rgba(124, 58, 237, 0.55), transparent 50%),
-    linear-gradient(135deg, #1e1b4b 0%, #3730a3 45%, #6d28d9 100%);
-  box-shadow: var(--shadow-lg);
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: var(--space-7);
+  align-items: start;
+  padding: var(--space-6) 0 var(--space-5);
 }
 
-.hero h1 {
-  font-size: 2.7rem;
-  margin: 12px 0 14px;
-  max-width: 18ch;
+.home-intro h1 {
+  font-size: clamp(var(--step-3), 3.6vw, var(--step-5));
+  line-height: 1.05;
+  max-width: 17ch;
+  margin-bottom: var(--space-4);
 }
 
-.hero-sub {
-  font-size: 1.15rem;
-  color: #e0e7ff;
-  max-width: 52ch;
+.lede {
+  font-size: var(--step-1);
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 50ch;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 24px 0 20px;
-}
-
-.status-chip {
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  font-size: 0.95rem;
-  color: #ffffff;
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-5) 0 var(--space-4);
 }
 
-.status-chip:empty {
+/* A plain underlined link for the second choice, so there's only one big button. */
+.text-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-size: var(--step-0);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.text-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.quiet-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+  color: var(--ink-3);
+  font-size: var(--step--1);
+}
+
+.quiet-line:empty {
   display: none;
 }
 
-.hero-art {
+/* The example lesson card (the letter A, middle finger in red). */
+.lesson-specimen {
+  margin: 0;
+}
+
+.specimen-head {
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
-.hero-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px 10px 8px;
-  border-radius: 22px;
-  background: #ffffff;
-  color: var(--brand-strong);
-  box-shadow: 0 18px 40px rgba(15, 10, 60, 0.35);
+.specimen-diagram svg {
+  display: block;
+  width: min(100%, 300px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: var(--space-3) auto;
 }
 
-.hero-card:nth-child(1) { transform: rotate(-6deg) translateY(10px); }
-.hero-card:nth-child(2) { transform: translateY(-14px); }
-.hero-card:nth-child(3) { transform: rotate(6deg) translateY(10px); }
-
-.hero-card .hand-diagram {
-  width: 130px;
-  height: 130px;
-  border: none;
+.lesson-specimen .hint {
+  margin-bottom: var(--space-2);
 }
 
-.hero-card span {
-  font-size: 1.8rem;
-  font-weight: 800;
+.lesson-specimen figcaption {
+  font-size: var(--step--1);
+  color: var(--ink-3);
 }
 
 .home-section {
-  margin-top: 36px;
+  margin-top: var(--space-7);
 }
 
-.steps {
+/* "What you're learning": heading on the left, two paragraphs on the right. */
+.basics {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: var(--space-5) var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+.basics-text p {
+  max-width: 64ch;
+  margin: 0 0 var(--space-3);
+}
+
+/* "How a lesson goes": a real sequence, so it's numbered. */
+.lesson-sequence {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: lesson-step;
 }
 
-.step {
-  display: flex;
-  gap: 14px;
-  padding: 18px 20px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+.lesson-sequence li {
+  counter-increment: lesson-step;
 }
 
-.step p {
+.lesson-sequence h3::before {
+  content: counter(lesson-step) ". ";
   color: var(--ink-3);
-  font-size: 0.97rem;
-  margin: 0;
 }
 
-.step-number {
+.lesson-sequence p {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 40ch;
+}
+
+.how-visual {
   display: grid;
   place-items: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  font-weight: 800;
+  height: 190px;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  background: var(--paper);
 }
 
-.mode-grid {
+.how-visual svg {
+  width: 160px;
+  height: 160px;
+}
+
+.how-hold {
+  align-content: center;
+  gap: var(--space-3);
+}
+
+.how-hold .meter {
+  width: min(220px, 80%);
+}
+
+.how-check {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: var(--step-2);
+  font-weight: 700;
+  color: var(--correct);
+}
+
+/* "Where to go next": a grouped list, not a grid of cards. */
+.route-group {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--rule);
 }
 
-.mode-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 20px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+.route-group h3 {
+  margin: var(--space-3) 0 0;
+  font-size: var(--step-0);
+  color: var(--ink-3);
+}
+
+.route {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-3) var(--space-3);
+  border: none;
+  border-radius: var(--radius-control);
+  background: none;
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
 
-.mode-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--brand-soft-2);
-  box-shadow: var(--shadow-lg);
+.route:hover {
+  background: var(--paper);
 }
 
-.mode-icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
-  font-size: 1.35rem;
+.route-name {
+  font-family: var(--font-head);
+  font-size: var(--step-1);
+  font-weight: 700;
 }
 
-.mode-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 1.15rem;
-  font-weight: 750;
+.route-text {
+  color: var(--ink-2);
 }
 
-.mode-text {
-  color: var(--ink-3);
-  font-size: 0.96rem;
-}
+@media (max-width: 900px) {
+  .home-hero,
+  .basics,
+  .route-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.tone-blue { background: #e0ecff; color: #1d4ed8; }
-.tone-green { background: #dcfce7; color: #15803d; }
-.tone-violet { background: #ede9fe; color: #6d28d9; }
-.tone-amber { background: #fef3c7; color: #b45309; }
-.tone-teal { background: #ccfbf1; color: #0f766e; }
-.tone-rose { background: #ffe4e6; color: #be123c; }
-.tone-slate { background: #e2e8f0; color: #334155; }
+  .home-hero {
+    gap: var(--space-5);
+  }
+
+  .lesson-sequence {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .route {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .route-text {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
 
 .shortcuts-card summary {
   display: flex;
@@ -1175,87 +1291,44 @@ kbd {
 
 .alphabet-card.motion {
   border-style: dashed;
-  border-color: #c4b5fd;
-}
-
-.alphabet-card.motion .card-letter {
-  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  border-color: var(--rule-strong);
 }
 
 .motion-badge {
   align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #ede9fe;
-  color: #5b21b6;
-  font-size: 0.78rem;
-  font-weight: 800;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  padding: 12px 20px;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  font-weight: 650;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-key);
+  background: var(--mirror);
   color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 700;
 }
-
-.legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.swatch {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid #1f2937;
-}
-
-.swatch.thumb { background: #fde68a; }
-.swatch.index { background: #bbf7d0; }
-.swatch.middle { background: #bae6fd; }
-.swatch.ring { background: #ddd6fe; }
-.swatch.pinky { background: #99f6e4; }
 
 .alphabet-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-  gap: 16px;
-  margin-top: 14px;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 
 .alphabet-card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--rule);
+  background: var(--paper);
   color: var(--ink);
+  font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  transition: border-color 0.15s;
 }
 
 .alphabet-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--brand-soft-2);
-  box-shadow: var(--shadow-lg);
+  border-color: var(--ink);
 }
 
 .alphabet-card .card-top {
@@ -1274,10 +1347,10 @@ kbd {
   width: 58px;
   height: 58px;
   border-radius: 16px;
-  background: linear-gradient(135deg, var(--brand), var(--violet));
-  color: #ffffff;
+  background: var(--ink);
+  color: var(--paper);
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 700;
   flex-shrink: 0;
 }
 
@@ -1321,13 +1394,14 @@ kbd {
   }
 }
 
+/* The camera is the one "live" surface: the biggest radius and the only shadow. */
 .camera-frame {
   position: relative;
-  border-radius: 22px;
+  border-radius: var(--radius-live);
   overflow: hidden;
-  background: #0b1020;
+  background: var(--ink);
   min-height: 240px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-live);
 }
 
 /* The video and the drawing canvas sit exactly on top of each other.
@@ -1356,10 +1430,10 @@ kbd {
   align-items: center;
   gap: 7px;
   padding: 4px 11px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.6);
-  color: #ffffff;
-  font-size: 0.8rem;
+  border-radius: var(--radius-key);
+  background: color-mix(in srgb, var(--ink) 70%, transparent);
+  color: var(--paper);
+  font-size: var(--step--1);
   font-weight: 700;
 }
 
@@ -1367,8 +1441,7 @@ kbd {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.3);
+  background: var(--finger-index);
 }
 
 .camera-status {
@@ -1377,10 +1450,10 @@ kbd {
   right: 12px;
   bottom: 12px;
   padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.85);
-  color: #ffffff;
-  font-weight: 650;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--ink) 88%, transparent);
+  color: var(--paper);
+  font-weight: 700;
 }
 
 .camera-status:empty {
@@ -1388,7 +1461,7 @@ kbd {
 }
 
 .camera-status.error {
-  background: rgba(185, 28, 28, 0.95);
+  background: var(--fix);
 }
 
 .camera-note {
@@ -1407,7 +1480,7 @@ kbd {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(21, 128, 61, 0.35);
+  background: color-mix(in srgb, var(--correct) 35%, transparent);
   animation: burst 1.6s ease-out forwards;
   pointer-events: none;
 }
@@ -1419,22 +1492,23 @@ kbd {
   width: 150px;
   height: 150px;
   border-radius: 50%;
-  background: var(--good);
-  color: #ffffff;
+  background: var(--correct);
+  color: var(--paper);
   font-size: 5.5rem;
-  font-weight: 800;
-  box-shadow: 0 0 0 12px rgba(255, 255, 255, 0.6);
+  font-weight: 700;
+  box-shadow: 0 0 0 12px color-mix(in srgb, var(--paper) 60%, transparent);
   animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
 .success-text {
-  margin-top: 18px;
-  padding: 6px 16px;
-  border-radius: 12px;
-  background: #ffffff;
-  color: var(--good);
-  font-size: 1.5rem;
-  font-weight: 800;
+  margin-top: var(--space-4);
+  padding: 6px var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--correct);
+  font-family: var(--font-head);
+  font-size: var(--step-2);
+  font-weight: 700;
 }
 
 @keyframes pop {
@@ -1476,7 +1550,7 @@ kbd {
   background: var(--surface);
   color: var(--ink);
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
 }
@@ -1487,7 +1561,7 @@ kbd {
 
 .letter-button .letter-count {
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ink-3);
 }
 
@@ -1500,8 +1574,8 @@ kbd {
 }
 
 .letter-button.mastered {
-  background: var(--good-soft);
-  border-color: #9fdcb3;
+  background: var(--correct-soft);
+  border-color: var(--correct);
 }
 
 .letter-button.mastered::after {
@@ -1512,14 +1586,14 @@ kbd {
 }
 
 .letter-button[aria-pressed="true"] {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #ffffff;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
 .letter-button[aria-pressed="true"] .letter-count,
 .letter-button[aria-pressed="true"].mastered::after {
-  color: #ffffff;
+  color: var(--paper);
 }
 
 /* Big letters */
@@ -1530,11 +1604,11 @@ kbd {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border-radius: 22px;
-  background: var(--brand-soft);
-  color: var(--brand-strong);
+  border-radius: var(--radius-card);
+  background: var(--mirror);
+  color: var(--ink);
   font-size: 5.5rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -1542,18 +1616,18 @@ kbd {
   width: 108px;
   height: 108px;
   font-size: 4.2rem;
-  border-radius: 20px;
 }
 
+/* The letter to sign: an ink tile, like a flash card. Atkinson Hyperlegible
+   keeps look-alikes (I and l, O and 0) easy to tell apart. */
 .big-letter.target {
-  background: linear-gradient(135deg, var(--brand), var(--violet));
-  color: #ffffff;
-  box-shadow: 0 10px 24px rgba(79, 70, 229, 0.3);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .big-letter.locked {
-  background: var(--good);
-  color: #ffffff;
+  background: var(--correct);
+  color: var(--paper);
 }
 
 .big-letter-row {
@@ -1585,9 +1659,9 @@ kbd {
 
 .hand-diagram {
   display: block;
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
 }
 
 .hand-diagram.small { width: 104px; height: 104px; flex-shrink: 0; }
@@ -1614,7 +1688,7 @@ kbd {
 
 .vote {
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-key);
   border: 1px solid var(--line-strong);
   font-weight: 750;
 }
@@ -1631,7 +1705,7 @@ kbd {
   border: 1px solid var(--line);
   background: var(--surface-2);
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.14em;
   word-break: break-all;
 }
@@ -1691,13 +1765,13 @@ kbd {
   background: var(--surface);
   color: var(--ink-3);
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .phrase-letter.done {
-  background: var(--good);
-  border-color: var(--good);
-  color: #ffffff;
+  background: var(--correct);
+  border-color: var(--correct);
+  color: var(--paper);
 }
 
 .phrase-letter.skipped {
@@ -1707,11 +1781,9 @@ kbd {
 }
 
 .phrase-letter.current {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #ffffff;
-  transform: translateY(-3px);
-  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.35);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
 .phrase-letter.motion:not(.current) {
@@ -1727,9 +1799,9 @@ kbd {
 }
 
 .score-tile {
-  padding: 10px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--mirror);
 }
 
 .score-tile .label {
@@ -1750,25 +1822,25 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
-  border: 2px solid var(--line-strong);
-  background: var(--surface);
+  border-radius: var(--radius-control);
+  border: 2px solid var(--rule-strong);
+  background: var(--paper);
   font-size: 2.6rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--ink-3);
 }
 
 .spell-letter.done {
-  background: var(--good);
-  border-color: var(--good);
-  color: #ffffff;
+  background: var(--correct);
+  border-color: var(--correct);
+  color: var(--paper);
 }
 
 .spell-letter.current {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  transform: translateY(-4px);
+  border-color: var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 -4px 0 var(--ink);
 }
 
 .spell-letter.wrong {
@@ -1832,16 +1904,6 @@ kbd {
 /* ---------- Small screens ---------- */
 
 @media (max-width: 900px) {
-  .hero {
-    grid-template-columns: 1fr;
-    padding: 32px 24px;
-  }
-  .hero h1 {
-    font-size: 2.1rem;
-  }
-  .steps {
-    grid-template-columns: 1fr;
-  }
   .page-head {
     flex-direction: column;
     align-items: flex-start;
@@ -1854,13 +1916,10 @@ kbd {
   }
   .topbar-inner,
   main {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
   }
   .brand-text small {
-    display: none;
-  }
-  .hero-art {
     display: none;
   }
   .input-row {
@@ -1872,7 +1931,7 @@ kbd {
   .success-burst, .success-check, .spell-letter.wrong {
     animation: none;
   }
-  .mode-card, .alphabet-card, .button {
+  .alphabet-card, .button {
     transition: none;
   }
 }
@@ -1880,11 +1939,11 @@ kbd {
 /* ---------- Printing the alphabet chart ---------- */
 
 @media print {
-  .topbar, .banner, .no-print, .page-sub, .note, .site-footer, .eyebrow, .fact-card, .alphabet-intro {
+  .topbar, .banner, .no-print, .page-sub, .note, .site-footer, .fact-card, .alphabet-intro {
     display: none !important;
   }
   body {
-    background: #ffffff;
+    background: var(--paper);
     font-size: 12px;
   }
   .alphabet-grid {
@@ -1932,7 +1991,7 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ink-2);
 }
 
@@ -2011,8 +2070,8 @@ kbd {
 }
 
 .summary-row.good {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
+  background: var(--correct-soft);
+  border-color: var(--correct);
 }
 
 .summary-row.not-tried {
@@ -2021,13 +2080,13 @@ kbd {
 }
 
 .summary-row.tricky {
-  background: #fff7ed;
-  border-color: #fed7aa;
+  background: var(--note);
+  border-color: var(--finger-thumb);
 }
 
 .good-chip {
-  background: #dcfce7;
-  color: var(--good);
+  background: var(--correct-soft);
+  color: var(--correct);
 }
 
 /* A diagram you can drag to turn shows a "grab" hand cursor. */
@@ -2125,14 +2184,13 @@ kbd {
   background: var(--surface);
   color: var(--ink);
   font-size: 2.2rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
-  transition: border-color 0.15s, transform 0.15s;
+  transition: border-color 0.15s;
 }
 
 .quiz-choice:hover:not(:disabled) {
-  border-color: var(--brand);
-  transform: translateY(-2px);
+  border-color: var(--ink);
 }
 
 .quiz-choice:disabled {
@@ -2142,16 +2200,16 @@ kbd {
 
 .quiz-choice.right {
   opacity: 1;
-  border-color: var(--good);
-  background: #dcfce7;
-  color: var(--good);
+  border-color: var(--correct);
+  background: var(--correct-soft);
+  color: var(--correct);
 }
 
 .quiz-choice.wrong {
   opacity: 1;
-  border-color: var(--bad);
-  background: #fee2e2;
-  color: var(--bad);
+  border-color: var(--fix);
+  background: var(--fix-soft);
+  color: var(--fix);
 }
 
 @media (max-width: 640px) {
@@ -2321,7 +2379,7 @@ kbd {
 }
 
 .letter-steps li::marker {
-  font-weight: 800;
+  font-weight: 700;
   color: var(--brand);
 }
 
@@ -2338,7 +2396,7 @@ kbd {
 .picture-row figcaption {
   margin-top: 5px;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.3;
   color: var(--ink-3);
 }
@@ -2464,11 +2522,11 @@ kbd {
 }
 
 /* The same colors as the live skeleton (FINGER_COLORS in draw.js). */
-.color-dots .dot-thumb { background: #f59e0b; }
-.color-dots .dot-index { background: #22c55e; }
-.color-dots .dot-middle { background: #38bdf8; }
-.color-dots .dot-ring { background: #a78bfa; }
-.color-dots .dot-pinky { background: #2dd4bf; }
+.color-dots .dot-thumb { background: var(--finger-thumb); }
+.color-dots .dot-index { background: var(--finger-index); }
+.color-dots .dot-middle { background: var(--finger-middle); }
+.color-dots .dot-ring { background: var(--finger-ring); }
+.color-dots .dot-pinky { background: var(--finger-pinky); }
 
 .camera-note + .camera-note {
   margin-top: 4px;
@@ -2482,9 +2540,8 @@ kbd {
 /* ---------- Quick start (first visit to a camera screen) ---------- */
 
 .quick-start {
-  margin-bottom: 16px;
-  border-color: var(--brand-soft-2);
-  background: linear-gradient(135deg, #eef2ff, #ffffff 60%);
+  margin-bottom: var(--space-4);
+  border-left: 4px solid var(--ink);
 }
 
 .quick-start-head {
@@ -2514,7 +2571,7 @@ kbd {
 }
 
 .quick-steps li::marker {
-  font-weight: 800;
+  font-weight: 700;
   color: var(--brand);
 }
 
@@ -2530,10 +2587,10 @@ kbd {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--brand);
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 800;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--step--1);
+  font-weight: 700;
 }
 
 #screen-camera .page-head.compact {
@@ -2555,16 +2612,51 @@ kbd {
   }
 }
 
-/* The Home "start in 3 steps" cards have a button at the bottom. */
-.step .button {
-  margin-top: 10px;
-}
-
 /* "Drawn from the side": shown under diagrams that aren't the straight-on view. */
 .card-view-note {
   margin-top: -4px;
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--ink-3);
   text-align: center;
 }
+
+/* ---------- Design pass fixes ---------- */
+
+/* A diagram inside a card or picture box doesn't need its own border too. */
+.specimen-diagram .hand-diagram,
+.how-visual .hand-diagram,
+.alphabet-card .hand-diagram,
+.quiz-picture .hand-diagram {
+  border: none;
+}
+
+/* Smaller windows: logo and hand switch on the first row, the menu on its own row. */
+@media (max-width: 980px) {
+  .brand { order: 1; }
+
+  .header-switches {
+    order: 2;
+    width: auto;
+    margin-left: auto;
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-divider {
+    display: none;
+  }
+
+  .nav button {
+    padding: var(--space-2);
+  }
+}
+

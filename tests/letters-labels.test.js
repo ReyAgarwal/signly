@@ -81,17 +81,19 @@ test('diagrams drawn from an unusual angle say so in their caption', async () =>
   for (const letter of ['C', 'O', 'X']) {
     assert.match(diagramNote(letter), /side/, letter + ' should say it is drawn from the side');
   }
-  assert.match(diagramNote('P'), /toward the camera/, 'P should explain the index points at the camera');
+  assert.match(diagramNote('P'), /hidden/, 'P should explain the thumb is hidden');
   assert.equal(diagramNote('A'), '', 'straight-on letters need no note');
 });
 
 test('P and Q: from the camera, the thumb is behind the finger it touches (like real signers)', () => {
-  // Bigger z = closer to the camera.
+  // Bigger z = closer to the camera; y points up; x points right (mirror view).
   const p = buildHand(LETTER_POSES.P).landmarks;
-  assert.ok(p[4][2] < p[12][2], 'P: thumb tip should be behind the middle fingertip');
-  assert.ok(p[8][2] > p[12][2], 'P: the index points toward the camera, in front of the middle finger');
+  assert.ok(p[4][2] < p[10][2], 'P: thumb tip should be behind the middle finger');
+  assert.ok(p[8][0] < p[5][0], 'P: the index points left in the mirror view (toward the signer\'s other hand)');
+  assert.ok(p[12][1] < p[9][1], 'P: the middle finger points down');
   const q = buildHand(LETTER_POSES.Q).landmarks;
-  assert.ok(q[4][2] < q[8][2], 'Q: thumb tip should be behind the index fingertip');
+  assert.ok(q[4][2] < q[7][2], 'Q: thumb tip should be behind the index finger');
+  assert.ok(q[8][1] < q[5][1] && q[4][1] < q[2][1], 'Q: index and thumb both point down');
   assert.equal(LETTER_POSES.P.thumb.layer, undefined, 'P thumb must not be forced on top');
   assert.equal(LETTER_POSES.Q.thumb.layer, undefined, 'Q thumb must not be forced on top');
 });

@@ -16,13 +16,13 @@ Our event theme is about improving how people learn and practice skills. A good 
 
 | Screen | What it does |
 |--------|--------------|
-| Home | A three-step guide for new users, a button for every mode, and the keyboard shortcuts. |
+| Home | A short introduction to fingerspelling next to an example lesson for A, a beginner's intro to ASL, how a lesson goes, and a list of where to go next (with keyboard keys). |
 | Alphabet | Every letter with a diagram, short numbered steps, and a warning about the letter it's most often confused with. J and Z have an arrow showing the movement, with a dot where it starts. You can print the chart. A second tab has a reading quiz: Signly shows a hand and you pick the letter from four choices, which are usually look-alikes. |
 | Learn | Go through the alphabet in order, or build a practice set. For a set, you pick letters (or a preset like M and N, or your weakest letters), choose how many times to do each one, and get a summary at the end showing which ones took extra tries. Every letter comes with numbered steps, a diagram with finger labels that you can drag to rotate, and live hints. The finger you need to fix turns red on the video and on the diagram. |
 | Spell | Type a word or sentence, like your name, and Signly walks you through it one letter at a time. It moves on when the camera sees the right letter. |
 | Challenge | A timed game where you spell words. Easy is 2 to 3 letter words in 90 seconds. Medium is 3 to 4 letters in 60 seconds for double points. Hard is 4 to 6 letters in 45 seconds for triple points, with no picture hints. |
 | Free Sign | Sign anything. It shows the letter it thinks you made, how sure it is, and the votes behind that guess, and it types out any letter you hold steady. |
-| Progress | Your accuracy for every letter and every day, your practice streak, and which letters to work on next. |
+| Progress | A one-sentence summary, which letters to work on next, the alphabet shaded green, yellow, or red by how well you sign each letter (click one to practice it), and your accuracy by day. |
 | Test & Data | The accuracy test described below, the "keep learning" switch, export and import for moving your progress to another computer, and the dataset credits. |
 
 Every page has a Right / Left switch at the top. It flips every picture for left-handed signers, since signing with your left hand is correct ASL. Every picture shows the hand the way you'll see it in your own camera, which works like a mirror.
@@ -41,6 +41,10 @@ Your hands are busy signing, so most things work from the keyboard.
 | Spell | `/` to type a new phrase · `→` to skip a letter · `←` to go back one |
 | Challenge | `Enter` to start or play again · `→` to skip a word |
 | Free Sign | `Space` adds a space · `Backspace` deletes · `Delete` clears |
+
+## How it looks, and why
+
+The design record is in `DESIGN.md`. In short: the five finger colors from the live skeleton (thumb yellow through pinky teal) are Signly's identity. They show up in the logo, in the hold meter that fills one finger at a time, and in the diagrams, and everywhere else stays quiet (dark ink, white, and a cool gray). Body text and the big letter tiles use Atkinson Hyperlegible, a font made by the Braille Institute so similar characters like I, l, and 1 are easy to tell apart, which fits an app about telling similar letters apart. Both fonts are saved in the project, so the app still works with no internet.
 
 ## How we checked the diagrams
 
@@ -144,6 +148,8 @@ data/ATTRIBUTION.md         Dataset credits, and what we changed
 tools/                      How we built the reference data and checked the diagrams (the app doesn't need these)
 tests/                      Unit tests (node --test)
 docs/HOW_IT_WORKS.md        The math, explained in plain language with examples
+DESIGN.md                   Design decisions: colors, fonts, spacing, and what we rejected (read before restyling)
+fonts/                      Atkinson Hyperlegible and Bricolage Grotesque (SIL Open Font License), stored locally for offline use
 vendor/mediapipe/           MediaPipe library files (Apache-2.0, unchanged)
 models/                     Hand-tracking model
 ```

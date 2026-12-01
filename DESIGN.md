@@ -1,0 +1,110 @@
+# Signly design record
+
+Read this before changing how Signly looks. It records what we chose, why, and
+what we rejected, so later changes don't slide back to generic defaults.
+
+## What the design is for
+
+Signly introduces people to sign language and teaches the basics: the ASL
+fingerspelling alphabet. The audience is beginners (mostly high school
+students) practicing alone at a laptop. The Home page's one job: get a new
+visitor signing their first letter to the camera within a minute.
+
+This is a school project, not a product, so there's no marketing: no prices,
+testimonials, logos, or invented numbers. Every number on the site is real
+(for example, 6,036 hands of real signers; 76% on the fair accuracy test).
+
+## The signature: five finger colors
+
+The live skeleton already gives every finger its own color (thumb yellow,
+index green, middle blue, ring purple, pinky teal). Those five colors, in
+finger order, are Signly's identity. They appear only where fingers matter:
+
+- the logo: five bars at the heights of real fingers, thumb to pinky
+- the hold meter: it fills one finger color at a time while you hold a sign
+- the hand diagrams and the live skeleton
+
+Everything else stays quiet: ink, white, and a cool glass gray. There is no
+other accent color.
+
+## Tokens (css/style.css, `:root`)
+
+| Token | Value | Use |
+|---|---|---|
+| `--ink` | `#1c2430` | Text, primary buttons, the selected state |
+| `--paper` | `#ffffff` | Cards |
+| `--mirror` | `#e9eef1` | Page background (cool, like a mirror) |
+| `--rule` | `#c9d3da` | Borders and dividers |
+| `--correct` | `#1e7b45` | A correct sign, a finished hold |
+| `--fix` | `#c2412d` | The finger to fix, errors |
+| `--finger-*` | thumb `#f59e0b`, index `#22c55e`, middle `#38bdf8`, ring `#a78bfa`, pinky `#2dd4bf` | Only where fingers matter |
+
+Lighter shades (`--ink-2`, `--correct-soft`, `--note`, ...) are mixed from
+these with `color-mix`, not new colors.
+
+**Type.** Headings: Bricolage Grotesque (600 to 800). Everything else, including
+the big letter tiles: Atkinson Hyperlegible (400 and 700). Atkinson was
+designed by the Braille Institute so similar characters (I, l, 1; O, 0) are
+easy to tell apart, which suits an app about telling similar letters apart.
+Both fonts are in `fonts/` (OFL license), so the app still works offline.
+
+**Type scale** (×1.25 from 17px): 13.6, 17, 21, 26.5, 33, 41.5, 52 px
+(`--step--1` to `--step-5`). Body text lines stay under about 68 characters.
+
+**Spacing:** 4, 8, 12, 16, 24, 32, 48, 72 px (`--space-1` to `--space-8`).
+
+**Radius and shadow follow importance:**
+
+| What | Radius | Shadow |
+|---|---|---|
+| Live surfaces: the camera mirror, the success check | 20px | the only shadow (`--shadow-live`) |
+| Content cards | 12px | none, 1px `--rule` border |
+| Buttons, inputs, segmented controls | 8px | none |
+| Keyboard keys, small chips | 4px | none (keys get a 2px bottom edge) |
+
+## Components
+
+- **Header:** white with a rule under it. Logo, menu (the page you're on is
+  bold with an ink bar under it), and the Right / Left switch (selected = ink).
+- **Buttons:** one primary style (ink), one secondary (white with a border).
+  Each screen has at most one primary button. Second choices are text links.
+- **Lesson card (Learn, Spell):** ink letter tile, numbered steps, labeled
+  diagram, red finger + hint, finger-colored hold meter.
+- **Home:** intro text on the left, a real example lesson (the letter A with a
+  red finger) on the right; "What you're learning"; "How a lesson goes"
+  (numbered, because it really is a sequence); "Where to go next" as a
+  grouped list with keyboard keys.
+- **Progress:** a plain summary sentence and the alphabet as the chart (24
+  tiles shaded green / yellow / red by accuracy, click to practice).
+- **Fun facts:** a margin note with a thumb-yellow rule, not a card.
+- **Labels:** sentence case. No all-caps eyebrows.
+
+## Motion
+
+One orchestrated moment: when you sign a letter correctly, the hold meter fills
+finger by finger and the green check pops in. Everything else only responds to
+what you do (hover borders, pressed states). `prefers-reduced-motion` turns
+animations off.
+
+## Rejected (and why)
+
+| Rejected | Why |
+|---|---|
+| Indigo-to-violet gradients (the old brand and hero) | The most common "AI app" look; says nothing about sign language |
+| System fonts (system-ui, Roboto, Arial) | Generic; Atkinson Hyperlegible has a real reason to be here |
+| Tracked ALL-CAPS labels above headings ("STUDY", "PRACTICE") | Labels nobody needed |
+| A grid of seven identical icon cards on Home | Looked like every dashboard; a grouped list with keys is faster to scan and fits keyboard use |
+| Big-number stat cards (Progress, Test & data) | Stat strips; a sentence and the alphabet map say more |
+| 🔥 and other emoji | Decoration that doesn't teach anything |
+| Hover-lift and soft shadows on every card | Only live things are raised now |
+| Tilted hero cards and gradient blobs | The real lesson is a better picture than decoration |
+| A separate "chart style" skin-tone drawing | It was the same hand in another color (removed earlier) |
+| Real-signer photos next to diagrams | Mixed sizes and quality, and the labeled diagrams teach better (removed earlier) |
+| Cream background + serif + terracotta | Another overused look |
+
+## Exceptions we chose on purpose
+
+- **Challenge scoreboard** keeps big numbers (time, score, best): it's a real
+  game display, not decoration.
+- **The hold meter** is the one gradient in the stylesheet, but it uses hard
+  color stops, so it's five solid finger-colored segments, not a color wash.

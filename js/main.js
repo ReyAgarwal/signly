@@ -36,7 +36,7 @@ import {
 } from './storage.js';
 import {
   byId, showScreen, showBanner, hideBanner, setCameraStatus, renderProgress, renderAlphabetChart,
-  renderAccuracyReport, makeConfirmButton, downloadTextFile, renderHeroArt, showFact, CAMERA_SCREENS,
+  renderAccuracyReport, makeConfirmButton, downloadTextFile, renderHomeArt, showFact, CAMERA_SCREENS,
 } from './ui.js';
 import { shortcutFor } from './keyboard.js';
 import { drawLiveHand, clearCanvas, matchCanvasToVideo } from './draw.js';
@@ -277,7 +277,7 @@ function showHandSwitch() {
 function refreshDiagrams() {
   const flipX = app.settings.flipDiagrams;
   if (currentScreen === 'home') {
-    renderHeroArt(byId('hero-art'), flipX);
+    renderHomeArt(flipX);
   }
   if (currentScreen === 'alphabet') {
     renderAlphabet();
@@ -608,22 +608,24 @@ function frameLoop() {
  * @returns {void}
  */
 function renderHome() {
-  renderHeroArt(byId('hero-art'), app.settings.flipDiagrams);
+  renderHomeArt(app.settings.flipDiagrams);
   const status = byId('home-status');
   if (app.reference.length === 0) {
     status.textContent = 'The real-signer reference did not load, so the coach can\'t check signs yet. Reload the page to try again.';
     return;
   }
   const learned = countLearned(app.data.samples);
-  let text = '✓ Ready: compares you with ' + app.reference.length.toLocaleString() + ' hands of real signers';
+  // The intro above already says what the coach compares you with, so this line
+  // only shows something new: how many signs it learned from you, and a streak.
+  let text = '';
   if (learned > 0) {
-    text += ', plus ' + learned + ' of your own correct signs';
+    text += 'The coach has also learned ' + learned + ' of your own correct signs. ';
   }
   const streak = practiceStreak(app.data.attempts, Date.now());
-  if (streak > 0) {
-    text += ' · 🔥 ' + streak + '-day practice streak';
+  if (streak > 1) {
+    text += 'You\'ve practiced ' + streak + ' days in a row.';
   }
-  status.textContent = text;
+  status.textContent = text.trim();
 }
 
 /**

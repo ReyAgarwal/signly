@@ -49,7 +49,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <button type="button" class="brand" data-screen="home" aria-label="Go to home screen (Esc)">
-        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-hand"></use></svg></span>
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         <span class="brand-text">Signly<small>ASL fingerspelling</small></span>
       </button>
       <nav class="nav" aria-label="Screens">
@@ -57,10 +57,10 @@
         <button type="button" data-screen="learn" title="Keyboard shortcut: 2"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg><span>Learn</span></button>
         <button type="button" data-screen="spell" title="Keyboard shortcut: 3"><svg class="icon" aria-hidden="true"><use href="#i-type"></use></svg><span>Spell</span></button>
         <button type="button" data-screen="challenge" title="Keyboard shortcut: 4"><svg class="icon" aria-hidden="true"><use href="#i-timer"></use></svg><span>Challenge</span></button>
-        <button type="button" data-screen="free" title="Keyboard shortcut: 5"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg><span>Free Sign</span></button>
+        <button type="button" data-screen="free" title="Keyboard shortcut: 5"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg><span>Free sign</span></button>
         <span class="nav-divider" aria-hidden="true"></span>
         <button type="button" data-screen="progress" title="Keyboard shortcut: 6"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span>Progress</span></button>
-        <button type="button" data-screen="data" title="Keyboard shortcut: 7"><svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg><span>Test &amp; Data</span></button>
+        <button type="button" data-screen="data" title="Keyboard shortcut: 7"><svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg><span>Test &amp; data</span></button>
       </nav>
       <div class="header-switches">
       <div class="hand-switch" role="radiogroup" aria-label="Which hand do you sign with?"
@@ -88,101 +88,94 @@
   <main>
     <!-- ======================= HOME ======================= -->
     <section id="screen-home" class="screen" aria-labelledby="home-title">
-      <div class="hero">
-        <div class="hero-text">
-          <p class="eyebrow light"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Free · Works offline · Video never leaves this laptop</p>
-          <h1 id="home-title">Learn to fingerspell in ASL, with a coach that watches your hand</h1>
-          <p class="hero-sub">
-            Sign to your webcam. The coach compares your hand with thousands of hands of
-            real people signing, tells you exactly which finger to fix, and tracks your progress.
-          </p>
+      <div class="home-hero">
+        <div class="home-intro">
+          <h1 id="home-title">Sign the alphabet to your webcam. Signly tells you which finger to fix.</h1>
+          <p class="lede">In American Sign Language, fingerspelling spells out names and words one handshape per letter.
+            Copy the drawing, hold your hand up to the camera, and Signly compares it with 6,036 hands of real signers.</p>
           <div class="hero-actions">
-            <button type="button" class="button primary large on-dark" data-screen="learn">Start learning <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
-            <button type="button" class="button ghost large" data-screen="alphabet">See the alphabet</button>
+            <button type="button" class="button primary large" data-screen="learn">Sign your first letter</button>
+            <button type="button" class="text-link" data-screen="alphabet">or look through the alphabet first</button>
           </div>
-          <p id="home-status" class="status-chip"></p>
+          <p class="quiet-line"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Runs in your browser. Your video never leaves this computer.</p>
+          <p id="home-status" class="quiet-line"></p>
         </div>
-        <div id="hero-art" class="hero-art" aria-hidden="true"></div>
+        <figure class="lesson-specimen card">
+          <div class="specimen-head">
+            <span class="big-letter target lesson-letter" aria-hidden="true">A</span>
+            <ol id="hero-steps" class="letter-steps"></ol>
+          </div>
+          <div id="hero-art" class="specimen-diagram"></div>
+          <p class="hint">Curl your middle finger more.</p>
+          <figcaption>A lesson looks like this: the finger to fix turns red, on the drawing and on your camera.</figcaption>
+        </figure>
       </div>
 
+      <section class="home-section basics" aria-labelledby="basics-title">
+        <h2 id="basics-title">What you're learning</h2>
+        <div class="basics-text">
+          <p>ASL is a complete language with its own grammar, used by Deaf communities across the United States and much of Canada.
+            Most words have their own sign. Fingerspelling fills the gaps: names, places, and words that don't have a sign.</p>
+          <p>The manual alphabet has 26 handshapes. Twenty-four are held still, and two, J and Z, are drawn in the air.
+            You sign with your dominant hand. If you're left-handed, press <strong>Left</strong> at the top and every drawing flips.</p>
+        </div>
+      </section>
+
       <section class="home-section" aria-labelledby="how-title">
-        <h2 id="how-title" class="section-title">New here? Start in 3 steps</h2>
-        <ol class="steps">
-          <li class="step">
-            <span class="step-number">1</span>
-            <div>
-              <h3>Look at the handshapes</h3>
-              <p>The Alphabet shows every letter with a labeled diagram and short steps. No camera needed.</p>
-              <button type="button" class="button" data-screen="alphabet">Open the Alphabet</button>
-            </div>
+        <h2 id="how-title">How a lesson goes</h2>
+        <ol class="lesson-sequence">
+          <li>
+            <div id="how-copy" class="how-visual"></div>
+            <h3>Copy the drawing</h3>
+            <p>The steps say where each finger goes, and tags name every finger so ring and pinky don't get mixed up.</p>
           </li>
-          <li class="step">
-            <span class="step-number">2</span>
-            <div>
-              <h3>Practice with your camera</h3>
-              <p>In Learn, copy the letter and hold still until the green bar fills. If a finger turns red, fix that one.</p>
-              <button type="button" class="button primary" data-screen="learn">Start Learn</button>
-            </div>
+          <li>
+            <div id="how-fix" class="how-visual"></div>
+            <h3>Fix the red finger</h3>
+            <p>If one finger is off, it turns red on the drawing and on the video, and a hint says what to change.</p>
           </li>
-          <li class="step">
-            <span class="step-number">3</span>
-            <div>
-              <h3>Keep it up</h3>
-              <p>Drill tricky letters with a Practice set, spell your name in Spell, or race the clock in Challenge.</p>
-              <button type="button" class="button" data-screen="spell">Spell my name</button>
+          <li>
+            <div class="how-visual how-hold">
+              <div class="meter" aria-hidden="true"><div class="meter-fill hold" style="width: 100%; --progress: 1"></div></div>
+              <p class="how-check">✓ You signed B</p>
             </div>
+            <h3>Hold it still</h3>
+            <p>Hold the right shape for half a second. The bar fills one finger color at a time, then you get a check.</p>
           </li>
         </ol>
       </section>
 
-      <section class="home-section" aria-label="Fun fact">
-      <aside class="fact-card" data-fact-slot>
-        <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg></span>
-        <div class="fact-body"><p class="fact-topic">Did you know?</p><p class="fact-text"></p></div>
-        <button type="button" class="fact-next">Another fact <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
-      </aside>
-      </section>
-
-      <section class="home-section" aria-labelledby="modes-title">
-        <h2 id="modes-title" class="section-title">Choose a mode</h2>
-        <div class="mode-grid">
-          <button type="button" class="mode-card" data-screen="alphabet">
-            <span class="mode-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg></span>
-            <span class="mode-title">Alphabet <kbd>1</kbd></span>
-            <span class="mode-text">A picture of every handshape, with tips and common mix-ups. Printable.</span>
-          </button>
-          <button type="button" class="mode-card" data-screen="learn">
-            <span class="mode-icon tone-green"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
-            <span class="mode-title">Learn <kbd>2</kbd></span>
-            <span class="mode-text">Practice one letter at a time with live finger hints. Enter moves to the next letter.</span>
-          </button>
-          <button type="button" class="mode-card" data-screen="spell">
-            <span class="mode-icon tone-violet"><svg class="icon" aria-hidden="true"><use href="#i-type"></use></svg></span>
-            <span class="mode-title">Spell <kbd>3</kbd></span>
-            <span class="mode-text">Type any word or sentence and the coach walks you through signing it, letter by letter.</span>
-          </button>
-          <button type="button" class="mode-card" data-screen="challenge">
-            <span class="mode-icon tone-amber"><svg class="icon" aria-hidden="true"><use href="#i-timer"></use></svg></span>
-            <span class="mode-title">Challenge <kbd>4</kbd></span>
-            <span class="mode-text">A timed game: spell as many words as you can. Easy, Medium, or Hard.</span>
-          </button>
-          <button type="button" class="mode-card" data-screen="free">
-            <span class="mode-icon tone-teal"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></span>
-            <span class="mode-title">Free Sign <kbd>5</kbd></span>
-            <span class="mode-text">Sign anything and watch the letter, the confidence, and the k-NN votes live.</span>
-          </button>
-          <button type="button" class="mode-card" data-screen="progress">
-            <span class="mode-icon tone-rose"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg></span>
-            <span class="mode-title">Progress <kbd>6</kbd></span>
-            <span class="mode-text">Your accuracy for every letter and every day, plus your best Challenge scores.</span>
-          </button>
-          <button type="button" class="mode-card" data-screen="data">
-            <span class="mode-icon tone-slate"><svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg></span>
-            <span class="mode-title">Test &amp; Data <kbd>7</kbd></span>
-            <span class="mode-text">How accurate is the coach? What does it know? Backups and "keep learning".</span>
-          </button>
+      <section class="home-section" aria-labelledby="routes-title">
+        <h2 id="routes-title">Where to go next</h2>
+        <div class="route-group">
+          <h3>Learn the shapes</h3>
+          <div class="route-list">
+            <button type="button" class="route" data-screen="alphabet"><span class="route-name">Alphabet</span><span class="route-text">Every letter with its steps, and a quiz where you read signs.</span><kbd>1</kbd></button>
+            <button type="button" class="route" data-screen="learn"><span class="route-name">Learn</span><span class="route-text">One letter at a time with live hints, or drill the ones you mix up.</span><kbd>2</kbd></button>
+          </div>
+        </div>
+        <div class="route-group">
+          <h3>Use them</h3>
+          <div class="route-list">
+            <button type="button" class="route" data-screen="spell"><span class="route-name">Spell</span><span class="route-text">Type any word, like your name, and sign it letter by letter.</span><kbd>3</kbd></button>
+            <button type="button" class="route" data-screen="challenge"><span class="route-name">Challenge</span><span class="route-text">Spell as many words as you can before the timer runs out.</span><kbd>4</kbd></button>
+            <button type="button" class="route" data-screen="free"><span class="route-name">Free sign</span><span class="route-text">Sign anything and see which letter the coach reads.</span><kbd>5</kbd></button>
+          </div>
+        </div>
+        <div class="route-group">
+          <h3>Check yourself</h3>
+          <div class="route-list">
+            <button type="button" class="route" data-screen="progress"><span class="route-name">Progress</span><span class="route-text">Which letters you've got, and which need more practice.</span><kbd>6</kbd></button>
+            <button type="button" class="route" data-screen="data"><span class="route-name">Test &amp; data</span><span class="route-text">How accurate the coach is, and where its data comes from.</span><kbd>7</kbd></button>
+          </div>
         </div>
       </section>
+
+      <aside class="fact-card" data-fact-slot>
+        <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg></span>
+        <div class="fact-body"><p class="fact-topic">Did you know</p><p class="fact-text"></p></div>
+        <button type="button" class="fact-next">Another fact</button>
+      </aside>
 
       <details class="home-section card shortcuts-card">
         <summary><svg class="icon" aria-hidden="true"><use href="#i-keyboard"></use></svg> Keyboard shortcuts (your hands are busy signing!)</summary>
@@ -194,7 +187,7 @@
             <tr><td>Learn</td><td><kbd>Enter</kbd> or <kbd>→</kbd> next letter · <kbd>←</kbd> previous letter · type a letter to jump to it</td></tr>
             <tr><td>Spell</td><td><kbd>/</kbd> type a new phrase · <kbd>→</kbd> skip a letter · <kbd>←</kbd> go back a letter</td></tr>
             <tr><td>Challenge</td><td><kbd>Enter</kbd> start / play again · <kbd>→</kbd> skip word</td></tr>
-            <tr><td>Free Sign</td><td><kbd>Space</kbd> add a space · <kbd>Backspace</kbd> delete · <kbd>Delete</kbd> clear</td></tr>
+            <tr><td>Free sign</td><td><kbd>Space</kbd> add a space · <kbd>Backspace</kbd> delete · <kbd>Delete</kbd> clear</td></tr>
           </tbody>
         </table>
       </details>
@@ -204,7 +197,6 @@
     <section id="screen-alphabet" class="screen" hidden aria-labelledby="alphabet-title">
       <div class="page-head">
         <div>
-          <p class="eyebrow">Study</p>
           <h1 id="alphabet-title">The ASL alphabet</h1>
           <p class="page-sub">Each picture shows a <strong>right hand the way you'll see it in the mirror video</strong>.
             Click a letter, or just type it, to practice it.</p>
@@ -220,8 +212,8 @@
       <div id="alphabet-intro" class="alphabet-intro">
         <aside class="fact-card" data-fact-slot>
         <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg></span>
-        <div class="fact-body"><p class="fact-topic">Did you know?</p><p class="fact-text"></p></div>
-        <button type="button" class="fact-next">Another fact <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+        <div class="fact-body"><p class="fact-topic">Did you know</p><p class="fact-text"></p></div>
+        <button type="button" class="fact-next">Another fact</button>
       </aside>
       </div>
       <div id="alphabet-chart-view">
@@ -261,7 +253,6 @@
     <section id="screen-camera" class="screen" hidden aria-labelledby="camera-title">
       <div class="page-head compact">
         <div>
-          <p id="camera-eyebrow" class="eyebrow">Practice</p>
           <h1 id="camera-title">Learn</h1>
           <p id="camera-sub" class="page-sub"></p>
         </div>
@@ -300,8 +291,8 @@
           <p class="camera-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Everything stays on this laptop. Only 21 hand points are ever saved, never video.</p>
           <aside class="fact-card" data-fact-slot>
         <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg></span>
-        <div class="fact-body"><p class="fact-topic">Did you know?</p><p class="fact-text"></p></div>
-        <button type="button" class="fact-next">Another fact <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+        <div class="fact-body"><p class="fact-topic">Did you know</p><p class="fact-text"></p></div>
+        <button type="button" class="fact-next">Another fact</button>
       </aside>
         </div>
 
@@ -400,7 +391,7 @@
                 <p class="label">Letters you've signed correctly</p>
                 <p id="learn-mastery" class="mastery-count"></p>
               </div>
-              <div class="meter" aria-hidden="true"><div id="learn-mastery-bar" class="meter-fill hold"></div></div>
+              <div class="meter" aria-hidden="true"><div id="learn-mastery-bar" class="meter-fill progress"></div></div>
               <p class="label spaced">Pick any letter</p>
               <div id="learn-letter-grid" class="letter-grid small" role="group" aria-label="Choose a letter to learn"></div>
             </div>
@@ -540,7 +531,6 @@
     <section id="screen-progress" class="screen" hidden aria-labelledby="progress-title">
       <div class="page-head">
         <div>
-          <p class="eyebrow">Your stats</p>
           <h1 id="progress-title">Progress</h1>
           <p class="page-sub">Every letter you lock in during Learn, Spell, or Challenge counts as one attempt.</p>
         </div>
@@ -548,7 +538,7 @@
           <button type="button" id="progress-reset" class="button danger-outline">Reset progress</button>
         </div>
       </div>
-      <div id="progress-summary" class="summary-cards"></div>
+      <p id="progress-summary" class="progress-summary"></p>
       <div class="card">
         <h2 class="card-title">Practice next</h2>
         <p class="count-text">Your weakest letters first, then letters you haven't tried. Click one to practice it.</p>
@@ -556,12 +546,13 @@
       </div>
       <aside class="fact-card" data-fact-slot>
         <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg></span>
-        <div class="fact-body"><p class="fact-topic">Did you know?</p><p class="fact-text"></p></div>
-        <button type="button" class="fact-next">Another fact <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+        <div class="fact-body"><p class="fact-topic">Did you know</p><p class="fact-text"></p></div>
+        <button type="button" class="fact-next">Another fact</button>
       </aside>
       <div class="card">
-        <h2 class="card-title">Accuracy by letter</h2>
-        <div id="progress-letters"></div>
+        <h2 class="card-title">Your alphabet</h2>
+        <p class="count-text">Green: you've got it (80% or more). Yellow: getting there. Red: needs practice. Click a letter to practice it.</p>
+        <div id="progress-letters" class="letter-map"></div>
       </div>
       <div class="card">
         <h2 class="card-title">Accuracy by day</h2>
@@ -573,8 +564,7 @@
     <section id="screen-data" class="screen" hidden aria-labelledby="data-title">
       <div class="page-head">
         <div>
-          <p class="eyebrow">Under the hood</p>
-          <h1 id="data-title">Test &amp; Data</h1>
+          <h1 id="data-title">Test &amp; data</h1>
           <p class="page-sub">How accurate the coach is, what it knows, and where its data comes from.</p>
         </div>
       </div>
@@ -595,10 +585,8 @@
 
       <div class="card">
         <h2 class="card-title">What the coach knows</h2>
-        <div class="summary-cards">
-          <div class="summary-card"><p class="label">Real signers' hands</p><p id="knowledge-reference" class="score-number">0</p><p class="count-text">built in, never changes</p></div>
-          <div class="summary-card"><p class="label">Learned from you</p><p id="knowledge-learned" class="score-number">0</p><p class="count-text">max 30 per letter</p></div>
-        </div>
+        <p>The coach compares your hand with <strong id="knowledge-reference">0</strong> hands of real signers, which are
+          built in and never change, plus <strong id="knowledge-learned">0</strong> of your own correct signs (at most 30 per letter).</p>
         <label class="toggle"><input type="checkbox" id="keep-learning"> Keep learning from my correct signs</label>
         <p class="note">
           When you sign a letter correctly, the coach can save that sign so it gets used to your hand and
@@ -612,8 +600,8 @@
 
       <div class="card">
         <h2 class="card-title">Backup and share</h2>
-        <p>Added samples, learned samples, and your progress are saved in this browser only. Export them to
-          a file for a backup, or Import a teammate's file (Import adds to what's already here).</p>
+        <p>Your progress, and any signs the coach learned from you, are saved in this browser only. Export them
+          to a file to back them up or move them to another computer. Importing adds to what's already here.</p>
         <p id="data-summary" class="count-text"></p>
         <div class="button-row">
           <button type="button" id="export-button" class="button"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Export data</button>
@@ -639,15 +627,16 @@
       </div>
       <aside class="fact-card" data-fact-slot>
         <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg></span>
-        <div class="fact-body"><p class="fact-topic">Did you know?</p><p class="fact-text"></p></div>
-        <button type="button" class="fact-next">Another fact <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+        <div class="fact-body"><p class="fact-topic">Did you know</p><p class="fact-text"></p></div>
+        <button type="button" class="fact-next">Another fact</button>
       </aside>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p><strong>Signly</strong> · ASL fingerspelling coach · Runs entirely in your browser · Hand tracking by
-      Google MediaPipe · Real-signer data from two CC BY 4.0 datasets (credits on Test &amp; Data)</p>
+    <p><strong>Signly</strong> is a student project for learning the ASL fingerspelling alphabet. It runs entirely
+      in your browser. Hand tracking is by Google MediaPipe, and the real-signer data comes from two CC BY 4.0
+      datasets, credited on the Test &amp; data page.</p>
   </footer>
 </body>
 </html>
