@@ -208,8 +208,8 @@ export function makeLessonDiagram(letter, options = {}) {
 
 /**
  * Draws the Home page pictures: the letters A, S, L (spelling "ASL") as three
- * hand cards, left to right, plus the two pictures in "How a lesson goes".
- * They're the same labeled, turnable diagrams as in Learn.
+ * hand cards, left to right, plus the two small pictures in "How a lesson
+ * goes". Everything is drawn by our own diagram code.
  * @param {boolean} flipX - True to mirror the drawings (left-handed mode).
  * @returns {void}
  */
@@ -218,11 +218,11 @@ export function renderHomeArt(flipX = false) {
   hero.replaceChildren();
   for (const letter of ['A', 'S', 'L']) {
     const card = makeElement('div', 'hero-card');
-    card.append(makeLessonDiagram(letter, { flipX }), makeElement('span', 'hero-card-letter', letter));
+    card.append(createHandDiagram(letter, { flipX }), makeElement('span', 'hero-card-letter', letter));
     hero.append(card);
   }
-  byId('how-copy').replaceChildren(makeLessonDiagram('B', { flipX }));
-  byId('how-fix').replaceChildren(makeLessonDiagram('B', { flipX, highlightFinger: 'ring' }));
+  byId('how-copy').replaceChildren(createHandDiagram('B', { flipX }));
+  byId('how-fix').replaceChildren(createHandDiagram('B', { flipX, highlightFinger: 'ring' }));
 }
 
 /**
@@ -248,37 +248,51 @@ export function renderAlphabetChart(container, options) {
   container.replaceChildren();
   for (const letter of ALPHABET) {
     const moves = isMotionLetter(letter);
-    const card = makeElement('button', moves ? 'alphabet-card motion' : 'alphabet-card');
-    card.type = 'button';
-    card.setAttribute('aria-label', moves ? 'How to sign ' + letter + ' (a motion letter)' : 'Practice the letter ' + letter);
+    const card = makeElement('article', moves ? 'alphabet-card motion' : 'alphabet-card');
+    card.setAttribute('aria-label', 'The letter ' + letter);
 
-    const top = makeElement('div', 'card-top');
-    top.append(makeElement('span', 'card-letter', letter));
-    top.append(createHandDiagram(letter, { flipX: options.flipX }));
-    card.append(top);
-
-    // J and Z move, so the coach can't check them yet: say so on the card.
+    // Header: the letter, and a note if it moves or is drawn from the side.
+    const head = makeElement('div', 'card-head');
+    head.append(makeElement('span', 'card-letter', letter));
     if (moves) {
-      card.append(makeElement('span', 'motion-badge', '↻ Moves · not checked by the coach yet'));
+      // J and Z move, so the coach can't check them yet: say so on the card.
+      head.append(makeElement('span', 'motion-badge', 'Moves; not checked by the coach yet'));
+    } else if (diagramNote(letter)) {
+      head.append(makeElement('span', 'card-view-note', diagramNote(letter)));
     }
-    if (diagramNote(letter)) {
-      card.append(makeElement('span', 'card-view-note', diagramNote(letter)));
-    }
-    // Numbered steps. (Spans, not a list, because a list isn't allowed inside a button.)
-    const steps = makeElement('span', 'card-steps');
-    LETTER_STEPS[letter].forEach((text, index) => {
-      steps.append(makeElement('span', 'card-step', (index + 1) + '. ' + text));
-    });
-    card.append(steps);
-    card.append(makeElement('span', 'mixup', LETTER_MIXUPS[letter]));
+    card.append(head);
 
+    // The same labeled diagram as in Learn: drag it to turn the hand.
+    const figure = makeElement('figure', 'card-figure');
+    figure.append(makeLessonDiagram(letter, { flipX: options.flipX }));
+    figure.append(makeElement('figcaption', '', 'Drag to turn · double-click to reset'));
+    card.append(figure);
+
+    card.append(renderStepsList(letter, 'card-steps'));
+    card.append(makeElement('p', 'mixup', LETTER_MIXUPS[letter]));
     if (options.mastered.has(letter)) {
-      card.append(makeElement('span', 'card-status', '✓ You have signed this correctly'));
+      card.append(makeElement('p', 'card-status', '✓ You have signed this correctly'));
     }
 
-    card.addEventListener('click', () => options.onPick(letter));
+    // J and Z open Spell (which explains the movement); the others open Learn.
+    const practice = makeElement('button', 'button card-practice', moves ? 'How to sign ' + letter : 'Practice ' + letter);
+    practice.type = 'button';
+    practice.addEventListener('click', () => options.onPick(letter));
+    card.append(practice);
     container.append(card);
   }
+}
+
+/**
+ * Makes a new numbered list of the steps for making a letter.
+ * @param {string} letter - The letter.
+ * @param {string} className - CSS class for the list.
+ * @returns {HTMLOListElement} The list.
+ */
+function renderStepsList(letter, className) {
+  const list = makeElement('ol', className);
+  renderSteps(list, letter);
+  return list;
 }
 
 /**

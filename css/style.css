@@ -1044,7 +1044,7 @@ kbd {
    fanned out on the right, left to right. */
 .home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   gap: var(--space-6);
   align-items: center;
   margin-top: var(--space-2);
@@ -1116,8 +1116,8 @@ kbd {
 .hero-card:nth-child(3) { transform: rotate(6deg) translateY(10px); }
 
 .hero-card .hand-diagram {
-  width: clamp(150px, 13vw, 200px);
-  height: clamp(150px, 13vw, 200px);
+  width: clamp(96px, 10vw, 140px);
+  height: clamp(96px, 10vw, 140px);
   border: none;
 }
 
@@ -1212,7 +1212,7 @@ kbd {
 .how-visual {
   display: grid;
   place-items: center;
-  height: 250px;
+  height: 190px;
   margin-bottom: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--rule);
@@ -1221,8 +1221,8 @@ kbd {
 }
 
 .how-visual svg {
-  width: 230px;
-  height: 230px;
+  width: 160px;
+  height: 160px;
 }
 
 .how-hold {
@@ -1366,6 +1366,10 @@ kbd {
   margin-top: var(--space-4);
 }
 
+/* ---------- Alphabet cards ----------
+   Header (letter + how it's drawn), the same labeled, turnable diagram as in
+   Learn, numbered steps, the "watch out" note, and a Practice button. The card
+   itself isn't a button, so you can drag the hand without leaving the page. */
 .alphabet-card {
   display: flex;
   flex-direction: column;
@@ -1376,44 +1380,75 @@ kbd {
   border: 1px solid var(--rule);
   background: var(--paper);
   color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s;
 }
 
-.alphabet-card:hover {
-  border-color: var(--ink);
-}
-
-.alphabet-card .card-top {
+.card-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
+  gap: var(--space-3);
 }
 
-.alphabet-card .card-letter {
+.card-head .card-letter {
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 16px;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-control);
   background: var(--ink);
   color: var(--paper);
-  font-size: 2rem;
+  font-size: var(--step-3);
   font-weight: 700;
   flex-shrink: 0;
 }
 
+.card-view-note {
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.card-figure {
+  margin: 0;
+  text-align: center;
+}
+
 .alphabet-card .hand-diagram {
-  width: 140px;
-  height: 140px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   border: none;
-  background: transparent;
+  background: var(--mirror);
+}
+
+.card-figure figcaption {
+  margin-top: var(--space-1);
+  font-size: var(--step--1);
+  color: var(--ink-3);
+}
+
+.card-steps {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding-left: 1.3em;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.card-steps li::marker {
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.alphabet-card .mixup {
+  margin: 0;
+}
+
+/* The Practice button sits at the bottom of every card, lined up across a row. */
+.card-practice {
+  margin-top: auto;
+  align-self: flex-start;
 }
 
 .alphabet-card .mixup {
@@ -1421,9 +1456,10 @@ kbd {
 }
 
 .alphabet-card .card-status {
-  font-size: 0.82rem;
-  font-weight: 750;
-  color: var(--good);
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--correct);
 }
 
 /* ---------- Camera screens ---------- */
@@ -1986,7 +2022,7 @@ kbd {
   .success-burst, .success-check, .spell-letter.wrong {
     animation: none;
   }
-  .alphabet-card, .button {
+  .button {
     transition: none;
   }
 }
@@ -2011,10 +2047,12 @@ kbd {
     padding: 8px;
   }
   .alphabet-card .hand-diagram {
-    width: 100px;
-    height: 100px;
+    width: 140px;
+    background: none;
   }
-  .alphabet-card .card-status {
+  .alphabet-card .card-status,
+  .card-practice,
+  .card-figure figcaption {
     display: none;
   }
 }
@@ -2342,33 +2380,6 @@ kbd {
   grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
 }
 
-/* Alphabet cards: the letter sits as a badge on the diagram's corner, so the
-   two pictures get the whole width. */
-.alphabet-card .card-top {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-
-.alphabet-card .card-letter {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  font-size: 1.55rem;
-  z-index: 1;
-}
-
-.alphabet-card .hand-diagram {
-  width: 100%;
-  max-width: 150px;
-  height: 140px;
-  justify-self: center;
-}
-
 
 /* ===================== Lesson card (Learn and Spell) =====================
    The labeled diagram sits BESIDE the big letter and its numbered steps, so
@@ -2502,32 +2513,6 @@ kbd {
     height: 70px;
     font-size: 2.9rem;
   }
-}
-
-/* ---------- Alphabet cards: one diagram, centered ---------- */
-
-.alphabet-card .card-top {
-  grid-template-columns: minmax(0, 170px);
-  justify-content: center;
-}
-
-.alphabet-card .hand-diagram {
-  width: 100%;
-  max-width: none;
-  height: auto;
-  aspect-ratio: 1;
-}
-
-.card-steps {
-  display: grid;
-  gap: 3px;
-  font-size: 0.9rem;
-  line-height: 1.35;
-  color: var(--ink-2);
-}
-
-.card-step {
-  display: block;
 }
 
 /* ---------- Header switch ---------- */
@@ -2667,20 +2652,10 @@ kbd {
   }
 }
 
-/* "Drawn from the side": shown under diagrams that aren't the straight-on view. */
-.card-view-note {
-  margin-top: -4px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--ink-3);
-  text-align: center;
-}
-
 /* ---------- Design pass fixes ---------- */
 
 /* A diagram inside a card or picture box doesn't need its own border too. */
 .how-visual .hand-diagram,
-.alphabet-card .hand-diagram,
 .quiz-picture .hand-diagram {
   border: none;
 }
