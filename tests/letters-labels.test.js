@@ -78,9 +78,21 @@ test('finger name tags: one per finger, none overlapping, all outside the hand',
 
 test('diagrams drawn from an unusual angle say so in their caption', async () => {
   const { diagramNote } = await import('../js/diagram.js');
-  for (const letter of ['C', 'O', 'X', 'P', 'Q']) {
+  for (const letter of ['C', 'O', 'X']) {
     assert.match(diagramNote(letter), /side/, letter + ' should say it is drawn from the side');
   }
+  assert.match(diagramNote('P'), /toward the camera/, 'P should explain the index points at the camera');
   assert.equal(diagramNote('A'), '', 'straight-on letters need no note');
+});
+
+test('P and Q: from the camera, the thumb is behind the finger it touches (like real signers)', () => {
+  // Bigger z = closer to the camera.
+  const p = buildHand(LETTER_POSES.P).landmarks;
+  assert.ok(p[4][2] < p[12][2], 'P: thumb tip should be behind the middle fingertip');
+  assert.ok(p[8][2] > p[12][2], 'P: the index points toward the camera, in front of the middle finger');
+  const q = buildHand(LETTER_POSES.Q).landmarks;
+  assert.ok(q[4][2] < q[8][2], 'Q: thumb tip should be behind the index fingertip');
+  assert.equal(LETTER_POSES.P.thumb.layer, undefined, 'P thumb must not be forced on top');
+  assert.equal(LETTER_POSES.Q.thumb.layer, undefined, 'Q thumb must not be forced on top');
 });
 

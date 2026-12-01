@@ -468,14 +468,21 @@ The result is 21 points in the **same order MediaPipe uses**, so the same
 - We flatten 3D to 2D by keeping x and y. z (depth) is only used to decide
   **what's in front**.
 - **Choosing the angle:** most letters are drawn straight on, the way you see
-  your hand in the mirror video. C, O, X, P, and Q are drawn from the side,
-  because from the front their important part (the curve, the hole, the hook,
-  or the fingers pointing down) is hidden behind the rest of the hand. Those
-  diagrams say "Drawn from the side" in their caption.
+  your hand in the mirror video. C, O, and X are drawn from the side, because
+  from the front their important part (the curve, the hole, or the hook) is
+  hidden behind the rest of the hand. Those diagrams say "Drawn from the side."
+- **P and Q from the camera's view:** we tried thousands of camera angles for
+  the P and Q models and kept the one whose flat picture best matched the real
+  signers' average hand. At that angle the thumb is behind the middle finger
+  (P) or the index (Q), just like in the real data (68% and 77% of signs), so
+  the thumb is drawn at its true depth instead of being forced on top.
 - **Tucked thumbs (M, N, T):** the thumb is drawn behind the fingers, and then
-  only the last part of its tip is drawn again on top, so it looks like it's
-  poking out between two fingers (between ring and pinky for M, middle and
-  ring for N, index and middle for T).
+  only the last part of its tip is drawn again on top, with a small nail. For
+  M and N the tip points toward the camera, so it shows as a round nub in the
+  gap between two fingers (ring and pinky for M, middle and ring for N); the
+  finger next to the gap is spread a little so the gap is visible. T's tip
+  pokes up between the index and middle fingers. The "Thumb" tag points at
+  the tip, since that's the part you need to find.
 - Each bone is drawn as a thick rounded line with a dark outline. The palm is a
   rounded shape.
 - **Painter's algorithm:** sort all the shapes from farthest to closest, and
@@ -511,10 +518,10 @@ the average of the real signers:
   match the real signers. For M, N, and T the thumb is hidden under the
   fingers, so MediaPipe has to guess where it is; those follow the ASL definition.
 - **Direction:** the real data showed X is turned the same way as C. **P** is
-  the K handshape with the wrist bent, drawn from the side: the **middle finger
-  points straight down**, the thumb touches it, and the **index points left**,
-  because a right-handed signer points it forward and to their own left
-  (Lifeprint: "10 o'clock"), which is left in the mirror view. **Y** was refitted to the average of
+  the K handshape with the wrist bent down: the **middle finger points to the
+  floor**, the **index points toward the camera** (a right-handed signer points
+  it forward and slightly to their own left; Lifeprint: "10 o'clock"), and the
+  thumb is hidden behind the middle finger. **Y** was refitted to the average of
   247 real Y signs: the thumb angles **up and out** (about 130°, not flat), the
   three middle fingers fold loosely (about 170° of bend, like real signers),
   and the hand tilts slightly toward the pinky. A test checks the thumb angle

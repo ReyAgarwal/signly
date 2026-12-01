@@ -80,7 +80,11 @@ function bent(spread, knuckle, middle, top) {
  *     has to guess where it is, and the real-signer data isn't reliable there.
  */
 
-/** Thumb tucked under the fingers, with only the end of its tip showing (M, N, T). */
+/**
+ * Thumb tucked under the fingers, with only the end of its tip showing (M, N, T).
+ * For M and N the tip points toward the camera, so it shows as a small round
+ * nub (with a nail) in the gap between two fingers.
+ */
 const TIP_PEEKS_OUT = ['behind', 'behind', 'peek'];
 
 /**
@@ -162,15 +166,19 @@ export const LETTER_POSES = {
   },
   M: {
     view: FACING_YOU,
-    fingers: { index: bent(-2, 70, 70, 30), middle: bent(0, 70, 70, 30), ring: bent(2, 70, 70, 30), pinky: curled(5) },
-    // Thumb tucked under three fingers; its tip peeks out by the pinky.
-    thumb: { base: [0.35, 0.6, 0.6], reach: [0.88, 2.3, 1.9], layer: TIP_PEEKS_OUT },
+    // Index, middle, and ring drape over the thumb. The pinky is spread out a
+    // little, leaving a gap where the thumb tip pokes out toward the camera.
+    fingers: { index: bent(-2, 70, 70, 30), middle: bent(0, 70, 70, 30), ring: bent(-1, 70, 70, 30), pinky: bent(16, 80, 85, 45) },
+    // Thumb tucked under three fingers; only its tip shows, between ring and pinky.
+    thumb: { base: [0.35, 0.6, 0.6], reach: [0.82, 3.05, 2.5], bend: [0, -0.3, -1], layer: TIP_PEEKS_OUT },
   },
   N: {
     view: FACING_YOU,
-    fingers: { index: bent(-2, 70, 70, 30), middle: bent(0, 70, 70, 30), ring: curled(3), pinky: curled(5) },
-    // Thumb tucked under two fingers; its tip peeks out between middle and ring.
-    thumb: { base: [0.3, 0.6, 0.6], reach: [0.05, 2.3, 1.95], layer: TIP_PEEKS_OUT },
+    // Index and middle drape over the thumb. The ring finger is spread out a
+    // little, leaving a gap where the thumb tip pokes out toward the camera.
+    fingers: { index: bent(-2, 70, 70, 30), middle: bent(-3, 70, 70, 30), ring: bent(10, 80, 85, 45), pinky: curled(5) },
+    // Thumb tucked under two fingers; only its tip shows, between middle and ring.
+    thumb: { base: [0.3, 0.6, 0.6], reach: [0.03, 3.05, 2.55], bend: [0, -0.3, -1], layer: TIP_PEEKS_OUT },
   },
   O: {
     // Seen from the side, like C, so you can compare them: here the fingertips
@@ -182,23 +190,26 @@ export const LETTER_POSES = {
     thumb: { base: [-0.1, 0.6, 1], touch: { finger: 'index', at: 3 }, bend: [0, -0.6, 1] },
   },
   P: {
-    // The K handshape with the wrist bent, so the middle finger points straight
-    // down. A right-handed signer's index points forward and a little to THEIR
-    // left (Lifeprint: "10 o'clock"), so in the mirror video it points LEFT.
-    // Drawn from the side so the index, the middle finger, and the thumb
-    // between them are all easy to see.
-    view: [['x', -45], ['y', -90], ['z', 135], ['y', 20]],
-    note: 'Drawn from the side',
+    // The K handshape with the wrist bent down: the middle finger points to the
+    // floor and the index points forward, toward the camera. This is the CAMERA'S
+    // view, fitted to the average of 250 real signers' P (it matched their shape
+    // best, and the coach reads it as P). From the camera, the thumb is hidden
+    // behind the middle finger, so it's drawn at its true depth, not on top.
+    view: [['x', 80], ['z', -20]],
+    note: 'Index points toward the camera',
+    forearm: false,
     fingers: { index: straight(-2), middle: bent(4, 90, 5, 0), ring: curled(3), pinky: curled(6) },
-    thumb: { base: [0, 0.6, 1], touch: { finger: 'middle', at: 0.7 }, layer: 'front' },
+    thumb: { base: [0, 0.6, 1], touch: { finger: 'middle', at: 0.7 } },
   },
   Q: {
-    // The G handshape pointing down at the floor. Drawn from the thumb side, so
-    // you can see the index finger and the thumb both pointing down with a gap between.
-    view: [['x', -150], ['y', 90], ['z', 30], ['x', 20]],
-    note: 'Drawn from the thumb side',
+    // The G handshape pointing down at the floor. This is the CAMERA'S view,
+    // fitted to the average of 257 real signers' Q. The thumb sits just behind
+    // the index finger (real signers: behind it 77% of the time), so it's drawn
+    // at its true depth, peeking out beside the index.
+    view: [['x', 120], ['y', 30], ['z', 10]],
+    forearm: false,
     fingers: { index: bent(0, 10, 20, 10), middle: curled(0), ring: curled(3), pinky: curled(6) },
-    thumb: { base: [-0.3, 1, 0.75], middle: [0, 1, 0.3], tip: [0.05, 1, 0.1], layer: 'front' },
+    thumb: { base: [-0.3, 1, 0.75], middle: [0, 1, 0.3], tip: [0.05, 1, 0.1] },
   },
   R: {
     view: FACING_YOU,

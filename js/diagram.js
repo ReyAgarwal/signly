@@ -122,7 +122,7 @@ function thumbDepth(bonePoints, layer, palmDepth, boneNumber) {
 }
 
 /** For a 'peek' thumb tip: how much of the last bone shows in front of the fingers. */
-const PEEK_SHARE = 0.42;
+const PEEK_SHARE = 0.62;
 
 /**
  * Makes a fingernail shape on a fingertip, if the nail faces the viewer.
@@ -212,6 +212,12 @@ export function buildDiagramShapes(hand, options = {}) {
       if (finger === 'thumb' && layer === 'peek') {
         const peekStart = start3d.map((value, axis) => value + (end3d[axis] - value) * (1 - PEEK_SHARE));
         shapes.push({ ...shape, from: project(peekStart, flipX), depth: 200 });
+        // A small round nail on the end, so it's clearly a fingertip poking out.
+        const tip = project(end3d, flipX);
+        shapes.push({
+          type: 'nail', center: tip, radiusAlong: shape.width * 0.26, radiusAcross: shape.width * 0.22,
+          angleDegrees: 0, depth: 201,
+        });
       }
 
       if (bone === 2 && finger !== 'thumb') {
@@ -232,7 +238,11 @@ export function buildDiagramShapes(hand, options = {}) {
     // Finger name tags go on top of the hand, so they're added after sorting.
     // Their text size follows the size of the hand's picture frame.
     const fontSize = computeViewBox(framePoints)[2] * LABEL_FONT_SHARE;
-    for (const label of placeFingerLabels(hand, flipX, options.showForearm !== false, fontSize)) {
+    // When the thumb is tucked under the fingers (M, N, T), its tag points to the
+    // tip poking out, because that's the part the learner needs to find.
+    const thumbLayer = options.thumbLayer;
+    const thumbPeeks = Array.isArray(thumbLayer) && thumbLayer.includes('peek');
+    for (const label of placeFingerLabels(hand, flipX, options.showForearm !== false, fontSize, thumbPeeks)) {
       shapes.push({ type: 'label', ...label, highlighted: label.finger === highlight, depth: Infinity });
       framePoints.push([label.at[0] - label.width / 2, label.at[1] - label.height / 2]);
       framePoints.push([label.at[0] + label.width / 2, label.at[1] + label.height / 2]);
@@ -262,10 +272,11 @@ export function buildDiagramShapes(hand, options = {}) {
  * @param {boolean} flipX - True if the picture is mirrored.
  * @param {boolean} showForearm - Whether the forearm is drawn (its side is then off limits).
  * @param {number} fontSize - Text size in picture units.
+ * @param {boolean} thumbAtTip - True to label the thumb at its tip (for a tucked thumb that peeks out).
  * @returns {Array<{finger:string, name:string, anchor:number[], at:number[], width:number, height:number, side:string, fontSize:number}>}
  *   One tag per finger: anchor = the point it labels, at = the tag's center.
  */
-export function placeFingerLabels(hand, flipX = false, showForearm = true, fontSize = 0.6) {
+export function placeFingerLabels(hand, flipX = false, showForearm = true, fontSize = 0.6, thumbAtTip = false) {
   const flat = hand.landmarks.map((p) => project(p, flipX));
   // Middle of the palm: the average of the wrist and the four knuckles.
   const palmPoints = [flat[0], flat[5], flat[9], flat[13], flat[17]];
@@ -281,6 +292,9 @@ export function placeFingerLabels(hand, flipX = false, showForearm = true, fontS
       if (Math.hypot(flat[i][0] - palm[0], flat[i][1] - palm[1]) > Math.hypot(anchor[0] - palm[0], anchor[1] - palm[1])) {
         anchor = flat[i];
       }
+    }
+    if (finger === 'thumb' && thumbAtTip) {
+      anchor = flat[4];
     }
     const name = LABEL_NAMES[finger];
     const label = {
