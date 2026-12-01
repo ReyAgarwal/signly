@@ -47,6 +47,9 @@ the big letter tiles: Atkinson Hyperlegible (400 and 700). Atkinson was
 designed by the Braille Institute so similar characters (I, l, 1; O, 0) are
 easy to tell apart, which suits an app about telling similar letters apart.
 Both fonts are in `fonts/` (OFL license), so the app still works offline.
+Digits (0-9) come from Bricolage Grotesque even in body text (a "Signly Digits"
+face with a `unicode-range`), because Atkinson's slashed zero made numbers like
+6,036 and dates look like a glitch ("6,Ø36").
 
 **Type scale** (×1.25 from 17px): 13.6, 17, 21, 26.5, 33, 41.5, 52 px
 (`--step--1` to `--step-5`). Body text lines stay under about 68 characters.

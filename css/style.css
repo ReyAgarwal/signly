@@ -31,8 +31,19 @@
 @font-face {
   font-family: "Bricolage Grotesque";
   src: url("../fonts/bricolage-grotesque.woff2") format("woff2");
-  font-weight: 600 800;
+  font-weight: 400 800;
   font-display: swap;
+}
+
+/* Digits only (0-9), from Bricolage Grotesque. Atkinson Hyperlegible draws
+   zero with a slash ("Ø"), which looked like a glitch in numbers like 6,036
+   and dates. Letters still come from Atkinson. */
+@font-face {
+  font-family: "Signly Digits";
+  src: url("../fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0030-0039;
 }
 
 :root {
@@ -83,7 +94,7 @@
   /* Type: Bricolage Grotesque for headings, Atkinson Hyperlegible for everything
      else (it was made so similar letters like I, l, and 1 are easy to tell apart). */
   --font-head: "Bricolage Grotesque", "Atkinson Hyperlegible", sans-serif;
-  --font-body: "Atkinson Hyperlegible", "Helvetica Neue", sans-serif;
+  --font-body: "Signly Digits", "Atkinson Hyperlegible", "Helvetica Neue", sans-serif;
   /* Type scale: each step is 1.25 times the last, from a 17px base. */
   --step--1: 0.8rem;    /* 13.6px */
   --step-0: 1rem;       /* 17px */
@@ -787,6 +798,11 @@ kbd {
 .segmented button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* During a game the choices are locked, but the one you picked stays solid. */
+.segmented button[aria-checked="true"]:disabled {
+  opacity: 1;
 }
 
 /* Tables */
@@ -2197,9 +2213,9 @@ kbd {
   place-items: center;
   width: 280px;
   aspect-ratio: 1;
-  border-radius: var(--radius-lg);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  border: 1px solid var(--rule);
   overflow: hidden;
 }
 
