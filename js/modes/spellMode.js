@@ -87,7 +87,7 @@ export function createSpellMode(app) {
     const key = [letter, highlightFinger, app.settings.flipDiagrams, turn.yaw, turn.pitch].join('|');
     if (key !== shownDiagramKey) {
       shownDiagramKey = key;
-      renderHandDiagram(diagram, letter, { flipX: app.settings.flipDiagrams, highlightFinger, turn, labels: true });
+      renderHandDiagram(diagram, letter, { flipX: app.settings.flipDiagrams, highlightFinger, turn });
     }
   }
 
@@ -134,7 +134,7 @@ export function createSpellMode(app) {
     shownDiagramKey = '';
     showDiagram(null);
     const note = diagramNote(step.letter);
-    diagram.nextElementSibling.textContent = step.kind === 'motion'
+    diagram.parentElement.querySelector('figcaption').textContent = step.kind === 'motion'
       ? 'Start shape + movement (dot = start)'
       : (note ? note + ' · ' : '') + 'drag to turn it';
     renderSteps(byId('spell-steps'), step.letter);

@@ -74,8 +74,13 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
 - **Lesson card (Learn, Spell):** ink letter tile, numbered steps, labeled
   diagram, red finger + hint, finger-colored hold meter.
 - **Every diagram you learn from works the same way** (Learn, Spell, and the
-  Alphabet cards): finger name tags, drag to turn, double-click to reset, and
-  dragging never highlights text (`user-select: none`). Home keeps small,
+  Alphabet cards): drag to turn, double-click to reset, and dragging never
+  highlights text (`user-select: none`). No name tags on the drawings; one
+  **finger color key** instead (under the Learn/Spell diagram; at the top of
+  the Alphabet page, sticky under the header).
+- **Learn fits one laptop screen:** camera + letter tile and steps on the left;
+  drawing + key, live hint, "watch out", and Previous/Next on the right.
+  The letter grid and the fun fact are below (optional). Home keeps small,
   plain A, S, L cards; they're a picture, not a lesson.
 - **Alphabet cards** are not buttons (so dragging the hand doesn't open a
   lesson). Each has a header (letter + how it's drawn), the diagram, numbered

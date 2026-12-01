@@ -503,15 +503,28 @@ The result is 21 points in the **same order MediaPipe uses**, so the same
   ring purple, pinky teal), and the finger a hint is about turns **red**.
 - **Depth shading:** parts that are farther away are mixed with a little gray
   (up to 22%), so you can see which fingers are in front.
-- **Finger name tags** (`placeFingerLabels`): each finger gets a tag at the
+- **Finger color key:** the diagrams themselves have no labels; a small key
+  (thumb yellow, index green, middle blue, ring purple, pinky teal, red = fix)
+  sits under the Learn and Spell diagrams and at the top of the Alphabet page.
+  It's filled in from the same colors the diagrams use, so it always matches.
+- *(Optional, not used right now)* **Finger name tags** (`placeFingerLabels`): each finger gets a tag at the
   part that sticks out the most from the middle of the palm (the tip of a
   straight finger, the knuckle of a curled one). The tag goes **outside the box
   around the hand**, on the nearest side but never the forearm's side, with a
   dotted line back to the finger. Tags that overlap are pushed apart a little at
   a time (and kept outside the box) until none touch. A unit test checks every
   letter, both hands: 5 tags, no overlaps, none covering the hand.
-- **Drag to turn:** in Learn and Spell you can drag the diagram to look at the
-  hand from other sides. Dragging adds two extra rotations (left-right and
+- **Drag to turn:** in Learn, Spell, and on the Alphabet cards you can drag the
+  diagram to look at the hand from other sides. Once turned, the thumb is drawn
+  at its real depth (its front/behind layer was only chosen for the normal
+  view), so a tucked thumb doesn't show through the fingers.
+- **Thumbs that bend like real thumbs:** the thumb's base direction is chosen
+  so its two joints bend the way a real thumb can: the knuckle less than about
+  60° (and never more than about 30° backward), the top joint less than 90°.
+  A test (`tests/handModel.test.js`) measures every letter. It caught B (a fold
+  of 123°), N (bending backward), and I, J, X (a 95° kink at the knuckle).
+  Fixing I and X also let their thumb tips finally reach the spot fitted to
+  real signers. Dragging adds two extra rotations (left-right and
   up-down) after the recipe's own view; double-click resets.
 
 ### 4. Checking the diagrams against real signers (tools/fit-diagrams.mjs)

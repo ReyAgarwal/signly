@@ -9,9 +9,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildFinger, solveTwoBoneJoint, rotatePoint, buildHand, length, subtract, BONE_LENGTHS,
+  buildFinger, solveTwoBoneJoint, rotatePoint, buildHand, length, subtract, normalize, BONE_LENGTHS,
 } from '../js/handModel.js';
-import { LETTER_POSES } from '../js/handPoses.js';
+import { LETTER_POSES, MOTION_POSES } from '../js/handPoses.js';
 import { buildDiagramShapes } from '../js/diagram.js';
 import { STATIC_LETTERS } from '../js/letters.js';
 
@@ -129,4 +129,42 @@ test('flipping the diagram mirrors every x coordinate', () => {
   const flipped = buildDiagramShapes(hand, { flipX: true }).shapes.find((s) => s.finger === 'thumb');
   assertNear(flipped.from[0], -normal.from[0]);
   assertNear(flipped.from[1], normal.from[1]);
+});
+
+/**
+ * The signed bend at a joint, in degrees: positive bends toward the palm
+ * (like a real joint), negative bends backward.
+ * @param {number[]} a - Point before the joint.
+ * @param {number[]} b - The joint.
+ * @param {number[]} c - Point after the joint.
+ * @param {number[]} palmFront - A point in front of the palm (where a thumb curls toward).
+ * @returns {number} The bend.
+ */
+function signedBend(a, b, c, palmFront) {
+  const d1 = normalize(subtract(b, a));
+  const d2 = normalize(subtract(c, b));
+  const cosine = Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1] + d1[2] * d2[2]));
+  const angle = (Math.acos(cosine) * 180) / Math.PI;
+  const along = (v) => d1.map((x) => x * (v[0] * d1[0] + v[1] * d1[1] + v[2] * d1[2]));
+  const sideways = subtract(d2, along(d2));
+  const toPalm = subtract(subtract(palmFront, b), along(subtract(palmFront, b)));
+  const direction = sideways[0] * toPalm[0] + sideways[1] * toPalm[1] + sideways[2] * toPalm[2];
+  return length(sideways) < 1e-6 ? angle : angle * Math.sign(direction);
+}
+
+test('every thumb bends like a real thumb (no backward folds, nothing past about 90°)', () => {
+  const problems = [];
+  for (const [letter, pose] of Object.entries({ ...LETTER_POSES, ...MOTION_POSES })) {
+    const p = buildHand({ ...pose, view: [] }).landmarks;
+    const palm = [0, 5, 9, 13, 17].map((i) => p[i]).reduce((sum, q) => sum.map((v, k) => v + q[k] / 5), [0, 0, 0]);
+    const palmFront = [palm[0], palm[1], palm[2] + 1.5];
+    const knuckle = signedBend(p[1], p[2], p[3], palmFront);
+    const top = signedBend(p[2], p[3], p[4], palmFront);
+    // Real thumbs: the knuckle bends back up to about 30°, the top joint about 25°
+    // (a "hitchhiker's thumb", like in Y).
+    if (knuckle < -30 || knuckle > 65 || top < -25 || top > 90) {
+      problems.push(letter + ': thumb knuckle ' + Math.round(knuckle) + '°, top joint ' + Math.round(top) + '°');
+    }
+  }
+  assert.deepEqual(problems, [], 'Thumbs bending in ways a real thumb cannot:\n' + problems.join('\n'));
 });

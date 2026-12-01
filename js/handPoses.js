@@ -71,6 +71,10 @@ function bent(spread, knuckle, middle, top) {
 }
 
 /*
+ * Thumb BASE directions were chosen so the thumb's two joints bend the way a
+ * real thumb can (knuckle under about 60°, top joint under about 90°, never
+ * folding backward). tests/handModel.test.js checks this for every letter.
+ *
  * Where the thumb-tip "reach" numbers come from:
  *   - A, E, H, I, K, R, S, U, V, W, X: FITTED by tools/fit-diagrams.mjs, which
  *     searched for the spot whose distances to the fingertips and knuckles best
@@ -105,8 +109,9 @@ export const LETTER_POSES = {
     view: FACING_YOU,
     fingers: { index: straight(-2), middle: straight(0), ring: straight(2), pinky: straight(5) },
     // Thumb folded across the palm. Its tip ends by the ring finger's base and
-    // doesn't stick out past the hand.
-    thumb: { base: [0.3, 0.6, 0.7], reach: [0.45, 2.3, 0.95], layer: 'front' },
+    // doesn't stick out past the hand. (Joints bend about 52° and 74°, which a
+    // real thumb can do; the old fold needed 123°, which it can't.)
+    thumb: { base: [0.2, 0.3, 0.7], reach: [0.9, 2.5, 1.2], layer: 'front' },
   },
   C: {
     // Seen from the side, so the curve of the fingers and thumb reads like the letter C.
@@ -125,7 +130,7 @@ export const LETTER_POSES = {
     view: FACING_YOU,
     fingers: { index: bent(-2, 30, 95, 45), middle: bent(0, 30, 95, 45), ring: bent(2, 30, 95, 45), pinky: bent(4, 30, 95, 45) },
     // Thumb lies flat across the palm, just under the bent fingertips, which rest on it.
-    thumb: { base: [0.1, 0.8, 0.7], reach: [0.45, 3.05, 1.8], layer: 'behind' },
+    thumb: { base: [-0.1, 0.5, 1], reach: [0.45, 3.05, 1.8], layer: 'behind' },
   },
   F: {
     view: [['y', 15]],
@@ -150,7 +155,7 @@ export const LETTER_POSES = {
   I: {
     view: FACING_YOU,
     fingers: { index: curled(-3), middle: curled(0), ring: curled(3), pinky: straight(6) },
-    thumb: { base: [0.5, 0.4, 0.8], reach: [-1.1, 4.55, 0.35], layer: 'front' },
+    thumb: { base: [-0.1, 0.6, 0.3], reach: [-1.1, 4.55, 0.35], layer: 'front' },
   },
   K: {
     view: FACING_YOU,
@@ -170,7 +175,8 @@ export const LETTER_POSES = {
     // little, leaving a gap where the thumb tip pokes out toward the camera.
     fingers: { index: bent(-2, 70, 70, 30), middle: bent(0, 70, 70, 30), ring: bent(-1, 70, 70, 30), pinky: bent(16, 80, 85, 45) },
     // Thumb tucked under three fingers; only its tip shows, between ring and pinky.
-    thumb: { base: [0.35, 0.6, 0.6], reach: [0.82, 3.05, 2.5], bend: [0, -0.3, -1], layer: TIP_PEEKS_OUT },
+    // (Base direction chosen so both thumb joints bend naturally: about 20° and 47°.)
+    thumb: { base: [0.3, 0.5, 1], reach: [0.82, 3.05, 2.5], layer: TIP_PEEKS_OUT },
   },
   N: {
     view: FACING_YOU,
@@ -178,7 +184,8 @@ export const LETTER_POSES = {
     // little, leaving a gap where the thumb tip pokes out toward the camera.
     fingers: { index: bent(-2, 70, 70, 30), middle: bent(-3, 70, 70, 30), ring: bent(10, 80, 85, 45), pinky: curled(5) },
     // Thumb tucked under two fingers; only its tip shows, between middle and ring.
-    thumb: { base: [0.3, 0.6, 0.6], reach: [0.03, 3.05, 2.55], bend: [0, -0.3, -1], layer: TIP_PEEKS_OUT },
+    // (Base direction chosen so both thumb joints bend naturally: about 32° and 56°.)
+    thumb: { base: [0, 0.2, 0.6], reach: [0.03, 3.05, 2.55], layer: TIP_PEEKS_OUT },
   },
   O: {
     // Seen from the side, like C, so you can compare them: here the fingertips
@@ -249,7 +256,7 @@ export const LETTER_POSES = {
     view: FACING_YOU,
     fingers: { index: straight(-14), middle: straight(0), ring: straight(12), pinky: bent(6, 60, 55, 20) },
     // Thumb holds down the pinky.
-    thumb: { base: [-0.3, 0.75, 0.8], reach: [0.4, 3.35, 1.4], layer: 'front' },
+    thumb: { base: [-0.1, 0.6, 0.8], reach: [0.4, 3.35, 1.4], layer: 'front' },
   },
   X: {
     // Seen three-quarters from the side, so you see both the hook of the index
@@ -257,7 +264,7 @@ export const LETTER_POSES = {
     view: [['y', -60], ['x', 12]],
     note: 'Drawn from the side',
     fingers: { index: bent(-3, 5, 65, 30), middle: curled(0), ring: curled(3), pinky: curled(6) },
-    thumb: { base: [0.5, 0.4, 0.8], reach: [-2.15, 4.1, 1.25] },
+    thumb: { base: [-0.2, 0.4, 0.4], reach: [-2.15, 4.1, 1.25] },
   },
   Y: {
     // Fitted to the real signers' average Y (247 signs from 6 groups of people):

@@ -13,7 +13,7 @@
 
 import { STATIC_LETTERS, ALPHABET, LETTER_STEPS, LETTER_MIXUPS, isMotionLetter } from './letters.js';
 import { statsByLetter, statsByDay, overallStats } from './progress.js';
-import { createHandDiagram, diagramNote, renderHandDiagram, enableDragToTurn } from './diagram.js';
+import { createHandDiagram, diagramNote, renderHandDiagram, enableDragToTurn, DIAGRAM_COLORS } from './diagram.js';
 
 /** Screens that use the webcam. */
 export const CAMERA_SCREENS = ['learn', 'spell', 'challenge', 'free'];
@@ -84,6 +84,10 @@ export function showScreen(screenName) {
 
   for (const mode of CAMERA_SCREENS) {
     byId('panel-' + mode).hidden = mode !== screenName;
+  }
+  // Boxes under the camera that belong to one screen (like Learn's letter box).
+  for (const side of document.querySelectorAll('[data-camera-side]')) {
+    side.hidden = side.dataset.cameraSide !== screenName;
   }
   if (isCameraScreen) {
     const heading = CAMERA_HEADINGS[screenName];
@@ -192,16 +196,17 @@ export function renderLetterGrid(container, options) {
 }
 
 /**
- * Makes a diagram that works exactly like the one in Learn: finger name tags,
- * and you can drag it to turn the hand (double-click to reset).
+ * Makes a diagram that works exactly like the one in Learn: you can drag it to
+ * turn the hand (double-click to reset). The finger colors are explained by
+ * the key (see renderFingerLegends).
  * @param {string} letter - The letter.
  * @param {{flipX?:boolean, highlightFinger?:string|null}} options - Mirror it, or draw one finger red.
  * @returns {SVGElement} The diagram.
  */
 export function makeLessonDiagram(letter, options = {}) {
-  const svg = createHandDiagram(letter, { ...options, labels: true, className: 'hand-diagram turnable' });
+  const svg = createHandDiagram(letter, { ...options, className: 'hand-diagram turnable' });
   enableDragToTurn(svg, (turn) => {
-    renderHandDiagram(svg, letter, { ...options, labels: true, turn });
+    renderHandDiagram(svg, letter, { ...options, turn });
   });
   return svg;
 }
@@ -280,6 +285,37 @@ export function renderAlphabetChart(container, options) {
     practice.addEventListener('click', () => options.onPick(letter));
     card.append(practice);
     container.append(card);
+  }
+}
+
+/** The fingers, in order, with the names shown in the key. */
+const LEGEND_FINGERS = [['thumb', 'Thumb'], ['index', 'Index'], ['middle', 'Middle'], ['ring', 'Ring'], ['pinky', 'Pinky']];
+
+/**
+ * Fills every finger color key on the page (elements with data-finger-legend):
+ * a small swatch in each finger's diagram color with its name, plus red for
+ * "the finger to fix". The colors come straight from diagram.js, so the key
+ * always matches the drawings.
+ * @returns {void}
+ */
+export function renderFingerLegends() {
+  for (const legend of document.querySelectorAll('[data-finger-legend]')) {
+    legend.replaceChildren();
+    legend.setAttribute('role', 'list');
+    legend.setAttribute('aria-label', 'Finger colors');
+    const entries = LEGEND_FINGERS.map(([finger, name]) => [DIAGRAM_COLORS[finger], name]);
+    // Red only means something where the coach checks you (Learn, Spell).
+    if (legend.dataset.fingerLegend !== 'fingers-only') {
+      entries.push([DIAGRAM_COLORS.highlightFill, 'Fix this one']);
+    }
+    for (const [color, name] of entries) {
+      const item = makeElement('span', 'legend-item');
+      item.setAttribute('role', 'listitem');
+      const swatch = makeElement('i', 'legend-swatch');
+      swatch.style.background = color;
+      item.append(swatch, document.createTextNode(name));
+      legend.append(item);
+    }
   }
 }
 

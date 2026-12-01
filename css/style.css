@@ -2725,3 +2725,137 @@ kbd {
   cursor: grabbing;
 }
 
+
+/* ===================== Finger color key =====================
+   Replaces the name tags that used to sit on every diagram: one small key,
+   in the diagrams' own finger colors (filled in by renderFingerLegends). */
+
+.finger-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-key);
+  border: 1.5px solid var(--ink);
+}
+
+/* Alphabet: the key stays under the header while you scroll through the cards. */
+.alphabet-legend-bar {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+
+.alphabet-legend-bar .label {
+  margin: 0;
+}
+
+.alphabet-legend-bar .finger-legend {
+  margin: 0;
+  justify-content: flex-start;
+}
+
+/* ===================== Learn: one screen, no scrolling =====================
+   Left column: the camera, then the letter and its steps.
+   Right column: the drawing (with the key) next to the live hint, then the
+   Previous / Next buttons. */
+
+.lesson-side {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+}
+
+.lesson-side .big-letter.lesson-letter {
+  width: 80px;
+  height: 80px;
+  font-size: var(--step-5);
+}
+
+.lesson-side-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.lesson-side .lesson-meta {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.lesson-side .letter-steps {
+  font-size: var(--step-0);
+}
+
+.lesson-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.lesson-main .diagram-figure .hand-diagram {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.lesson-main .diagram-figure figcaption {
+  margin-top: var(--space-1);
+  font-size: var(--step--1);
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.lesson-feedback .feedback-box {
+  margin-top: 0;
+}
+
+.lesson-feedback .mixup {
+  margin: var(--space-3) 0 0;
+}
+
+.lesson-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.lesson-controls .toggle {
+  margin: 0 0 0 auto;
+  font-size: var(--step--1);
+}
+
+.coach-card .keyboard-hint {
+  margin-top: var(--space-3);
+}

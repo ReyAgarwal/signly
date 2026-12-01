@@ -74,10 +74,10 @@ export function createLearnMode(app) {
       return;
     }
     shownDiagramKey = key;
-    renderHandDiagram(diagram, targetLetter, { flipX, highlightFinger, turn, labels: true });
+    renderHandDiagram(diagram, targetLetter, { flipX, highlightFinger, turn });
     // Some letters are drawn from the side, because that angle shows the shape best.
     const note = diagramNote(targetLetter);
-    diagram.nextElementSibling.textContent = (note ? note + ' · ' : '') + 'drag to turn it, double-click to reset';
+    diagram.parentElement.querySelector('figcaption').textContent = (note ? note + ' · ' : '') + 'drag to turn it, double-click to reset';
   }
 
   /**
@@ -211,8 +211,10 @@ export function createLearnMode(app) {
     byId('learn-set-setup').hidden = !inSet || drill !== null;
     byId('learn-set-running').hidden = !inSet || drill === null || finished;
     byId('learn-summary').hidden = !finished;
-    // While choosing letters or reading the summary, the coach card would only distract.
+    // While choosing letters or reading the summary, the coach card (and the
+    // letter box under the camera) would only distract.
     byId('learn-coach-card').hidden = inSet && (drill === null || finished);
+    byId('learn-side').hidden = byId('learn-coach-card').hidden;
     byId('learn-alphabet-card').hidden = inSet;
     byId('learn-alphabet-options').hidden = inSet;
     byId('learn-previous').hidden = inSet;

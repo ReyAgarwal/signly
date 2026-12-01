@@ -719,7 +719,15 @@ export function renderHandDiagram(svg, letter, options = {}) {
   if (options.turn && (options.turn.yaw !== 0 || options.turn.pitch !== 0)) {
     // Extra turns are added after the recipe's own view, like turning your head
     // around a hand model. The movement arrow is hidden while turned (it's drawn flat).
-    pose = { ...basePose, view: [...(basePose.view ?? []), ['y', options.turn.yaw], ['x', options.turn.pitch]], motion: undefined };
+    // The thumb's front/behind/peek layers were chosen for the normal view, so
+    // once you turn the hand the thumb is drawn at its real depth instead;
+    // otherwise a tucked thumb would show through fingers that should hide it.
+    pose = {
+      ...basePose,
+      view: [...(basePose.view ?? []), ['y', options.turn.yaw], ['x', options.turn.pitch]],
+      motion: undefined,
+      thumb: { ...basePose.thumb, layer: undefined },
+    };
   }
   const hand = buildHand(pose);
   const { shapes, viewBox } = buildDiagramShapes(hand, {

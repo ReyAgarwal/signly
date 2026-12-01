@@ -36,7 +36,7 @@ import {
 } from './storage.js';
 import {
   byId, showScreen, showBanner, hideBanner, setCameraStatus, renderProgress, renderAlphabetChart,
-  renderAccuracyReport, makeConfirmButton, downloadTextFile, renderHomeArt, showFact, CAMERA_SCREENS,
+  renderAccuracyReport, makeConfirmButton, downloadTextFile, renderHomeArt, renderFingerLegends, showFact, CAMERA_SCREENS,
 } from './ui.js';
 import { shortcutFor } from './keyboard.js';
 import { drawLiveHand, clearCanvas, matchCanvasToVideo } from './draw.js';
@@ -947,6 +947,7 @@ async function start() {
   };
 
   quiz = createQuiz(app);
+  renderFingerLegends();
   setUpEventListeners();
   showHandSwitch();
 

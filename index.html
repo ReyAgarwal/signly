@@ -16,42 +16,42 @@
   <!-- An empty icon, so the browser doesn't ask the server for favicon.ico (and log a 404). -->
   <link rel="icon" href="data:,">
   <!-- version-stamp: start (made by tools/stamp-version.mjs, do not edit by hand) -->
-  <link rel="stylesheet" href="css/style.css?v=95a4b8ac9a">
+  <link rel="stylesheet" href="css/style.css?v=922a513799">
   <script type="importmap">
   {
     "imports": {
-      "./js/camera.js": "./js/camera.js?v=95a4b8ac9a",
-      "./js/classifier.js": "./js/classifier.js?v=95a4b8ac9a",
-      "./js/diagram.js": "./js/diagram.js?v=95a4b8ac9a",
-      "./js/draw.js": "./js/draw.js?v=95a4b8ac9a",
-      "./js/drill.js": "./js/drill.js?v=95a4b8ac9a",
-      "./js/facts.js": "./js/facts.js?v=95a4b8ac9a",
-      "./js/features.js": "./js/features.js?v=95a4b8ac9a",
-      "./js/games.js": "./js/games.js?v=95a4b8ac9a",
-      "./js/handModel.js": "./js/handModel.js?v=95a4b8ac9a",
-      "./js/handPoses.js": "./js/handPoses.js?v=95a4b8ac9a",
-      "./js/hints.js": "./js/hints.js?v=95a4b8ac9a",
-      "./js/keyboard.js": "./js/keyboard.js?v=95a4b8ac9a",
-      "./js/landmarks.js": "./js/landmarks.js?v=95a4b8ac9a",
-      "./js/learning.js": "./js/learning.js?v=95a4b8ac9a",
-      "./js/letters.js": "./js/letters.js?v=95a4b8ac9a",
-      "./js/main.js": "./js/main.js?v=95a4b8ac9a",
-      "./js/modes/challengeMode.js": "./js/modes/challengeMode.js?v=95a4b8ac9a",
-      "./js/modes/freeMode.js": "./js/modes/freeMode.js?v=95a4b8ac9a",
-      "./js/modes/learnMode.js": "./js/modes/learnMode.js?v=95a4b8ac9a",
-      "./js/modes/spellMode.js": "./js/modes/spellMode.js?v=95a4b8ac9a",
-      "./js/phrase.js": "./js/phrase.js?v=95a4b8ac9a",
-      "./js/progress.js": "./js/progress.js?v=95a4b8ac9a",
-      "./js/quiz.js": "./js/quiz.js?v=95a4b8ac9a",
-      "./js/quizScreen.js": "./js/quizScreen.js?v=95a4b8ac9a",
-      "./js/reference.js": "./js/reference.js?v=95a4b8ac9a",
-      "./js/smoothing.js": "./js/smoothing.js?v=95a4b8ac9a",
-      "./js/storage.js": "./js/storage.js?v=95a4b8ac9a",
-      "./js/ui.js": "./js/ui.js?v=95a4b8ac9a"
+      "./js/camera.js": "./js/camera.js?v=922a513799",
+      "./js/classifier.js": "./js/classifier.js?v=922a513799",
+      "./js/diagram.js": "./js/diagram.js?v=922a513799",
+      "./js/draw.js": "./js/draw.js?v=922a513799",
+      "./js/drill.js": "./js/drill.js?v=922a513799",
+      "./js/facts.js": "./js/facts.js?v=922a513799",
+      "./js/features.js": "./js/features.js?v=922a513799",
+      "./js/games.js": "./js/games.js?v=922a513799",
+      "./js/handModel.js": "./js/handModel.js?v=922a513799",
+      "./js/handPoses.js": "./js/handPoses.js?v=922a513799",
+      "./js/hints.js": "./js/hints.js?v=922a513799",
+      "./js/keyboard.js": "./js/keyboard.js?v=922a513799",
+      "./js/landmarks.js": "./js/landmarks.js?v=922a513799",
+      "./js/learning.js": "./js/learning.js?v=922a513799",
+      "./js/letters.js": "./js/letters.js?v=922a513799",
+      "./js/main.js": "./js/main.js?v=922a513799",
+      "./js/modes/challengeMode.js": "./js/modes/challengeMode.js?v=922a513799",
+      "./js/modes/freeMode.js": "./js/modes/freeMode.js?v=922a513799",
+      "./js/modes/learnMode.js": "./js/modes/learnMode.js?v=922a513799",
+      "./js/modes/spellMode.js": "./js/modes/spellMode.js?v=922a513799",
+      "./js/phrase.js": "./js/phrase.js?v=922a513799",
+      "./js/progress.js": "./js/progress.js?v=922a513799",
+      "./js/quiz.js": "./js/quiz.js?v=922a513799",
+      "./js/quizScreen.js": "./js/quizScreen.js?v=922a513799",
+      "./js/reference.js": "./js/reference.js?v=922a513799",
+      "./js/smoothing.js": "./js/smoothing.js?v=922a513799",
+      "./js/storage.js": "./js/storage.js?v=922a513799",
+      "./js/ui.js": "./js/ui.js?v=922a513799"
     }
   }
   </script>
-  <script type="module" src="js/main.js?v=95a4b8ac9a"></script>
+  <script type="module" src="js/main.js?v=922a513799"></script>
   <!-- version-stamp: end -->
 </head>
 <body>
@@ -248,6 +248,10 @@
         <p class="note"><strong>J and Z</strong> are shown with an arrow because they're signed with a movement.
           The coach checks one still picture at a time, so it can't check them yet. They're left out of
           Learn and Challenge for now, but Spell explains how to make them.</p>
+        <div class="alphabet-legend-bar">
+          <span class="label">Finger colors</span>
+          <div class="finger-legend" data-finger-legend="fingers-only"></div>
+        </div>
         <div id="alphabet-grid" class="alphabet-grid"></div>
       </div>
 
@@ -315,7 +319,19 @@
             </div>
           </div>
           <button type="button" id="camera-retry" class="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg> Try the camera again</button>
-          <p class="camera-note"><span class="color-dots" aria-hidden="true"><i class="dot-thumb"></i><i class="dot-index"></i><i class="dot-middle"></i><i class="dot-ring"></i><i class="dot-pinky"></i></span> <span>Skeleton colors match the diagram's finger tags: yellow thumb, green index, blue middle, purple ring, teal pinky. A <strong class="text-bad">red</strong> finger is the one to fix.</span></p>
+          <!-- Learn's letter and steps sit under the camera, so the whole lesson fits on one screen. -->
+          <div id="learn-side" class="card lesson-side" data-camera-side="learn" hidden>
+            <div id="learn-letter" class="big-letter target lesson-letter">A</div>
+            <div class="lesson-side-text">
+              <div class="lesson-meta">
+                <p class="label">Make this letter</p>
+                <span id="learn-position" class="chip"></span>
+                <span id="learn-repeat" class="chip good-chip" hidden></span>
+              </div>
+              <ol id="learn-steps" class="letter-steps"></ol>
+            </div>
+          </div>
+          <p class="camera-note"><span class="color-dots" aria-hidden="true"><i class="dot-thumb"></i><i class="dot-index"></i><i class="dot-middle"></i><i class="dot-ring"></i><i class="dot-pinky"></i></span> <span>The skeleton on the video uses the same finger colors as the key. A <strong class="text-bad">red</strong> finger is the one to fix.</span></p>
           <p class="camera-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Everything stays on this laptop. Only 21 hand points are ever saved, never video.</p>
           <aside class="fact-card" data-fact-slot>
         <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg></span>
@@ -376,40 +392,28 @@
             </div>
 
             <div id="learn-coach-card" class="card coach-card">
-              <div class="lesson-top">
-                <div class="lesson-head">
-                  <div id="learn-letter" class="big-letter target lesson-letter">A</div>
-                  <div class="lesson-text">
-                    <div class="lesson-meta">
-                      <p class="label">Make this letter</p>
-                      <span id="learn-position" class="chip"></span>
-                      <span id="learn-repeat" class="chip good-chip" hidden></span>
-                    </div>
-                    <ol id="learn-steps" class="letter-steps"></ol>
+              <div class="lesson-main">
+                <figure class="diagram-figure">
+                  <svg id="learn-diagram" class="hand-diagram turnable"></svg>
+                  <div class="finger-legend" data-finger-legend></div>
+                  <figcaption>Drag to turn it · double-click to reset</figcaption>
+                </figure>
+                <div class="lesson-feedback">
+                  <div id="learn-check" class="feedback-box">
+                    <p id="learn-hint" class="hint" aria-live="polite"></p>
+                    <div class="meter" aria-hidden="true"><div id="learn-hold-bar" class="meter-fill hold"></div></div>
+                    <p id="learn-seeing" class="count-text"></p>
                   </div>
-                </div>
-                <div class="picture-row">
-                  <figure class="diagram-figure">
-                    <svg id="learn-diagram" class="hand-diagram turnable"></svg>
-                    <figcaption>Diagram · drag to turn it, double-click to reset</figcaption>
-                  </figure>
+                  <div id="learn-no-samples" class="notice" hidden>
+                    <p id="learn-no-samples-text"></p>
+                  </div>
+                  <p id="learn-mixup" class="mixup"></p>
                 </div>
               </div>
-              <div id="learn-check" class="feedback-box">
-                <p id="learn-hint" class="hint" aria-live="polite"></p>
-                <div class="meter" aria-hidden="true"><div id="learn-hold-bar" class="meter-fill hold"></div></div>
-                <p id="learn-seeing" class="count-text"></p>
-              </div>
-              <div id="learn-no-samples" class="notice" hidden>
-                <p id="learn-no-samples-text"></p>
-              </div>
-              <p id="learn-mixup" class="mixup"></p>
-              <div class="button-row">
+              <div class="lesson-controls">
                 <button type="button" id="learn-previous" class="button"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Previous</button>
                 <button type="button" id="learn-next" class="button primary"><span id="learn-next-text">Next letter</span> <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
-              </div>
-              <div id="learn-alphabet-options" class="toggle-row">
-                <label class="toggle"><input type="checkbox" id="learn-auto-advance"> Go to the next letter after a correct sign (turn off to repeat the same letter)</label>
+                <label id="learn-alphabet-options" class="toggle"><input type="checkbox" id="learn-auto-advance"> Move on after a correct sign</label>
               </div>
               <p class="keyboard-hint"><strong>Keys:</strong> <kbd>Enter</kbd>/<kbd>→</kbd> next letter · <kbd>←</kbd> previous · type a letter to jump to it</p>
             </div>
@@ -466,6 +470,7 @@
                 <div class="picture-row">
                   <figure class="diagram-figure">
                     <svg id="spell-diagram" class="hand-diagram turnable"></svg>
+                    <div class="finger-legend" data-finger-legend></div>
                     <figcaption>Diagram · drag to turn it</figcaption>
                   </figure>
                 </div>
