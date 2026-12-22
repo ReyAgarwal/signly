@@ -35,7 +35,7 @@ import {
   loadData, saveData, emptyData, makeExportJson, parseImportJson, mergeData, loadSettings, saveSettings, makeSampleId,
 } from './storage.js';
 import {
-  byId, showScreen, showBanner, hideBanner, setCameraStatus, renderProgress, renderAlphabetChart,
+  byId, showScreen, showBanner, hideBanner, setCameraStatus, setLiveLight, renderProgress, renderAlphabetChart,
   renderAccuracyReport, makeConfirmButton, downloadTextFile, renderHomeArt, renderFingerLegends, showFact, CAMERA_SCREENS,
 } from './ui.js';
 import { shortcutFor } from './keyboard.js';
@@ -50,6 +50,9 @@ const MIN_CONFIDENCE = 0.6;
 
 /** Show the "no hand detected" message after this long without a hand. */
 const NO_HAND_MESSAGE_DELAY_MS = 1200;
+
+/** If the camera sends no new picture for this long, treat it as stopped. */
+const CAMERA_STALL_MS = 1000;
 
 /** The accuracy test checks this many signs per letter per person (keeps it to a few seconds). */
 const TEST_SIGNS_PER_LETTER_PER_PERSON = 10;
@@ -72,6 +75,8 @@ const app = {
   // draw the reference hand the same way around as the user's hand.
   handMirrored: false,
   isTrackerReady: () => cameraState === 'ready',
+  isCameraLive: isCameraLive,
+  lastFrameMs: () => lastFrameMs,
   sampleCounts: countKnownSamplesPerLetter,
   knownLetters: listKnownLetters,
   recordAttempt: recordAttempt,
@@ -92,6 +97,7 @@ let cameraRequest = 0;
 let trackerPromise = null;
 let tracker = null;
 let lastVideoTime = -1;
+let lastFrameMs = 0; // when the camera last sent a new picture
 let lastHandSeenMs = 0;
 let noHandMessageShowing = false;
 let detectionErrorShown = false;
@@ -433,6 +439,38 @@ function loadTracker() {
 }
 
 /**
+ * Changes the camera's state, and turns the green light on the video on or off to match.
+ * @param {'off'|'starting'|'ready'|'error'} state - The new state.
+ * @returns {void}
+ */
+function setCameraState(state) {
+  cameraState = state;
+  setLiveLight(state === 'ready');
+}
+
+/**
+ * Checks whether camera pictures are really arriving.
+ * @returns {boolean} True if the camera is on and sent a picture within the last second.
+ */
+function isCameraLive() {
+  return cameraState === 'ready' && performance.now() - lastFrameMs < CAMERA_STALL_MS;
+}
+
+/**
+ * Handles the camera being unplugged, or taken away by the browser, while it was on.
+ * @returns {void}
+ */
+function onCameraLost() {
+  if (cameraState !== 'ready') {
+    return;
+  }
+  turnCameraOff();
+  setCameraState('error');
+  setCameraStatus('The camera stopped. Check that it\'s plugged in, then press "Try the camera again".', true);
+  byId('camera-retry').hidden = false;
+}
+
+/**
  * Checks whether the camera should be on right now: a camera screen is
  * open AND this browser tab is the one being looked at.
  * @returns {boolean} True if the camera is needed.
@@ -452,7 +490,7 @@ function turnCameraOff() {
   }
   cameraRequest += 1;
   stopCamera(byId('video'));
-  cameraState = 'off';
+  setCameraState('off');
   lastVideoTime = -1;
   noHandMessageShowing = false;
   setCameraStatus('');
@@ -468,7 +506,7 @@ async function ensureCameraRunning() {
   if (cameraState === 'starting' || cameraState === 'ready') {
     return;
   }
-  cameraState = 'starting';
+  setCameraState('starting');
   cameraRequest += 1;
   const request = cameraRequest;
   byId('camera-retry').hidden = true;
@@ -479,7 +517,7 @@ async function ensureCameraRunning() {
     stream = await startCamera(byId('video'));
   } catch (error) {
     if (request === cameraRequest) {
-      cameraState = 'error';
+      setCameraState('error');
       setCameraStatus(friendlyCameraError(error), true);
       byId('camera-retry').hidden = false;
     }
@@ -496,7 +534,7 @@ async function ensureCameraRunning() {
     tracker = await loadTracker();
   } catch (error) {
     console.error('Hand tracker failed to load:', error);
-    cameraState = 'error';
+    setCameraState('error');
     trackerPromise = null;
     setCameraStatus('The hand tracker could not load. Make sure the "vendor" and "models" folders are next to index.html and that you opened http://localhost:8000, then reload.', true);
     byId('camera-retry').hidden = false;
@@ -508,8 +546,10 @@ async function ensureCameraRunning() {
     return;
   }
 
-  cameraState = 'ready';
-  lastHandSeenMs = performance.now();
+  setCameraState('ready');
+  lastFrameMs = performance.now();
+  lastHandSeenMs = lastFrameMs;
+  stream.getVideoTracks()[0].addEventListener('ended', onCameraLost);
   setCameraStatus('');
 }
 
@@ -527,7 +567,7 @@ function stopUnneededStream(stream, request) {
   }
   // Only change the state if no newer camera start has begun since.
   if (request === cameraRequest) {
-    cameraState = 'off';
+    setCameraState('off');
     setCameraStatus('');
   }
 }
@@ -573,6 +613,7 @@ function frameLoop() {
   lastVideoTime = video.currentTime;
 
   const nowMs = performance.now();
+  lastFrameMs = nowMs;
   let detection = null;
   try {
     detection = detectHand(tracker, video, nowMs);
@@ -770,6 +811,15 @@ function exportData() {
 }
 
 /**
+ * Checks an imported sample the same way as a sign learned live (see learning.js).
+ * @param {{letter:string, features:number[]}} sample - The sample from the file.
+ * @returns {boolean} True if the real signers alone strongly agree it's that letter.
+ */
+function realSignersAgree(sample) {
+  return shouldLearn(sample.letter, sample.letter, classify(toPoolEntry(sample).features, app.trustedPool));
+}
+
+/**
  * Loads a JSON file chosen by the user and merges it into the current data.
  * @param {Event} event - The file input's change event.
  * @returns {Promise<void>}
@@ -789,12 +839,16 @@ async function importData(event) {
     byId('data-status').textContent = parsed.error;
     return;
   }
-  const merged = mergeData(app.data, parsed.data);
+  const merged = mergeData(app.data, parsed.data, realSignersAgree);
   app.data = merged.data;
   onSamplesChanged();
   renderDataSummary();
-  byId('data-status').textContent = 'Imported ' + merged.addedSamples + ' new samples and '
+  let message = 'Imported ' + merged.addedSamples + ' new samples and '
     + merged.addedAttempts + ' practice attempts (duplicates were skipped).';
+  if (merged.rejectedSamples > 0) {
+    message += ' Left out ' + merged.rejectedSamples + ' samples that didn\'t look enough like the real signers.';
+  }
+  byId('data-status').textContent = message;
 }
 
 // ---------- Keyboard ----------

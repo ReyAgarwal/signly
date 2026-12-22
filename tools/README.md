@@ -61,9 +61,9 @@ scored 74%. Adding finger bends, thumb-tip distances, and a "crossed fingers" me
 scored 77%. That last design is what `js/features.js` uses.
 
 **Diagrams vs. real signers:** after tuning, every diagram's finger bends are within
-70° of the real average, and the coach recognizes 20 of the 24 drawings as the right
-letter. The 4 it doesn't: P (drawn from the side so it's easier to see), and N, S, T
-(fist letters with a hidden thumb, which the coach also mixes up for real people).
+70° of the real average, and the coach recognizes 22 of the 24 drawings as the right
+letter. The 2 it doesn't are N and T (fist letters with a hidden thumb, which the coach
+also mixes up for real people).
 
 ## Measuring the app
 

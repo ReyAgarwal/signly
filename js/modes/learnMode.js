@@ -11,7 +11,7 @@
  *     choose how many times each, and drill them. At the end you get a
  *     summary and can practice just the tricky ones again (drill.js).
  *
- * For each letter: numbered steps, a labeled diagram (drag it to turn the 3D
+ * For each letter: numbered steps, a color-coded diagram (drag it to turn the 3D
  * hand), live finger hints (the finger to
  * fix turns red), and a success animation when you hold it correctly.
  */
@@ -46,6 +46,7 @@ export function createLearnMode(app) {
   let targetLetter = STATIC_LETTERS[0];
   let getReadyUntilMs = 0;
   let advanceTimer = null;
+  let waitingToAdvance = false; // true between a correct sign and the next letter
   let shownDiagramKey = '';
   let turn = { yaw: 0, pitch: 0 };
   let correctInARow = 0;
@@ -59,6 +60,18 @@ export function createLearnMode(app) {
   const seeingText = byId('learn-seeing');
   const diagram = byId('learn-diagram');
   const autoAdvanceBox = byId('learn-auto-advance');
+
+  /**
+   * Shows a message in the hint area.
+   * @param {string} text - The message.
+   * @param {''|'fix'|'good'} kind - '' = neutral, 'fix' = something to change (red),
+   *   'good' = it looks right (green).
+   * @returns {void}
+   */
+  function setHint(text, kind = '') {
+    hintText.textContent = text;
+    hintText.className = ('hint ' + kind).trim();
+  }
 
   // ---------- Drawing the current letter ----------
 
@@ -111,8 +124,7 @@ export function createLearnMode(app) {
     byId('learn-check').hidden = !hasSamples;
     byId('learn-no-samples').hidden = hasSamples;
     if (hasSamples) {
-      hintText.className = 'hint';
-      hintText.textContent = 'Make the letter ' + targetLetter + ' and hold it steady.';
+      setHint('Make the letter ' + targetLetter + ' and hold it steady.');
       return;
     }
     byId('learn-no-samples-text').textContent = 'The coach can\'t check ' + targetLetter + ' right now because it has no reference hands for it.';
@@ -145,12 +157,33 @@ export function createLearnMode(app) {
   }
 
   /**
+   * After a correct sign: shows the success for a moment, then moves on. Until
+   * then, onFrame ignores the camera. Otherwise a shape made while relaxing the
+   * hand could lock in and be recorded for the wrong letter.
+   * @param {function():void} moveOn - What to do after the wait.
+   * @returns {void}
+   */
+  function advanceSoon(moveOn) {
+    waitingToAdvance = true;
+    advanceTimer = setTimeout(moveOn, ADVANCE_DELAY_MS);
+  }
+
+  /**
+   * Cancels the wait after a correct sign.
+   * @returns {void}
+   */
+  function stopWaiting() {
+    clearTimeout(advanceTimer);
+    waitingToAdvance = false;
+  }
+
+  /**
    * Switches to a new target letter and redraws everything for it.
    * @param {string} letter - The new target.
    * @returns {void}
    */
   function setTarget(letter) {
-    clearTimeout(advanceTimer);
+    stopWaiting();
     if (letter !== targetLetter) {
       correctInARow = 0;
       // A new letter starts from the normal view, even if the last one was turned.
@@ -282,6 +315,7 @@ export function createLearnMode(app) {
    * @returns {void}
    */
   function showDrillSummary() {
+    stopWaiting();
     // Ending early still counts the letters that were left as not done.
     drill.position = drill.queue.length;
     showPracticeCard();
@@ -310,8 +344,7 @@ export function createLearnMode(app) {
     }
     byId('learn-summary-missed').hidden = needsWork.length === 0;
     byId('learn-position').textContent = 'Set finished';
-    hintText.className = 'hint good';
-    hintText.textContent = 'Practice set finished! Your results are above.';
+    setHint('Practice set finished! Your results are above.', 'good');
     if (perfect > 0) {
       showSuccessBurst('Set complete!');
     }
@@ -387,12 +420,12 @@ export function createLearnMode(app) {
     if (practice === 'set' && drill) {
       recordDrillSign(drill, true);
       showPosition();
-      advanceTimer = setTimeout(continueDrill, ADVANCE_DELAY_MS);
+      advanceSoon(continueDrill);
       return;
     }
     showLetterGrid();
     if (app.settings.autoAdvance) {
-      advanceTimer = setTimeout(() => moveLetter(1), ADVANCE_DELAY_MS);
+      advanceSoon(() => moveLetter(1));
     }
   }
 
@@ -402,13 +435,12 @@ export function createLearnMode(app) {
    * @returns {void}
    */
   function showLooksRight(holdProgress) {
-    hintText.className = 'hint good';
     if (holdProgress < 1) {
-      hintText.textContent = 'Looks like ' + targetLetter + '! Hold it steady...';
+      setHint('Looks like ' + targetLetter + '! Hold it steady...', 'good');
     } else if (practice === 'set' || app.settings.autoAdvance) {
-      hintText.textContent = 'Correct! Next letter coming up...';
+      setHint('Correct! Next letter coming up...', 'good');
     } else {
-      hintText.textContent = 'Correct! Relax your hand and sign ' + targetLetter + ' again, or press Enter for the next letter.';
+      setHint('Correct! Relax your hand and sign ' + targetLetter + ' again, or press Enter for the next letter.', 'good');
     }
   }
 
@@ -431,10 +463,7 @@ export function createLearnMode(app) {
   byId('learn-set-start').addEventListener('click', () => {
     startDrill(STATIC_LETTERS.filter((letter) => chosenLetters.has(letter)));
   });
-  byId('learn-set-end').addEventListener('click', () => {
-    clearTimeout(advanceTimer);
-    showDrillSummary();
-  });
+  byId('learn-set-end').addEventListener('click', showDrillSummary);
   byId('learn-summary-again').addEventListener('click', () => startDrill(drill.letters));
   byId('learn-summary-missed').addEventListener('click', () => startDrill(summarizeDrill(drill).needsWork));
   byId('learn-summary-new').addEventListener('click', () => setPractice('set'));
@@ -452,12 +481,14 @@ export function createLearnMode(app) {
         showPresets();
       }
       showPracticeCard();
-      setTarget(targetLetter);
+      // If you left right after a correct sign, a practice set has already moved on.
+      const setIsRunning = practice === 'set' && drill !== null && !isDrillDone(drill);
+      setTarget(setIsRunning ? currentDrillLetter(drill) : targetLetter);
     },
 
     /** Called when leaving this screen. @returns {void} */
     exit() {
-      clearTimeout(advanceTimer);
+      stopWaiting();
       smoother.reset();
     },
 
@@ -502,7 +533,7 @@ export function createLearnMode(app) {
     onFrame(hand, nowMs) {
       const template = app.templates[targetLetter];
       const notPracticing = practice === 'set' && (drill === null || isDrillDone(drill));
-      if (!template || notPracticing) {
+      if (!template || notPracticing || waitingToAdvance) {
         return { highlightFinger: null };
       }
       // During the get-ready pause we keep clearing the smoother, so nothing can lock in.
@@ -514,8 +545,7 @@ export function createLearnMode(app) {
 
       if (!hand || !guess) {
         seeingText.textContent = '';
-        hintText.className = 'hint';
-        hintText.textContent = 'Show your hand to the camera.';
+        setHint('Show your hand to the camera.');
         showDiagram(null);
         return { highlightFinger: null };
       }
@@ -537,8 +567,7 @@ export function createLearnMode(app) {
       // Otherwise compare finger bends with the template and coach one finger.
       // The hint smoother stops the hint from jumping between fingers every frame.
       const fix = hints.update(findFingerToFix(hand.bends, template.bends));
-      hintText.className = 'hint';
-      hintText.textContent = hintMessage(fix);
+      setHint(hintMessage(fix), 'fix');
       const highlightFinger = fix ? fix.finger : null;
       showDiagram(highlightFinger);
       return { highlightFinger };

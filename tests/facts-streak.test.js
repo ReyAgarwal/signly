@@ -67,3 +67,24 @@ test('J and Z are in the alphabet with tips, but are not checkable static letter
     assert.ok(MOTION_POSES[letter].motion.path.length >= 2);
   }
 });
+
+test('the streak is right on the days the clocks change', () => {
+  const oldZone = process.env.TZ;
+  process.env.TZ = 'America/New_York';
+  try {
+    const good = (year, month, day, hour, minute) => ({ correct: true, time: new Date(year, month - 1, day, hour, minute).getTime() });
+    // November 1, 2026 is 25 hours long. Practicing only that day is a 1-day streak.
+    const lateNovember1 = new Date(2026, 10, 1, 23, 30).getTime();
+    assert.equal(practiceStreak([good(2026, 11, 1, 12, 0)], lateNovember1), 1);
+    // March 8, 2026 is 23 hours long. Just after midnight on the 9th, it must not be skipped.
+    const earlyMarch9 = new Date(2026, 2, 9, 0, 30).getTime();
+    const days = [good(2026, 3, 7, 12, 0), good(2026, 3, 8, 12, 0), good(2026, 3, 9, 0, 10)];
+    assert.equal(practiceStreak(days, earlyMarch9), 3);
+  } finally {
+    if (oldZone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = oldZone;
+    }
+  }
+});

@@ -1,0 +1,140 @@
+/**
+ * fakePage.js (test helper)
+ * -------------------------
+ * A tiny pretend web page, so tests can run the screens (Learn, Challenge, ...)
+ * in Node without a browser.
+ *
+ * It isn't a real browser: nothing is drawn. Every id "exists", and each pretend
+ * element just remembers what was put into it, so a test can ask "what does the
+ * hint say now?" or press a button with click().
+ */
+
+/** A pretend page element that remembers its text, classes, attributes, and children. */
+class FakeElement {
+  /** @param {string} tag - The tag name, e.g. "div". */
+  constructor(tag = 'div') {
+    this.tagName = tag.toUpperCase();
+    this.children = [];
+    this.attributes = {};
+    this.listeners = {};
+    this.found = {};
+    this.dataset = {};
+    this.className = '';
+    this.hidden = false;
+    this.disabled = false;
+    this.checked = false;
+    this.value = '';
+    this.ownText = '';
+    this.style = { setProperty() {} };
+    const element = this;
+    this.classList = {
+      has: (name) => element.className.split(' ').includes(name),
+      contains: (name) => element.className.split(' ').includes(name),
+      add: (name) => { if (!this.classList.has(name)) element.className = (element.className + ' ' + name).trim(); },
+      remove: (name) => { element.className = element.className.split(' ').filter((n) => n !== name).join(' '); },
+      toggle: (name, on = !this.classList.has(name)) => (on ? this.classList.add(name) : this.classList.remove(name)),
+    };
+  }
+
+  get textContent() { return this.ownText + this.children.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
+
+  set textContent(text) { this.children = []; this.ownText = String(text); }
+
+  get lastChild() { return this.children[this.children.length - 1] ?? (this.found.last ??= new FakeElement()); }
+
+  get parentElement() { return (this.found.parent ??= new FakeElement()); }
+
+  append(...items) { this.children.push(...items); }
+
+  replaceChildren(...items) { this.ownText = ''; this.children = items; }
+
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+
+  getAttribute(name) { return this.attributes[name] ?? null; }
+
+  removeAttribute(name) { delete this.attributes[name]; }
+
+  toggleAttribute(name, on) { if (on) this.attributes[name] = ''; else delete this.attributes[name]; }
+
+  querySelector(selector) { return (this.found[selector] ??= new FakeElement()); }
+
+  querySelectorAll() { return []; }
+
+  addEventListener(type, listener) { (this.listeners[type] ??= []).push(listener); }
+
+  /** Runs every "click" listener, like a user pressing the button. */
+  click() { for (const listener of this.listeners.click ?? []) listener({ preventDefault() {} }); }
+
+  focus() {}
+
+  blur() {}
+
+  remove() {}
+}
+
+/**
+ * Installs the pretend page as the global "document".
+ * @returns {function(string):FakeElement} A function that finds an element by id.
+ */
+export function installFakePage() {
+  const elements = new Map();
+  const find = (id) => {
+    if (!elements.has(id)) {
+      elements.set(id, new FakeElement());
+    }
+    return elements.get(id);
+  };
+  globalThis.document = {
+    hidden: false,
+    getElementById: find,
+    createElement: (tag) => new FakeElement(tag),
+    createElementNS: (namespace, tag) => new FakeElement(tag),
+    createTextNode: (text) => text,
+    querySelector: () => new FakeElement(),
+    querySelectorAll: () => [],
+    addEventListener() {},
+  };
+  globalThis.window = globalThis;
+  return find;
+}
+
+/**
+ * Makes a pretend version of main.js's shared "app" object.
+ * The test decides what the coach "sees" by setting app.sees to a letter (or null).
+ * @param {Object} extra - Anything to add or replace.
+ * @returns {Object} The pretend app. app.attempts lists every recorded attempt.
+ */
+export function makeFakeApp(extra = {}) {
+  const bends = { thumb: 60, index: 20, middle: 20, ring: 20, pinky: 20 };
+  const app = {
+    data: { attempts: [], samples: [], bestScores: { easy: 0, medium: 0, hard: 0 } },
+    attempts: [],
+    sees: null,
+    cameraLive: true,
+    lastFrame: 0,
+    settings: { autoAdvance: true, flipDiagrams: false, challengeDifficulty: 'medium', spellPictureHints: false, keepLearning: false },
+    minConfidence: 0.6,
+    pool: [1],
+    templates: Object.fromEntries('ABCDEFGHIKLMNOPQRSTUVWXY'.split('').map((letter) => [letter, { letter, bends }])),
+    sampleCounts: () => ({}),
+    masteredLetters: () => new Set(),
+    weakestLetters: () => [],
+    knownLetters: () => 'ABCDEFGHIKLMNOPQRSTUVWXY'.split(''),
+    isTrackerReady: () => true,
+    isCameraLive: () => app.cameraLive,
+    lastFrameMs: () => app.lastFrame,
+    learnFrom: () => false,
+    setBestScore() {},
+    setSetting(name, value) { app.settings[name] = value; },
+    recordAttempt(letter, correct, mode) { app.attempts.push({ letter, correct, mode }); },
+    recognize(hand, smoother, nowMs) {
+      const guess = app.sees ? { letter: app.sees, confidence: 1, votes: [], nearestDistance: 0 } : null;
+      return { guess, smooth: smoother.update(app.sees, nowMs) };
+    },
+    ...extra,
+  };
+  return app;
+}
+
+/** A pretend processed hand (the modes only need it to exist and have bends). */
+export const FAKE_HAND = { bends: { thumb: 60, index: 20, middle: 20, ring: 20, pinky: 20 }, landmarks: [], points: [] };

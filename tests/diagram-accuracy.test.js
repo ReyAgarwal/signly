@@ -76,16 +76,16 @@ test('every diagram bends each finger about as much as real signers do', () => {
   assert.deepEqual(problems, [], 'Diagram finger bends far from real signers:\n' + problems.join('\n'));
 });
 
-test('the coach recognizes at least 20 of the 24 diagrams as the right letter', () => {
+test('the coach recognizes at least 21 of the 24 diagrams as the right letter', () => {
   const pool = reference.map((s) => ({ letter: s.letter, features: handFeatures(featuresToPoints(s.features)) }));
   const wrong = [];
   for (const letter of STATIC_LETTERS) {
-    const guess = classify(handFeatures(diagramAsCameraHand(letter)), pool, 9);
+    const guess = classify(handFeatures(diagramAsCameraHand(letter)), pool);
     if (guess.letter !== letter) {
       wrong.push(letter + '→' + guess.letter);
     }
   }
-  assert.ok(wrong.length <= 4, 'Too many diagrams look like a different letter: ' + wrong.join(', '));
+  assert.ok(wrong.length <= 3, 'Too many diagrams look like a different letter: ' + wrong.join(', '));
 });
 
 /**

@@ -10,13 +10,16 @@ import { LETTER_TIPS } from '../letters.js';
 import { LetterSmoother } from '../smoothing.js';
 import {
   chooseGameWords, createChallengeGame, currentWord, currentTargetLetter,
-  submitLetter, goToNextWord, timeLeftMs, isGameOver, getDifficulty, POINTS_PER_LETTER, WORD_BONUS,
+  submitLetter, goToNextWord, timeLeftMs, isGameOver, pauseGame, resumeGame, getDifficulty, POINTS_PER_LETTER, WORD_BONUS,
 } from '../games.js';
 import { renderHandDiagram } from '../diagram.js';
 import { byId, makeElement, setMeter, showSuccessBurst } from '../ui.js';
 
 /** After pressing Start, give the player this long to get their hand ready. */
 const GET_READY_MS = 1500;
+
+/** How often the clock on the page is updated. */
+const CLOCK_TICK_MS = 100;
 
 /**
  * Creates the Challenge mode.
@@ -27,6 +30,7 @@ export function createChallengeMode(app) {
   const smoother = new LetterSmoother();
   let game = null;
   let getReadyUntilMs = 0;
+  let clockTimer = null;
 
   const startButton = byId('challenge-start');
   const skipButton = byId('challenge-skip');
@@ -130,6 +134,33 @@ export function createChallengeMode(app) {
   }
 
   /**
+   * Runs about 10 times a second during a game, even if the camera sends no
+   * pictures. Updates the clock, and pauses it while the camera is off (or this
+   * browser tab is hidden, which also turns the camera off).
+   * @returns {void}
+   */
+  function tickClock() {
+    const nowMs = performance.now();
+    if (!app.isCameraLive()) {
+      if (game.pausedAtMs === null) {
+        // Stop the clock at the last picture we got, so a stuck camera costs no time.
+        pauseGame(game, app.lastFrameMs());
+        smoother.reset();
+        say('Paused: waiting for the camera.');
+      }
+    } else if (game.pausedAtMs !== null) {
+      getReadyUntilMs = nowMs + GET_READY_MS;
+      resumeGame(game, getReadyUntilMs);
+      say('Get ready... sign the blue letter and hold it steady.');
+    }
+    if (isGameOver(game, nowMs)) {
+      endGame();
+      return;
+    }
+    renderScoreboard(nowMs);
+  }
+
+  /**
    * Starts a new game at the chosen difficulty.
    * @returns {void}
    */
@@ -146,9 +177,11 @@ export function createChallengeMode(app) {
 
     const current = level();
     const { words } = chooseGameWords(known, app.settings.challengeDifficulty);
-    game = createChallengeGame(words, performance.now(), current.durationMs, current.multiplier);
-    smoother.reset();
+    // The clock starts after the get-ready time, so getting ready doesn't cost points.
     getReadyUntilMs = performance.now() + GET_READY_MS;
+    game = createChallengeGame(words, getReadyUntilMs, current.durationMs, current.multiplier);
+    smoother.reset();
+    clockTimer = setInterval(tickClock, CLOCK_TICK_MS);
     startButton.disabled = true;
     skipButton.disabled = false;
     showDifficulty();
@@ -165,6 +198,7 @@ export function createChallengeMode(app) {
     if (!game) {
       return;
     }
+    clearInterval(clockTimer);
     const finalScore = game.score;
     const difficulty = app.settings.challengeDifficulty;
     let message = 'Time\'s up! ' + finalScore + ' points: ' + game.wordsCompleted + ' words, ' + game.lettersCorrect + ' correct letters.';
@@ -294,15 +328,10 @@ export function createChallengeMode(app) {
      * @returns {{highlightFinger:null}} No finger highlight in this game.
      */
     onFrame(hand, nowMs) {
-      if (!game) {
+      // The clock has its own timer (tickClock). This part only reads signs.
+      if (!game || game.pausedAtMs !== null || isGameOver(game, nowMs)) {
         return { highlightFinger: null };
       }
-      if (isGameOver(game, nowMs)) {
-        endGame();
-        return { highlightFinger: null };
-      }
-
-      renderScoreboard(nowMs);
       // During the get-ready pause we keep clearing the smoother, so nothing can lock in.
       if (nowMs < getReadyUntilMs) {
         smoother.reset();

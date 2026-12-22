@@ -507,13 +507,6 @@ The result is 21 points in the **same order MediaPipe uses**, so the same
   (thumb yellow, index green, middle blue, ring purple, pinky teal, red = fix)
   sits under the Learn and Spell diagrams and at the top of the Alphabet page.
   It's filled in from the same colors the diagrams use, so it always matches.
-- *(Optional, not used right now)* **Finger name tags** (`placeFingerLabels`): each finger gets a tag at the
-  part that sticks out the most from the middle of the palm (the tip of a
-  straight finger, the knuckle of a curled one). The tag goes **outside the box
-  around the hand**, on the nearest side but never the forearm's side, with a
-  dotted line back to the finger. Tags that overlap are pushed apart a little at
-  a time (and kept outside the box) until none touch. A unit test checks every
-  letter, both hands: 5 tags, no overlaps, none covering the hand.
 - **Drag to turn:** in Learn, Spell, and on the Alphabet cards you can drag the
   diagram to look at the hand from other sides. Once turned, the thumb is drawn
   at its real depth (its front/behind layer was only chosen for the normal
@@ -547,9 +540,9 @@ the average of the real signers:
   three middle fingers fold loosely (about 170° of bend, like real signers),
   and the hand tilts slightly toward the pinky. A test checks the thumb angle
   stays within 10° of the real signers.
-- **Final check:** the coach (trained on real signers) recognizes **21 of the
-  24 drawings** as the right letter. The 3 it misses are N, S, and T: the same
-  fist letters it mixes up for real people.
+- **Final check:** the coach (trained on real signers) recognizes **22 of the
+  24 drawings** as the right letter. The 2 it misses are N and T, which it reads
+  as M. Those are fist letters it also mixes up for real people.
 - **J and Z** get a diagram of their starting handshape plus a **bold arrow**
   (an SVG "path") showing the movement: a dot marks where the fingertip starts,
   a white edge keeps the arrow visible on top of the hand, and the J hook is a

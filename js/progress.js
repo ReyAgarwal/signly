@@ -162,8 +162,17 @@ export function overallStats(attempts) {
   };
 }
 
-/** One day in milliseconds (24 hours x 60 minutes x 60 seconds x 1000). */
-const DAY_MS = 24 * 60 * 60 * 1000;
+/**
+ * Finds the day before a date, by stepping back one square on the calendar.
+ * We can't just subtract 24 hours: when the clocks change, one day is 23 hours
+ * long and another is 25, so that could skip a day or count one twice.
+ * @param {Date} date - Any date.
+ * @returns {Date} Noon on the day before.
+ */
+function dayBefore(date) {
+  // Day 0 of a month means the last day of the month before, so this works on the 1st too.
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1, 12);
+}
 
 /**
  * Counts how many days in a row the user has practiced (with at least one
@@ -181,14 +190,14 @@ export function practiceStreak(attempts, nowMs) {
     }
   }
 
-  let day = nowMs;
-  if (!goodDays.has(dayKey(day))) {
-    day -= DAY_MS;
+  let day = new Date(nowMs);
+  if (!goodDays.has(dayKey(day.getTime()))) {
+    day = dayBefore(day);
   }
   let streak = 0;
-  while (goodDays.has(dayKey(day))) {
+  while (goodDays.has(dayKey(day.getTime()))) {
     streak += 1;
-    day -= DAY_MS;
+    day = dayBefore(day);
   }
   return streak;
 }

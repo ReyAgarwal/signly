@@ -140,6 +140,15 @@ export function setCameraStatus(text, isError = false) {
 }
 
 /**
+ * Shows or hides the green "live" light on the video.
+ * @param {boolean} isLive - True only while the camera is really on.
+ * @returns {void}
+ */
+export function setLiveLight(isLive) {
+  byId('live-chip').hidden = !isLive;
+}
+
+/**
  * Sets how full a meter bar is.
  * @param {HTMLElement} fillElement - The inner ".meter-fill" element.
  * @param {number} fraction - 0 (empty) to 1 (full).
@@ -246,7 +255,7 @@ export function showFact(slot, fact) {
  * @param {HTMLElement} container - The grid element.
  * @param {{mastered:Set<string>, flipX:boolean, onPick:function(string):void}} options
  *   mastered = letters signed correctly before, flipX = mirror the pictures,
- *   onPick = called when a card is clicked.
+ *   onPick = called when a card's Practice button is pressed.
  * @returns {void}
  */
 export function renderAlphabetChart(container, options) {
@@ -267,7 +276,7 @@ export function renderAlphabetChart(container, options) {
     }
     card.append(head);
 
-    // The same labeled diagram as in Learn: drag it to turn the hand.
+    // The same diagram as in Learn: drag it to turn the hand.
     const figure = makeElement('figure', 'card-figure');
     figure.append(makeLessonDiagram(letter, { flipX: options.flipX }));
     figure.append(makeElement('figcaption', '', 'Drag to turn · double-click to reset'));

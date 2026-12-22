@@ -158,7 +158,7 @@ export function chooseGameWords(knownLetters, difficultyName = 'medium', random 
 /**
  * Starts a new Challenge.
  * @param {string[]} words - Words to play, in order (they repeat if we run out).
- * @param {number} nowMs - Current time in milliseconds.
+ * @param {number} nowMs - When the clock starts (it can be a moment from now, for "get ready").
  * @param {number} durationMs - How long the game lasts.
  * @param {number} multiplier - Points multiplier for the difficulty.
  * @returns {Object} The game state.
@@ -175,6 +175,7 @@ export function createChallengeGame(words, nowMs, durationMs = DIFFICULTIES.medi
     lettersWrong: 0,
     startTimeMs: nowMs,
     durationMs: durationMs,
+    pausedAtMs: null, // when the clock was paused, or null while it's running
   };
 }
 
@@ -205,8 +206,38 @@ export function currentTargetLetter(game) {
  * @returns {number} Milliseconds left (never below 0).
  */
 export function timeLeftMs(game, nowMs) {
-  const elapsed = nowMs - game.startTimeMs;
+  // While paused, pretend it's still the moment we paused.
+  const clock = game.pausedAtMs ?? nowMs;
+  // Before the start time, elapsed would be negative, so count it as 0.
+  const elapsed = Math.max(0, clock - game.startTimeMs);
   return Math.max(0, game.durationMs - elapsed);
+}
+
+/**
+ * Stops the clock (for example, when the camera turns off).
+ * @param {Object} game - The game state (changed in place).
+ * @param {number} nowMs - Current time in milliseconds.
+ * @returns {void}
+ */
+export function pauseGame(game, nowMs) {
+  game.pausedAtMs = game.pausedAtMs ?? nowMs;
+}
+
+/**
+ * Starts the clock again with the same time left as when it was paused.
+ * @param {Object} game - The game state (changed in place).
+ * @param {number} nowMs - When the clock should start moving again.
+ * @returns {void}
+ */
+export function resumeGame(game, nowMs) {
+  if (game.pausedAtMs === null) {
+    return;
+  }
+  // Moving the start time later by the length of the pause "removes" the pause.
+  // (If we paused during "get ready", no game time had passed yet.)
+  const playedMs = Math.max(0, game.pausedAtMs - game.startTimeMs);
+  game.startTimeMs = nowMs - playedMs;
+  game.pausedAtMs = null;
 }
 
 /**

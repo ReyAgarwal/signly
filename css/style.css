@@ -621,6 +621,11 @@ main {
   font-size: var(--step-2);
   font-weight: 700;
   min-height: 1.4em;
+  color: var(--ink);
+}
+
+/* Red only when there's something to change. */
+.hint.fix {
   color: var(--bad);
 }
 

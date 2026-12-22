@@ -24,6 +24,8 @@
  */
 
 import { isStaticLetter } from './letters.js';
+import { addLearnedSample } from './learning.js';
+import { MAX_SAVED_ATTEMPTS } from './progress.js';
 
 /** The localStorage "key" (name) our data is saved under. */
 export const STORAGE_KEY = 'aslFingerspellingCoach.v1';
@@ -222,14 +224,26 @@ export function parseImportJson(text) {
 
 /**
  * Combines imported data into the current data without making duplicates.
+ * Imported samples follow the same safety rules as signs learned live (see
+ * learning.js): the real signers must agree with them, and there's a limit per letter.
+ * Otherwise a file could teach the coach wrong handshapes.
  * @param {Object} current - The data already in the app.
  * @param {Object} incoming - The clean data from an imported file.
- * @returns {{data:Object, addedSamples:number, addedAttempts:number}} Merged data and counts.
+ * @param {function(Object):boolean} isTrusted - Do the real signers agree with this sample?
+ * @returns {{data:Object, addedSamples:number, rejectedSamples:number, addedAttempts:number}} Merged data and counts.
  */
-export function mergeData(current, incoming) {
+export function mergeData(current, incoming, isTrusted) {
   // Samples have IDs, so a sample that's already here is skipped.
   const knownSampleIds = new Set(current.samples.map((sample) => sample.id));
   const newSamples = incoming.samples.filter((sample) => !knownSampleIds.has(sample.id));
+  const trusted = newSamples.filter(isTrusted);
+
+  // Add them oldest first, because addLearnedSample drops the oldest when a letter is full.
+  let samples = [...current.samples];
+  for (const sample of trusted.sort((first, second) => (first.time ?? 0) - (second.time ?? 0))) {
+    samples = addLearnedSample(samples, sample);
+  }
+  const addedIds = new Set(trusted.map((sample) => sample.id));
 
   // Attempts don't have IDs, so we treat "same letter + same time + same mode"
   // as the same attempt.
@@ -244,15 +258,20 @@ export function mergeData(current, incoming) {
 
   const merged = {
     version: 1,
-    samples: [...current.samples, ...newSamples],
-    attempts: allAttempts,
+    samples: samples,
+    attempts: allAttempts.slice(-MAX_SAVED_ATTEMPTS),
     bestScores: {
       easy: Math.max(current.bestScores.easy, incoming.bestScores.easy),
       medium: Math.max(current.bestScores.medium, incoming.bestScores.medium),
       hard: Math.max(current.bestScores.hard, incoming.bestScores.hard),
     },
   };
-  return { data: merged, addedSamples: newSamples.length, addedAttempts: newAttempts.length };
+  return {
+    data: merged,
+    addedSamples: samples.filter((sample) => addedIds.has(sample.id)).length,
+    rejectedSamples: newSamples.length - trusted.length,
+    addedAttempts: newAttempts.length,
+  };
 }
 
 // ---------- Settings (saved separately, because they belong to this laptop) ----------

@@ -2,7 +2,7 @@
  * camera.js
  * ---------
  * Everything about "seeing" the hand:
- *   1. Turning the laptop webcam on (with friendly messages if it fails) and off.
+ *   1. Turning the camera on (with friendly messages if it fails) and off.
  *   2. Loading MediaPipe's Hand Landmarker from our own /vendor and /models
  *      folders (so it works with no internet).
  *   3. Asking MediaPipe for the 21 hand points in the current video frame.
@@ -27,7 +27,7 @@ export function friendlyCameraError(error) {
     return 'Camera permission was denied. Click the camera icon at the right end of the address bar, choose "Allow", then press "Try the camera again".';
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-    return 'No camera was found. Plug in a webcam (or open the laptop lid), then press "Try the camera again".';
+    return 'No camera was found. Plug one in (or open the laptop lid), then press "Try the camera again".';
   }
   if (name === 'NotReadableError' || name === 'AbortError') {
     return 'The camera is busy. Close other apps that might be using it (Zoom, Teams, FaceTime, another browser tab), then press "Try the camera again".';

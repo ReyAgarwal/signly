@@ -189,7 +189,7 @@ test('export then import round-trips, and merging skips duplicates', () => {
     samples: [fakeSample('A', 'a1'), fakeSample('B', 'b1')],
     bestScores: { easy: 10, medium: 90, hard: 0 },
   })).data;
-  const merged = mergeData(current, incoming);
+  const merged = mergeData(current, incoming, () => true);
   assert.equal(merged.addedSamples, 1);
   assert.equal(merged.data.samples.length, 2);
   assert.deepEqual(merged.data.bestScores, { easy: 10, medium: 90, hard: 0 });
@@ -198,4 +198,41 @@ test('export then import round-trips, and merging skips duplicates', () => {
 test('an old saved "bestSpellScore" becomes the Medium best score', () => {
   const text = JSON.stringify({ samples: [fakeSample('A', 'a1')], bestSpellScore: 70 });
   assert.equal(parseImportJson(text).data.bestScores.medium, 70);
+});
+
+// ---------- Imports follow the same safety rules as learning ----------
+
+/**
+ * Makes pretend saved data with some learned samples.
+ * @param {number} count - How many samples of A.
+ * @param {string} prefix - Start of each sample's id.
+ * @returns {Object} The data.
+ */
+function dataWithSamples(count, prefix) {
+  const samples = [];
+  for (let i = 0; i < count; i++) {
+    samples.push({ id: prefix + i, letter: 'A', features: new Array(63).fill(0), source: 'learned', time: i });
+  }
+  return { ...emptyData(), samples };
+}
+
+test('importing keeps at most 30 learned samples per letter, newest first', () => {
+  const merged = mergeData(emptyData(), dataWithSamples(50, 'x'), () => true);
+  assert.equal(merged.data.samples.length, 30);
+  assert.equal(merged.addedSamples, 30);
+  assert.ok(merged.data.samples.some((s) => s.id === 'x49'));
+  assert.ok(!merged.data.samples.some((s) => s.id === 'x0'));
+});
+
+test('importing leaves out samples the real signers do not agree with', () => {
+  const merged = mergeData(emptyData(), dataWithSamples(10, 'x'), (sample) => sample.id === 'x3');
+  assert.deepEqual(merged.data.samples.map((s) => s.id), ['x3']);
+  assert.equal(merged.rejectedSamples, 9);
+});
+
+test('importing keeps at most 5,000 attempts, dropping the oldest', () => {
+  const attempts = Array.from({ length: 5200 }, (_, i) => ({ letter: 'A', correct: true, mode: 'learn', time: i }));
+  const merged = mergeData(emptyData(), { ...emptyData(), attempts }, () => true);
+  assert.equal(merged.data.attempts.length, 5000);
+  assert.equal(merged.data.attempts[0].time, 200);
 });

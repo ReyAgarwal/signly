@@ -16,8 +16,8 @@ Our event theme is about improving how people learn and practice skills. A good 
 
 | Screen | What it does |
 |--------|--------------|
-| Home | A short introduction to fingerspelling next to an example lesson for A, a beginner's intro to ASL, how a lesson goes, and a list of where to go next (with keyboard keys). |
-| Alphabet | Every letter with a labeled diagram you can drag to turn (like in Learn), short numbered steps, a warning about the letter it's most often confused with, and a Practice button. J and Z have an arrow showing the movement, with a dot where it starts. You can print the chart. A second tab has a reading quiz: Signly shows a hand and you pick the letter from four choices, which are usually look-alikes. |
+| Home | A short introduction next to the letters A, S, and L, a beginner's intro to ASL, how a lesson goes, and a list of where to go next (with keyboard keys). |
+| Alphabet | Every letter with a color-coded diagram you can drag to turn (like in Learn), short numbered steps, a warning about the letter it's most often confused with, and a Practice button. J and Z have an arrow showing the movement, with a dot where it starts. You can print the chart. A second tab has a reading quiz: Signly shows a hand and you pick the letter from four choices, which are usually look-alikes. |
 | Learn | Laid out to fit on one laptop screen: the camera with the letter and its steps under it on the left, and the drawing, live hint, and buttons on the right. Go through the alphabet in order, or build a practice set. For a set, you pick letters (or a preset like M and N, or your weakest letters), choose how many times to do each one, and get a summary at the end showing which ones took extra tries. Every letter comes with numbered steps, a diagram you can drag to rotate (with a finger color key under it), and live hints. The finger you need to fix turns red on the video and on the diagram. |
 | Spell | Type a word or sentence, like your name, and Signly walks you through it one letter at a time. It moves on when the camera sees the right letter. |
 | Challenge | A timed game where you spell words. Easy is 2 to 3 letter words in 90 seconds. Medium is 3 to 4 letters in 60 seconds for double points. Hard is 4 to 6 letters in 45 seconds for triple points, with no picture hints. |
@@ -50,7 +50,7 @@ The design record is in `DESIGN.md`. In short: the five finger colors from the l
 
 We drew the hand diagrams with our own code instead of copying a chart. To keep them realistic, the base of the thumb is drawn as part of the palm (the fleshy pad below a real thumb), so only the part of the thumb you can actually see sticks out, and nails are drawn as pale tints instead of dark rings. `handPoses.js` describes each letter with a few numbers (how far each finger bends, where the thumb points, how the hand is turned). `handModel.js` builds a 3D hand from those numbers, and `diagram.js` draws it as a right hand the way you'd see it in the mirror video. You can drag a diagram to look at it from another side.
 
-Then we compared every diagram with the real signers. The finger bends are all within the range real people use. Thumb positions were fitted to the real data, except for M, N, and T, where the thumb is hidden under the fingers and the camera can't see it, so we followed the ASL definition instead. Y was fitted to the average of 247 real Y signs. When we show the coach its own drawings, it recognizes 21 of the 24. The three it misses are N, S, and T, the same fist letters it mixes up for real people. `tests/diagram-accuracy.test.js` checks all of this every time the tests run.
+Then we compared every diagram with the real signers. The finger bends are all within the range real people use. Thumb positions were fitted to the real data, except for M, N, and T, where the thumb is hidden under the fingers and the camera can't see it, so we followed the ASL definition instead. Y was fitted to the average of 247 real Y signs. When we show the coach its own drawings, it recognizes 22 of the 24. The two it misses are N and T (it reads both as M), fist letters it also mixes up for real people. `tests/diagram-accuracy.test.js` checks all of this every time the tests run.
 
 P gave us the most trouble. It's the K handshape with the wrist bent down, and we redrew it several times. The last fix came from a teammate who pointed out that from the camera's side, P's thumb is hidden behind the middle finger, while our side view showed it on top. The real signers' data agreed: the thumb tip was behind the middle finger in 68% of 250 P signs, and behind the index in 77% of Q signs. So P and Q are now drawn from the camera's view, at the angle that best matches the real signers' average hand, with the thumb at its true depth. P's caption says the index points toward the camera, because from the front it looks short. C, O, and X are drawn from the side, since that's the angle where their shape makes sense, and their diagrams say "Drawn from the side." You can always drag a diagram to look at it from another angle.
 
@@ -91,7 +91,7 @@ The tests use Node's built-in test runner, so there's nothing to install.
 node --test          # or: npm test
 ```
 
-There are 110 tests in `tests/`. None of them need a camera, because `tests/helpers/fakeHand.js` builds pretend hands with exact finger bends.
+None of the tests in `tests/` need a camera, because `tests/helpers/fakeHand.js` builds pretend hands with exact finger bends.
 
 | Test file | What it checks |
 |-----------|----------------|
@@ -104,8 +104,11 @@ There are 110 tests in `tests/`. None of them need a camera, because `tests/help
 | `drill-quiz.test.js` | Practice sets (repeats, never the same letter twice in a row, the summary) and reading quiz questions |
 | `facts-streak.test.js` | Fun facts without repeats, the practice streak, "practice next" suggestions, and the J and Z data |
 | `handModel.test.js` | The 3D diagram hand: bone lengths, rotations, the thumb touching the fingertip in F, O, D, and W, and drawing order |
-| `diagram-accuracy.test.js` | Diagram finger bends match real signers, the coach recognizes at least 20 of the 24 diagrams, and Y's thumb angle matches real signers |
-| `letters-labels.test.js` | Every letter has short steps, the fact-checked details are there, R crosses the right way, and finger labels never overlap or cover the hand |
+| `diagram-accuracy.test.js` | Diagram finger bends match real signers, the coach recognizes at least 21 of the 24 diagrams, and Y's thumb angle matches real signers |
+| `letters.test.js` | Every letter has short steps, the fact-checked details are there, and R crosses the right way |
+| `learn-mode.test.js` | The Learn screen on a pretend page: what gets recorded, and when the hint is neutral, a fix, or correct |
+| `challenge-mode.test.js` | The Challenge clock: it waits for "get ready", runs without camera pictures, and pauses when the camera is off |
+| `evaluate.test.js` | The counting in the accuracy report (`tools/evaluate.mjs`) |
 | `keyboard-settings.test.js` | Which key does what on each screen, not stealing keys from text boxes, and saving settings |
 | `features-reference-learning.test.js` | The feature vector, the real-signer data, the keep-learning safety rules, and the leave-one-person-out test |
 
@@ -130,7 +133,7 @@ js/
   letters.js                The letters, the steps for each one, and common mix-ups
   handPoses.js              Diagram recipes: finger bends, thumb, and hand angle for each letter
   handModel.js              Turns a recipe into a 3D hand (21 points) using rotations
-  diagram.js                Draws the 3D hand as an SVG picture, with finger colors and name tags
+  diagram.js                Draws the 3D hand as an SVG picture, with finger colors
   draw.js                   Draws the live hand skeleton over the video, with the red finger
   games.js                  Challenge rules: word list, difficulty levels, timer, scoring
   drill.js                  Practice sets: repeated letters, look-alike groups, the summary

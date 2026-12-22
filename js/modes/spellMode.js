@@ -55,24 +55,25 @@ export function createSpellMode(app) {
   /**
    * Shows a message in the hint area.
    * @param {string} text - The message.
-   * @param {boolean} isGood - True for green (encouraging), false for red (fix something).
+   * @param {''|'fix'|'good'} kind - '' = neutral, 'fix' = something to change (red),
+   *   'good' = it looks right (green).
    * @returns {void}
    */
-  function setHint(text, isGood) {
+  function setHint(text, kind = '') {
     hintText.textContent = text;
-    hintText.className = isGood ? 'hint good' : 'hint';
+    hintText.className = ('hint ' + kind).trim();
   }
 
   /**
    * Like setHint, but doesn't cover up a recent "that looked like X" message.
    * @param {string} text - The message.
-   * @param {boolean} isGood - True for green, false for red.
+   * @param {''|'fix'|'good'} kind - See setHint.
    * @param {number} nowMs - performance.now() time.
    * @returns {void}
    */
-  function setLiveHint(text, isGood, nowMs) {
+  function setLiveHint(text, kind, nowMs) {
     if (nowMs >= keepMessageUntilMs) {
-      setHint(text, isGood);
+      setHint(text, kind);
     }
   }
 
@@ -141,11 +142,11 @@ export function createSpellMode(app) {
 
     if (step.kind === 'motion') {
       byId('spell-mixup').textContent = '';
-      setHint(step.letter + ' is signed with a movement, so the coach can\'t check it yet. Practice it, then press Skip (→).', true);
+      setHint(step.letter + ' is signed with a movement, so the coach can\'t check it yet. Practice it, then press Skip (→).');
       return;
     }
     byId('spell-mixup').textContent = LETTER_MIXUPS[step.letter];
-    setHint('Make the letter ' + step.letter + ' and hold it steady.', true);
+    setHint('Make the letter ' + step.letter + ' and hold it steady.');
   }
 
   /**
@@ -197,7 +198,7 @@ export function createSpellMode(app) {
     byId('spell-current-letter').textContent = '✓';
     byId('spell-step').textContent = 'Finished';
     setMeter(byId('spell-hold-bar'), 0);
-    setHint('Done! You signed ' + signed + ' of ' + steps.length + ' letters. Type a new phrase, or press Start over.', true);
+    setHint('Done! You signed ' + signed + ' of ' + steps.length + ' letters. Type a new phrase, or press Start over.', 'good');
     showSuccessBurst('You spelled it!');
   }
 
@@ -242,14 +243,14 @@ export function createSpellMode(app) {
     const correct = lockedLetter === target;
     app.recordAttempt(target, correct, 'spell');
     if (!correct) {
-      setHint('That looked like ' + lockedLetter + '. Check the picture and try again.', false);
+      setHint('That looked like ' + lockedLetter + '. Check the picture and try again.', 'fix');
       keepMessageUntilMs = performance.now() + WRONG_MESSAGE_MS;
       return;
     }
     app.learnFrom(hand, target, lockedLetter);
     progress[position] = 'done';
     renderPhrase();
-    setHint('Yes! That\'s ' + target + '.', true);
+    setHint('Yes! That\'s ' + target + '.', 'good');
     waitingToAdvance = true;
     advanceTimer = setTimeout(() => completeCurrentLetter('done'), NEXT_LETTER_DELAY_MS);
   }
@@ -369,7 +370,7 @@ export function createSpellMode(app) {
 
       if (!hand || !guess) {
         seeingText.textContent = '';
-        setLiveHint('Show your hand to the camera.', false, nowMs);
+        setLiveHint('Show your hand to the camera.', '', nowMs);
         showDiagram(null);
         return { highlightFinger: null };
       }
@@ -385,14 +386,14 @@ export function createSpellMode(app) {
 
       if (guess.letter === step.letter && guess.confidence >= app.minConfidence) {
         hints.reset();
-        setLiveHint('Looks like ' + step.letter + '! Hold it steady...', true, nowMs);
+        setLiveHint('Looks like ' + step.letter + '! Hold it steady...', 'good', nowMs);
         showDiagram(null);
         return { highlightFinger: null };
       }
 
       // Otherwise compare finger bends with the real signers' template and coach one finger.
       const fix = hints.update(findFingerToFix(hand.bends, template.bends));
-      setLiveHint(hintMessage(fix), false, nowMs);
+      setLiveHint(hintMessage(fix), 'fix', nowMs);
       const highlightFinger = fix ? fix.finger : null;
       showDiagram(highlightFinger);
       return { highlightFinger };
