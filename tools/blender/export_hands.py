@@ -87,7 +87,9 @@ def main():
     scene = bpy.context.scene
     hand, skeleton = bpy.data.objects['Hand'], bpy.data.objects['Skeleton']
     mesh = hand.data
-    faces = [tuple(face.vertices) for face in mesh.polygons]
+    down_the_arm = read_fact(mesh, 'down_the_arm')
+    # The arm goes last. It's partly see-through, so whatever is behind it has to be drawn first.
+    faces = sorted((tuple(face.vertices) for face in mesh.polygons), key=lambda face: max(down_the_arm[list(face)]) > ARM_FADE[0])
     # Graphics cards only draw triangles, so cut each four-sided face in two.
     triangles = [corner for a, b, c, d in faces for corner in (a, b, c, a, c, d)]
 
@@ -95,7 +97,7 @@ def main():
         read_fact(mesh, 'finger'),
         np.clip(read_fact(mesh, 'past_color_line') + 0.5, 0, 1) * 255,  # 127 is exactly on the line
         read_fact(mesh, 'is_nail') * 255,
-        np.clip((ARM_FADE[1] - read_fact(mesh, 'down_the_arm')) / (ARM_FADE[1] - ARM_FADE[0]), 0, 1) * 255,
+        np.clip((ARM_FADE[1] - down_the_arm) / (ARM_FADE[1] - ARM_FADE[0]), 0, 1) * 255,
     ], -1)
 
     positions, skins, joints = [], [], {}

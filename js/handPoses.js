@@ -38,9 +38,9 @@
  * @returns {{spread:number, flex:number[]}} The finger pose.
  */
 function curled(spread = 0) {
-  // About 205 degrees in total, which matches real signers' fists (measured
-  // from the reference data); a tighter curl looked unnatural.
-  return { spread, flex: [75, 85, 45] };
+  // Tight enough that the fingertips reach the palm. With less bend, you could see through the
+  // fist from the side. The middle joint bends the most, like in a real fist.
+  return { spread, flex: [76, 112, 40] };
 }
 
 /**
@@ -54,13 +54,23 @@ function straight(spread = 0) {
 }
 
 /**
- * A finger folded down but held loosely (for example, ring and pinky held by
- * the thumb in U, V, and R). Real signers fold these less than in a fist.
+ * A finger folded down but held a little loosely (for example, ring and pinky held by
+ * the thumb in U, V, and R).
  * @param {number} spread - Sideways tilt in degrees.
  * @returns {{spread:number, flex:number[]}} The finger pose.
  */
 function folded(spread = 0) {
-  return { spread, flex: [70, 75, 25] };
+  return { spread, flex: [78, 106, 32] };
+}
+
+/**
+ * A finger draped down over the thumb (M and N).
+ * @param {number} spread - Sideways tilt in degrees.
+ * @param {number} lean - How far the thumb pushes it sideways, in degrees.
+ * @returns {{spread:number, lean:number, flex:number[]}} The finger pose.
+ */
+function draped(spread, lean) {
+  return { spread, lean, flex: [70, 88, 38] };
 }
 
 /**
@@ -81,20 +91,18 @@ function bent(spread, knuckle, middle, top) {
  * folding backward). tests/handModel.test.js checks this for every letter.
  *
  * Where the thumb-tip "reach" numbers come from:
- *   - A, K, X: FITTED by tools/fit-diagrams.mjs, which searched for the spot whose
- *     distances to the fingertips and knuckles best match the average of the real
- *     signers in data/reference-hands.json.
- *   - E, H, I, M, N, R, S, T, U, V, W: set by hand from the ASL definition (what the thumb
- *     covers, or where it peeks out). We used to fit most of these too. But where the thumb
- *     crosses other fingers, MediaPipe guesses its depth, so the average thumb went
- *     THROUGH the fingers. The flat drawing hid that, and the 3D one shows it.
- *     tests/hand3d.test.js checks that no thumb passes through a finger.
+ *   - K: FITTED by tools/fit-diagrams.mjs, which searched for the spot whose distances to the
+ *     fingertips and knuckles best match the average of the real signers.
+ *   - A, E, H, I, M, N, R, S, T, U, V, W, X, Z: found by a search with rules: the thumb touches what the
+ *     ASL definition says, goes through nothing, and bends like a real one. We used to fit most of
+ *     these too. But where the thumb crosses other fingers, MediaPipe guesses its depth, so the
+ *     average thumb went THROUGH the fingers. Then we compared each one with photos of real
+ *     signers. tests/hand3d.test.js keeps the rules true.
  */
 
 /**
- * Thumb tucked under the fingers, with only the end of its tip showing (M, N, T).
- * For M and N the tip points toward the camera, so it shows as a small round
- * nub (with a nail) in the gap between two fingers.
+ * For the flat backup drawing: the thumb is tucked under the fingers, and only the end of its tip
+ * shows, in the gap between two fingers (M, N, T).
  */
 const TIP_PEEKS_OUT = ['behind', 'behind', 'peek'];
 
@@ -110,7 +118,7 @@ export const LETTER_POSES = {
     view: [['y', -5]],
     fingers: { index: curled(-3), middle: curled(0), ring: curled(3), pinky: curled(6) },
     // Thumb straight up against the SIDE of the index finger (not across the front).
-    thumb: { base: [-0.3, 0.75, 0.8], reach: [-2.3, 3.95, 0.8] },
+    thumb: { base: [-0.6, 0.75, 0.3], reach: [-2.2, 4.3, 1.2], bend: [-1, 0, 0.2] },
   },
   B: {
     view: FACING_YOU,
@@ -157,13 +165,13 @@ export const LETTER_POSES = {
     // The U handshape turned sideways: index and middle point across your body,
     // and the thumb holds down the ring and pinky fingers.
     view: [['y', 180], ['z', 90], ['x', 35]],
-    fingers: { index: straight(-1), middle: straight(1), ring: bent(3, 80, 80, 30), pinky: bent(6, 80, 80, 30) },
-    thumb: { base: [0.35, 0.45, 1], reach: [0.35, 2.75, 3.0], layer: 'front' },
+    fingers: { index: straight(-1), middle: straight(1), ring: folded(3), pinky: folded(6) },
+    thumb: { base: [0.23, 0.73, 0.65], reach: [0.72, 2.74, 2.89], bend: [-0.99, 0.12, -0.07], layer: 'front' },
   },
   I: {
     view: FACING_YOU,
     fingers: { index: curled(-3), middle: curled(0), ring: curled(3), pinky: straight(6) },
-    thumb: { base: [0, 0.43, 1.09], reach: [-0.11, 3.03, 3.19], layer: 'front' },
+    thumb: { base: [-0.05, 0.51, 0.86], reach: [0.3, 2.75, 2.7], bend: [-0.96, -0.2, 0.19], layer: 'front' },
   },
   K: {
     view: FACING_YOU,
@@ -179,19 +187,17 @@ export const LETTER_POSES = {
   },
   M: {
     view: FACING_YOU,
-    // Index, middle, and ring drape over the thumb. The pinky leans away a little,
-    // and the thumb tip pokes out through the gap.
-    fingers: { index: { ...bent(-2, 70, 70, 30), lean: -7 }, middle: { ...bent(0, 70, 70, 30), lean: -7 }, ring: { ...bent(2, 70, 70, 30), lean: -7 }, pinky: { ...curled(8), lean: 12 } },
-    // Thumb tucked under three fingers; only its tip shows, between ring and pinky.
-    thumb: { base: [0.65, 0.51, 0.69], reach: [1.01, 3, 2.72], layer: TIP_PEEKS_OUT },
+    // Index, middle, and ring drape over the thumb, leaning a little toward it. The pinky is a tight curl.
+    fingers: { index: draped(-2, -11), middle: draped(0, -11), ring: draped(2, -11), pinky: { ...bent(5, 94, 100, 50), lean: 2 } },
+    // The thumb goes UNDER three fingers, and its tip comes up in the gap between ring and pinky.
+    thumb: { base: [0.42, 0.74, 0.53], reach: [0.91, 4.05, 1.49], bend: [0.38, -0.54, -0.7], layer: TIP_PEEKS_OUT },
   },
   N: {
     view: FACING_YOU,
-    // Index and middle drape over the thumb. The ring finger leans away a little,
-    // and the thumb tip pokes out through the gap.
-    fingers: { index: { ...bent(-2, 70, 70, 30), lean: -9 }, middle: { ...bent(0, 70, 70, 30), lean: -9 }, ring: { ...curled(3), lean: 9 }, pinky: { ...curled(6), lean: 6 } },
-    // Thumb tucked under two fingers; only its tip shows, between middle and ring.
-    thumb: { base: [0.32, 0.55, 0.83], reach: [0.07, 3.29, 2.75], layer: TIP_PEEKS_OUT },
+    // Index and middle drape over the thumb. Ring and pinky curl tightly and lean away from it.
+    fingers: { index: draped(-2, -10), middle: draped(0, -10), ring: { ...bent(2, 91, 100, 50), lean: 13 }, pinky: { ...bent(5, 91, 100, 50), lean: 13 } },
+    // The thumb goes UNDER two fingers, and its tip comes up in the gap between middle and ring.
+    thumb: { base: [0.44, 0.77, 0.46], reach: [0.26, 4.29, 1.61], bend: [-0.33, 0.86, -0.38], layer: TIP_PEEKS_OUT },
   },
   O: {
     // Seen from the side, like C, so you can compare them: here the fingertips
@@ -223,7 +229,7 @@ export const LETTER_POSES = {
     // signers' thumb tips are behind the index in 77% of 257 Q signs.
     view: [['x', 160], ['y', 25]],
     arm: [0.6, -1.2, 4.7],
-    fingers: { index: straight(0), middle: curled(0), ring: curled(3), pinky: curled(6) },
+    fingers: { index: straight(0), middle: folded(0), ring: folded(3), pinky: folded(6) },
     thumb: { base: [-0.3, 1, 0.75], middle: [0, 1, 0.3], tip: [0.05, 1, 0.1] },
   },
   R: {
@@ -233,36 +239,37 @@ export const LETTER_POSES = {
     // forward and the middle finger leans back over it (checked against
     // Lifeprint and against the depth of real signers' fingertips).
     // Spread wide enough at the tips that the X of the crossing is easy to see.
-    fingers: { index: bent(14, 14, 4, 0), middle: bent(-20, -4, 0, 0), ring: bent(3, 80, 80, 30), pinky: bent(6, 80, 80, 30) },
-    thumb: { base: [0.35, 0.45, 1], reach: [0.35, 2.75, 3.0], layer: 'front' },
+    fingers: { index: bent(10, 22, 4, 4), middle: bent(-16, -4, 18, 4), ring: folded(3), pinky: folded(6) },
+    thumb: { base: [0.23, 0.73, 0.65], reach: [0.72, 2.74, 2.89], bend: [-0.99, 0.12, -0.07], layer: 'front' },
   },
   S: {
     view: FACING_YOU,
     fingers: { index: curled(-3), middle: curled(0), ring: curled(3), pinky: curled(6) },
     // Thumb across the FRONT of the curled fingers.
-    thumb: { base: [0.12, 0.4, 1.15], reach: [0, 2.98, 3.16], layer: 'front' },
+    thumb: { base: [-0.05, 0.51, 0.86], reach: [0.3, 2.75, 2.7], bend: [-0.96, -0.2, 0.19], layer: 'front' },
   },
   T: {
     view: FACING_YOU,
-    fingers: { index: { ...bent(-3, 68, 75, 35), lean: -15 }, middle: { ...curled(0), lean: 3 }, ring: curled(3), pinky: curled(6) },
-    // Thumb tucked under the index finger; its tip pokes up between index and middle.
-    thumb: { base: [0, 0.8, 0.7], reach: [-0.85, 3.75, 2.75], layer: TIP_PEEKS_OUT },
+    // The index drapes over the thumb. The others curl tightly and lean away from it.
+    fingers: { index: { ...bent(-2, 60, 73, 55), lean: -12 }, middle: { ...bent(0, 94, 100, 50), lean: 6 }, ring: { ...bent(2, 94, 100, 50), lean: 6 }, pinky: { ...bent(5, 94, 100, 50), lean: 6 } },
+    // The thumb goes UNDER the index finger, and its tip comes up in the gap between index and middle.
+    thumb: { base: [-0.01, 1, 0.02], reach: [-0.87, 4.36, 1.68], bend: [-0.22, 0.57, 0.79], layer: TIP_PEEKS_OUT },
   },
   U: {
     view: FACING_YOU,
-    fingers: { index: straight(-1), middle: straight(1), ring: bent(3, 80, 80, 30), pinky: bent(6, 80, 80, 30) },
-    thumb: { base: [0.35, 0.45, 1], reach: [0.35, 2.75, 3.0], layer: 'front' },
+    fingers: { index: straight(-1), middle: straight(1), ring: folded(3), pinky: folded(6) },
+    thumb: { base: [0.23, 0.73, 0.65], reach: [0.72, 2.74, 2.89], bend: [-0.99, 0.12, -0.07], layer: 'front' },
   },
   V: {
     view: FACING_YOU,
-    fingers: { index: straight(-13), middle: straight(10), ring: bent(3, 80, 80, 30), pinky: bent(6, 80, 80, 30) },
-    thumb: { base: [0.35, 0.45, 1], reach: [0.35, 2.75, 3.0], layer: 'front' },
+    fingers: { index: straight(-13), middle: straight(10), ring: folded(3), pinky: folded(6) },
+    thumb: { base: [0.23, 0.73, 0.65], reach: [0.72, 2.74, 2.89], bend: [-0.99, 0.12, -0.07], layer: 'front' },
   },
   W: {
     view: FACING_YOU,
-    fingers: { index: straight(-14), middle: straight(0), ring: straight(12), pinky: bent(6, 60, 55, 20) },
+    fingers: { index: straight(-14), middle: straight(0), ring: straight(12), pinky: bent(6, 72, 100, 30) },
     // Thumb holds down the pinky.
-    thumb: { base: [0.09, 0.64, 0.79], reach: [0.67, 3.49, 1.29], layer: 'front' },
+    thumb: { base: [0.28, 0.89, 0.35], reach: [1, 2.76, 2.22], bend: [-0.04, 0.35, 0.94], layer: 'front' },
   },
   X: {
     // Seen three-quarters from the side, so you see both the hook of the index
@@ -270,7 +277,7 @@ export const LETTER_POSES = {
     view: [['y', -60], ['x', 12]],
     note: 'Drawn from the side',
     fingers: { index: bent(-3, 5, 65, 30), middle: curled(0), ring: curled(3), pinky: curled(6) },
-    thumb: { base: [-0.2, 0.4, 0.4], reach: [-2.15, 4.1, 1.25] },
+    thumb: { base: [-0.1, 0.57, 0.82], reach: [0.19, 2.71, 2.77], bend: [-0.92, -0.06, 0.37] },
   },
   Y: {
     // Fitted to the real signers' average Y (247 signs from 6 groups of people):
@@ -299,7 +306,7 @@ export const MOTION_POSES = {
     // The index finger points (like the number 1) and draws a Z in the air.
     view: FACING_YOU,
     fingers: { index: straight(-3), middle: curled(0), ring: curled(3), pinky: curled(6) },
-    thumb: { base: [0.24, 0.43, 1.13], reach: [-0.09, 2.96, 3.03], layer: 'front' },
+    thumb: { base: [-0.1, 0.57, 0.82], reach: [0.19, 2.71, 2.77], bend: [-0.92, -0.06, 0.37], layer: 'front' },
     motion: { from: 8, offset: [0.25, -0.2], path: [[0, 0], [2.7, 0], [0.5, 2.4], [3.1, 2.4]] },
   },
 };

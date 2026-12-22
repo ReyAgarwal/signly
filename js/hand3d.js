@@ -168,6 +168,8 @@ function setUpStudio(about, shapes) {
   }
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST); // whatever is closer covers what's behind it
+  gl.enable(gl.BLEND); // lets the hand show through where the arm fades out
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.enable(gl.CULL_FACE); // lets us draw only the front or only the back of the skin
 
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
@@ -232,10 +234,10 @@ export function drawHand(letter, options) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // Mirroring a triangle turns it inside out, so tell the graphics card which side is the front.
   gl.frontFace(options.flipX ? gl.CW : gl.CCW);
-  // First the outline: a slightly bigger, dark hand, showing only its inside. The real hand
-  // covers all of it except a thin edge.
-  drawTriangles(gl.FRONT, OUTLINE);
   drawTriangles(gl.BACK, 0);
+  // Then the outline: a slightly bigger, dark hand, showing only its inside. The real hand
+  // is in front of all of it except a thin edge.
+  drawTriangles(gl.FRONT, OUTLINE);
   return canvas.toDataURL();
 }
 

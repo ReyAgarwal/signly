@@ -77,6 +77,44 @@ test('the thumb is in front of the fingers it covers in S, I, U, V, and R', () =
   }
 });
 
+test('the crossed fingers in R pass each other instead of going through', () => {
+  const { landmarks } = buildHand(LETTER_POSES.R);
+  const along = (first, share) => { // 0 = knuckle, 3 = fingertip
+    const bone = Math.min(2, Math.floor(share));
+    return landmarks[first + bone].map((value, axis) => value + (landmarks[first + bone + 1][axis] - value) * (share - bone));
+  };
+  for (let i = 0.45; i <= 3; i += 0.05) { // closer to the knuckles than this, fingers share skin
+    for (let j = 0.45; j <= 3; j += 0.05) {
+      const other = along(FIRST_POINT.middle, j);
+      const distance = Math.hypot(...along(FIRST_POINT.index, i).map((value, axis) => value - other[axis]));
+      assert.ok(distance > 0.93 - SOFT, 'the fingers are only ' + distance.toFixed(2) + ' apart');
+    }
+  }
+});
+
+test('fists are closed: curled fingertips reach the palm, so you cannot see through from the side', () => {
+  const curledFingers = { A: ['index', 'middle', 'ring', 'pinky'], G: ['middle', 'ring', 'pinky'], I: ['index', 'middle', 'ring'], L: ['middle', 'ring', 'pinky'], S: ['index', 'middle', 'ring', 'pinky'], V: ['ring', 'pinky'], X: ['middle', 'ring', 'pinky'] };
+  const PALM_FRONT = 0.5; // the palm is about 1 thick, and z = 0 is its middle
+  for (const [letter, fingers] of Object.entries(curledFingers)) {
+    const { landmarks } = buildHand({ ...LETTER_POSES[letter], view: [] });
+    for (const finger of fingers) {
+      const gap = landmarks[FIRST_POINT[finger] + 3][2] - FINGER_RADIUS[finger][3] - PALM_FRONT;
+      assert.ok(gap < 0.7, letter + ': the ' + finger + ' fingertip is ' + gap.toFixed(2) + ' from the palm');
+    }
+  }
+});
+
+test('in M, N, and T the thumb goes under the fingers, and its tip comes up in the right gap', () => {
+  for (const [letter, covering, next] of [['T', 'index', 'middle'], ['N', 'middle', 'ring'], ['M', 'ring', 'pinky']]) {
+    const { landmarks } = buildHand({ ...LETTER_POSES[letter], view: [] });
+    const joint = (finger, number) => landmarks[FIRST_POINT[finger] + number];
+    const [thumbJoint, tip] = [landmarks[3], landmarks[4]];
+    assert.ok(thumbJoint[2] < joint(covering, 1)[2], letter + ': the thumb is in front of the ' + covering);
+    assert.ok(tip[0] > joint(covering, 1)[0] && tip[0] < joint(next, 1)[0], letter + ': the tip is in the wrong gap');
+    assert.ok(tip[1] > joint(next, 1)[1], letter + ': the tip does not come up between the knuckles');
+  }
+});
+
 const about = JSON.parse(readFileSync(new URL('../data/hands3d.json', import.meta.url), 'utf8'));
 const shapes = readFileSync(new URL('../data/hands3d.bin', import.meta.url));
 

@@ -709,9 +709,9 @@ the average of the real signers:
 
 - **Finger bends:** the first version drew fists much tighter than real people
   make them (253° vs. about 205°) and over-bent the thumb. We loosened them.
-- **Thumb position:** for A, K, and X, a program tried thousands of thumb-tip spots and kept the one
-  that best matches the real signers. Where the thumb crosses
-  other fingers, MediaPipe has to guess its depth, so those letters follow the ASL definition.
+- **Thumb position:** we first moved each thumb to the average of the real signers. But where the thumb crosses other
+  fingers, MediaPipe has to guess its depth. So for most letters, a program now searches for a spot where the thumb touches what the ASL
+  definition says, goes through nothing, and bends like a real one.
 - **Direction:** the real data showed X is turned the same way as C. **P** is
   the K handshape with the wrist bent down: the **middle finger points to the
   floor**, the **index points toward the camera** (a right-handed signer points
@@ -721,9 +721,14 @@ the average of the real signers:
   three middle fingers fold loosely (about 170° of bend, like real signers),
   and the hand tilts slightly toward the pinky. A test checks the thumb angle
   stays within 10° of the real signers.
-- **Final check:** the coach (trained on real signers) recognizes **21 of the
-  24 drawings** as the right letter. The 3 it misses are N, S, and T. Those are
-  fist letters it also mixes up for real people.
+- **Fists:** ours used to be loose, to match how MediaPipe measures real fists. But from the side you could see
+  through them. Now the fingertips reach the palm, and the bends are still within 70° of the real average.
+- **Photos:** we compared every letter with photos of two real signers. That showed M, N, and T were wrong: the thumb ran up
+  the front of the hand, but it should go under the fingers, with only its tip coming up in the gap.
+- **Other angles:** we looked at every letter from seven directions. That's how we found the hollow fists, that R's crossed fingers cut
+  into each other, and that W's pinky stuck out.
+- **Final check:** the coach (trained on real signers) recognizes **all 24 drawings** as the right letter. It was 21 before these fixes.
+  T is the weakest, with 46% of the vote.
 - **J and Z** get a diagram of their starting handshape plus a **bold arrow**
   (an SVG "path") showing the movement: a dot marks where the fingertip starts,
   a white edge keeps the arrow visible on top of the hand, and the J hook is a

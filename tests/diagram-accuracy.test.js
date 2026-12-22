@@ -6,7 +6,7 @@
  * For each letter we compare the diagram (js/handPoses.js) with the average
  * of the real signers in data/reference-hands.json:
  *   1. Each finger (index to pinky) must be bent about as much as real signers bend it.
- *   2. The coach (k-NN trained on real signers) should recognize most diagrams
+ *   2. The coach (k-NN trained on real signers) should recognize every diagram
  *      as the right letter.
  * If someone changes a recipe and the drawing drifts away from how real people
  * sign, these tests fail. See tools/fit-diagrams.mjs for a detailed report.
@@ -76,7 +76,7 @@ test('every diagram bends each finger about as much as real signers do', () => {
   assert.deepEqual(problems, [], 'Diagram finger bends far from real signers:\n' + problems.join('\n'));
 });
 
-test('the coach recognizes at least 21 of the 24 diagrams as the right letter', () => {
+test('the coach recognizes all 24 diagrams as the right letter', () => {
   const knowledge = buildKnowledge(reference.map((s) => ({ ...s, features: recognitionNumbers(featuresToPoints(s.features)) })));
   const wrong = [];
   for (const letter of STATIC_LETTERS) {
@@ -85,7 +85,7 @@ test('the coach recognizes at least 21 of the 24 diagrams as the right letter', 
       wrong.push(letter + '→' + guess.letter);
     }
   }
-  assert.ok(wrong.length <= 3, 'Too many diagrams look like a different letter: ' + wrong.join(', '));
+  assert.deepEqual(wrong, [], 'These diagrams look like a different letter: ' + wrong.join(', '));
 });
 
 /**
