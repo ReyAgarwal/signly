@@ -145,6 +145,9 @@ export const MEASURE_INFO = {
  */
 export const HIDDEN_THUMB_LETTERS = ['M', 'N', 'T'];
 
+/** Letters where all four fingers curl down. */
+export const FIST_LETTERS = ['A', 'E', 'M', 'N', 'S', 'T'];
+
 /** The checks for four curled fingers (a fist). */
 const FIST = ['hook_index', 'hook_middle', 'hook_ring', 'hook_pinky'];
 

@@ -165,8 +165,8 @@ directions attached to the palm (*across* = pinky knuckle → index knuckle,
 **cross product**), and for each point we ask "how far along each direction?"
 That's `dot(point, direction)`, the same math as projecting onto an axis.
 
-**How we chose this design:** we tested each idea on people the coach had
-**never seen** (see the fair accuracy test below). Plain coordinates: 69%. Palm
+**How we chose this design:** we tested each idea by hiding one group of signers at
+a time (see the fair accuracy test below). Plain coordinates: 69%. Palm
 point of view + direction: 74%. Adding bends, thumb distances, and crossing: **77%**.
 
 ---
@@ -211,25 +211,57 @@ Live hand: **(2, 2)**. Distances:
 | 5 (B) | √((2−5)² + (2−6)²) = √25 | 5.00 |
 
 With **k = 3**, the three closest are sample 2 (A), sample 1 (A), and sample 3 (B).
-Votes: A = 2, B = 1. **Answer: A**, confidence = 2 ÷ 3 = **67%**.
+Each neighbor's vote is **1 ÷ distance²**, so close hands count for much more:
+
+| Neighbor | Vote |
+|---|---|
+| sample 2 (A) | 1 ÷ 1.00 = 1.00 |
+| sample 1 (A) | 1 ÷ 2 = 0.50 |
+| sample 3 (B) | 1 ÷ 18 = 0.06 |
+
+A gets 1.50 of the 1.56 total. **Answer: A**, confidence = 1.50 ÷ 1.56 = **96%**.
+
+### The second look
+
+M and N differ only in the ring finger, so in the distance formula almost all of the
+86 numbers are noise. So after the vote, we take the **top two letters** and compare the
+hand again with just those two. This time each number is multiplied by its **importance**:
+
+```
+importance = (gap between the two letters' averages) ÷ (how much real signers vary)
+```
+
+**Example, R against U:** the crossing number is about -0.01 for R and 0.15 for U, and signers
+do it about the same way, so it counts a lot. How curled the pinky is doesn't differ
+between R and U, so it counts for almost nothing. The second look also uses the coach's own
+measurements from `measure.js` (thumb position, gaps between fingers, and so on).
+
+The final confidence is the average of the two looks.
+
+### Is it a letter at all?
+
+k-NN always finds a *nearest* letter, even for a hand scratching your nose. So for each
+letter we work out how far a real signer's hand **usually** is from the nearest hand of a
+different group. If your hand is more than **twice** that far away, the coach says "I
+don't see a letter I know yet."
+
+We tested this with 1,000 random hand poses. Before, 76% were accepted as some letter. Now 12% are.
 
 ### Our settings
 
-- **k = 5**: five neighbors vote. (An odd number makes ties less likely.)
-- **Confidence** = winning votes ÷ 5. So 5/5 = 100%, 4/5 = 80%, 3/5 = 60%.
-- A guess only "counts" if confidence is at least **60%** (3 of 5 agree).
-  Below that, the app shows "?" ("Not sure...").
-- **Tie-break:** if two letters get the same number of votes, the one with the
-  single closest sample wins.
+- **k = 9** neighbors vote.
+- A guess is **accepted** only if it has at least **half** the vote and passes the distance check.
 
-You can **watch k-NN work** in Free Sign mode: the "Nearest-neighbor votes"
-row shows each neighbor's vote as a dot, like `B ●●●●  D ●`.
+You can **watch k-NN work** in Free Sign mode: the "Nearest-neighbor votes" row shows
+each letter's share of the vote.
 
 ### Why k-NN?
 
 - **No training step.** Record a new sample and it's used instantly.
-- **Explainable.** "It found the 5 most similar real signers' hands and they voted."
-- **Fast enough.** About 6,000 distances (86 numbers each) per frame takes a few milliseconds.
+- **Explainable.** "It found the 9 most similar real signers' hands and they voted."
+- **Fast enough.** About 6,000 distances per frame takes about 1 ms on our laptop. Two tricks help: we stop
+  adding up a distance once it's already too big to matter, and we keep a short list of
+  the best 9 instead of sorting all 6,000.
 
 **Weakness:** letters that look almost the same (M/N, A/S/T/E) have samples
 that sit close together, so they get confused more. The accuracy test shows
@@ -248,20 +280,22 @@ B B B D B B B S B B B B ...
 We don't want the letter flickering, and we don't want a "D" to count just
 because one frame looked like D.
 
-### Trick 1: Majority vote over the last 10 frames
+### Trick 1: Majority vote over the last third of a second
 
-Keep the last 10 guesses (about 1/3 of a second). The most common guess wins,
-**but only if it has at least 60% of the votes** (6 of 10). That's the
-**stable letter**.
+Keep the guesses from the last 330 milliseconds (about 10 frames on a fast laptop). The
+most common guess wins, **but only if it has at least 60% of the votes**. That's
+the **stable letter**.
 
-| Last 10 guesses | Most common | Votes | Stable letter |
+| Recent guesses | Most common | Votes | Stable letter |
 |-----------------|-------------|-------|---------------|
 | B B B D B B B S B B | B | 8/10 | **B** |
 | B D S D B ? D B S ? | D or B | 3/10 | **none** (too mixed) |
 | (no hand) × 7, A × 3 | no hand | 7/10 | **none** |
 
-Low-confidence guesses (below 60%) are counted as "not sure", so they can't
-win the vote.
+We use time instead of a number of frames because a slow laptop sends fewer frames.
+"The last 10 frames" could be a whole second there, and everything would feel slow.
+
+Guesses that aren't accepted are counted as "not sure", so they can't win the vote.
 
 ### Trick 2: Hold for 0.5 seconds to lock in
 
@@ -275,6 +309,15 @@ To sign B again, change your hand and come back.
 **Double letters** (like the "OO" in BOOK): after a correct letter, if the
 *next* letter is the same, the game clears the vote history so you can just
 keep holding O and it locks in again.
+
+**Fair misses:** a wrong letter is only saved as a miss if the hand is **still** and the
+coach is at least 75% sure. Otherwise the mistake might be the coach's. After a miss, the
+"I think I got it right" button erases it. The coach never *learns* from that button,
+because an opinion isn't proof.
+
+**Left or right hand?** MediaPipe guesses again for every picture and sometimes flips for a
+moment, which mirrors the whole hand. `HandednessTracker` starts from your Right / Left
+setting and changes its mind only when the pictures keep disagreeing.
 
 **Get-ready pause:** when you pick a new letter in Learn mode or start the
 Spell game, nothing can lock for 1.5 seconds. Otherwise the shape you were
@@ -370,23 +413,27 @@ automatically get wider limits.
 
 1. **Can I see the hand?** If part of it is outside the picture, or it's too far
    away, say that. Blaming a finger would be a guess.
-2. **Do I know this mix-up?** If you want an A and k-NN sees an S, `PAIR_FIXES`
+2. **Is the palm edge-on** in a letter that should face the camera? Then the
+   fingers hide each other, so fix that before anything else. (One exception: if you make
+   a sideways H where a U belongs, "point up" is the better advice.)
+3. **Is the hand open where a fist belongs?** If three or more fingers are nearly straight,
+   say "Curl all four fingers down." "Move your thumb to the side of your fist"
+   makes no sense until there is a fist.
+4. **Do I know this mix-up?** If you want an A and k-NN sees an S, `PAIR_FIXES`
    says exactly what to do: "Move your thumb from the front of your fist to the
    side." First we check that your thumb really is closer to a typical S than to a
    typical A. If your thumb is already right, we don't blame it.
-3. **Is the palm edge-on** in a letter that should face the camera? Then the
-   fingers hide each other, so fix that before anything else.
-4. **What's furthest out of range?** `LETTER_CHECKS` lists what matters for each
+5. **What's furthest out of range?** `LETTER_CHECKS` lists what matters for each
    letter, most important first. The first check counts 1.5 times as much as a
    last one would.
-5. **Nothing?** Then say so: "I can't tell your M from an N yet."
+6. **Nothing?** Then say so: "I can't tell your M from an N yet."
 
 In M, N, and T the thumb is hidden, so MediaPipe is guessing where it is. For
 those, the coach says "I can't see a tucked thumb well, so check yours" and
 nothing turns red.
 
 To stop the advice from jumping around, the screen shows whichever advice won a
-**majority vote over the last 12 frames**, the same trick as smoothing.
+**majority vote over the last 0.4 seconds**, the same trick as smoothing.
 
 ### Choosing the pair fixes
 
@@ -406,7 +453,7 @@ part it blames. The signer being tested is always left out of the ranges.
 | Blames the right part, average of the 15 most common mix-ups | 36% | **85%** |
 | R made as a U | 0% | 90% |
 | A made as a T | 8% | 84% |
-| Blames something when a real signer was right but k-NN misread the sign | 83% | 68% |
+| Blames something when a real signer was right but k-NN misread the sign | 85% | 72% |
 
 **Limits, honestly:** We chose which measurement goes with each pair by looking at this same
 data, so the 85% is a little generous. These are correct signs of other letters, not
@@ -425,23 +472,28 @@ person so nobody dominates. Result: **6,036 hands, about 250 per letter, from at
 least 4 different people**. The answer key stores only numbers. `tools/README.md`
 shows every step.
 
-## The fair accuracy test: "leave one person out" (classifier.js → evaluateUnseenPeople)
+## The fair accuracy test: "leave one group out" (classifier.js → evaluateUnseenPeople)
 
-How well does the coach work for a **brand-new person**? We can't just test on
+How well does the coach work for a **new person**? We can't just test on
 random samples, because a person's own samples look almost identical to each
 other, which would be like peeking at the answer key. Instead:
 
-1. Pick one person. Hide **all** of their hands.
-2. Recognize each hidden hand using **only the other people's** hands.
-3. Repeat for every person, and add up the score.
+1. Pick one group. Hide **all** of its hands.
+2. Recognize each hidden hand using **only the other groups'** hands.
+3. Repeat for every group, and average the scores.
 
-Result: **76% overall** (54%–88% depending on the person). The report shows:
-- **Accuracy for each hidden person**
-- **Per-letter accuracy**: the hardest are P, X, R, and D
-- **Confusion matrix**: rows = the real letter, columns = the guess. Green
-  (diagonal) is correct; red is a mix-up, e.g. "R was mistaken for U 12 times"
+`docs/RESULTS.md` has the numbers. The report in the app shows each group, each letter, and
+a **confusion matrix**: rows = the real letter, columns = the guess. Green (diagonal) is
+correct; red is a mix-up.
 
-The mix-ups are the same letters people mix up: R/U, M/N, A/S/T/E, P/Q/X, C/O.
+**Be careful how you say it.** Dataset 1's three groups are three different people, so its
+score really is about new people. Dataset 2's three groups are sets of recordings
+that may share a person, so it might be a bit too high.
+
+**Did we fool ourselves?** If you try many settings and report the best score, the test
+helped you choose, so the score is too good. `tools/tune.mjs` checks this with **nested
+validation**: it chooses the settings without one group, and only then tests on it.
+
 The biggest way to improve would be more signers in the answer key.
 
 ## Keep learning, safely (learning.js)
@@ -453,7 +505,7 @@ sign when **all three** are true:
 1. You were asked for a letter (in Learn or Spell-a-Word),
 2. the coach locked in that same letter, and
 3. the **real signers alone** (nothing previously learned from you) agree
-   strongly: at least **4 of the 5** nearest neighbors.
+   strongly: at least **80%** of the vote.
 
 Rule 3 is the safety lock. A sign can only be learned if it already looks like
 the real signers' version, so learning just makes the coach recognize your
@@ -597,9 +649,9 @@ the average of the real signers:
   three middle fingers fold loosely (about 170° of bend, like real signers),
   and the hand tilts slightly toward the pinky. A test checks the thumb angle
   stays within 10° of the real signers.
-- **Final check:** the coach (trained on real signers) recognizes **22 of the
-  24 drawings** as the right letter. The 2 it misses are N and T, which it reads
-  as M. Those are fist letters it also mixes up for real people.
+- **Final check:** the coach (trained on real signers) recognizes **21 of the
+  24 drawings** as the right letter. The 3 it misses are N, S, and T. Those are
+  fist letters it also mixes up for real people.
 - **J and Z** get a diagram of their starting handshape plus a **bold arrow**
   (an SVG "path") showing the movement: a dot marks where the fingertip starts,
   a white edge keeps the arrow visible on top of the hand, and the J hook is a

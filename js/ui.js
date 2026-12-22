@@ -364,8 +364,7 @@ export function renderVotes(container, votes) {
   for (const vote of votes) {
     const chip = makeElement('span', 'vote');
     chip.append(vote.letter + ' ');
-    chip.append(makeElement('span', 'vote-dots', '●'.repeat(vote.votes)));
-    chip.setAttribute('aria-label', vote.letter + ': ' + vote.votes + ' votes');
+    chip.append(makeElement('span', 'vote-dots', formatPercent(vote.share)));
     container.append(chip);
   }
 }
@@ -595,14 +594,17 @@ export function renderProgress(attempts, bestScores, extras) {
 /**
  * Fills in the Accuracy Test results.
  * @param {HTMLElement} container - Where to show the results.
- * @param {Object} report - From evaluateAccuracy() in classifier.js.
+ * @param {Object} report - From evaluateUnseenPeople() in classifier.js.
  * @returns {void}
  */
 export function renderAccuracyReport(container, report) {
   container.replaceChildren();
   container.append(makeElement('p', 'feedback',
-    'Overall accuracy on people the coach had never seen: ' + formatPercent(report.accuracy)
-    + ' (' + report.correct + ' of ' + report.total + ' signs recognized correctly)'));
+    'Dataset 1, three different people: ' + formatPercent(datasetAccuracy(report.perGroup, 'ds1'))
+    + '. Dataset 2, three sets of recordings: ' + formatPercent(datasetAccuracy(report.perGroup, 'ds2')) + '.'));
+  container.append(makeElement('p', 'count-text',
+    'Out of ' + report.total + ' signs, ' + report.correct + ' were right. Only dataset 1 is known to be all different people. '
+    + 'Dataset 2\'s recordings may share a person, so its score may be a bit too high for someone new.'));
 
   // One row per person (or recording group) that was hidden during the test.
   if (report.perGroup) {
@@ -611,9 +613,9 @@ export function renderAccuracyReport(container, report) {
       const stats = report.perGroup[group];
       groupRows.push([describeGroup(group), stats.correct + ' / ' + stats.total, makeAccuracyBar(stats.correct / stats.total)]);
     }
-    container.append(makeElement('h3', '', 'Accuracy for each hidden person'));
+    container.append(makeElement('h3', '', 'Accuracy for each hidden group'));
     container.append(makeElement('p', 'count-text',
-      'Each row: that person\'s signs were hidden, and the coach had to recognize them using only everyone else.'));
+      'Each row: that group\'s signs were hidden, and the coach had to recognize them using only the other groups.'));
     container.append(makeTable(['Person / recording', 'Correct', 'Accuracy'], groupRows));
   }
 
@@ -645,6 +647,17 @@ export function renderAccuracyReport(container, report) {
   container.append(makeElement('p', 'count-text',
     'Rows = the real letter. Columns = what the coach guessed. Green = right, red = mix-up.'));
   container.append(makeConfusionMatrix(report.confusion));
+}
+
+/**
+ * Averages the accuracy of one dataset's groups.
+ * @param {Object<string,{total:number, correct:number}>} perGroup - From the report.
+ * @param {string} dataset - "ds1" or "ds2".
+ * @returns {number} The average, 0 to 1. Every group counts the same, even a small one.
+ */
+function datasetAccuracy(perGroup, dataset) {
+  const groups = Object.keys(perGroup).filter((group) => group.startsWith(dataset));
+  return groups.reduce((sum, group) => sum + perGroup[group].correct / perGroup[group].total, 0) / groups.length;
 }
 
 /**

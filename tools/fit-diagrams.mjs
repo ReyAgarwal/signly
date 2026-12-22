@@ -21,8 +21,8 @@ import { readFileSync } from 'node:fs';
 import { parseReferenceFile } from '../js/reference.js';
 import { featuresToPoints, normalizeHand } from '../js/landmarks.js';
 import { allFingerBends } from '../js/bends.js';
-import { handFeatures } from '../js/features.js';
-import { classify } from '../js/classifier.js';
+import { recognitionNumbers } from '../js/features.js';
+import { buildKnowledge, classify } from '../js/classifier.js';
 import { buildHand, buildFinger, buildThumb, PALM, BONE_LENGTHS } from '../js/handModel.js';
 import { LETTER_POSES } from '../js/handPoses.js';
 import { STATIC_LETTERS } from '../js/letters.js';
@@ -154,7 +154,7 @@ function diagramAsCameraHand(letter) {
 }
 
 const reference = parseReferenceFile(JSON.parse(readFileSync(new URL('../data/reference-hands.json', import.meta.url), 'utf8'))).samples;
-const pool = reference.map((s) => ({ letter: s.letter, features: handFeatures(featuresToPoints(s.features)) }));
+const knowledge = buildKnowledge(reference.map((s) => ({ ...s, features: recognitionNumbers(featuresToPoints(s.features)) })));
 
 let recognized = 0;
 for (const letter of STATIC_LETTERS) {
@@ -170,7 +170,7 @@ for (const letter of STATIC_LETTERS) {
   const diagram = buildHand(pose).landmarks;
   const bends = allFingerBends(diagram);
   const bendText = Object.keys(bends).map((f) => f + ' ' + Math.round(bends[f]) + '/' + Math.round(real.bends[f])).join(', ');
-  const guess = classify(handFeatures(diagramAsCameraHand(letter)), pool, 9);
+  const guess = classify(recognitionNumbers(diagramAsCameraHand(letter)), knowledge);
   if (guess.letter === letter) {
     recognized += 1;
   }

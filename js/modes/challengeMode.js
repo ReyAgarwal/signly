@@ -8,6 +8,7 @@
 
 import { LETTER_TIPS } from '../letters.js';
 import { LetterSmoother } from '../smoothing.js';
+import { countsAsMiss } from '../progress.js';
 import {
   chooseGameWords, createChallengeGame, currentWord, currentTargetLetter,
   submitLetter, goToNextWord, timeLeftMs, isGameOver, pauseGame, resumeGame, getDifficulty, POINTS_PER_LETTER, WORD_BONUS,
@@ -224,9 +225,10 @@ export function createChallengeMode(app) {
    * @param {string} letter - The locked-in letter.
    * @param {number} nowMs - Current performance.now() time.
    * @param {Object} hand - The hand at that moment (used for "keep learning").
+   * @param {Object} guess - What the coach sees at that moment.
    * @returns {void}
    */
-  function handleLock(letter, nowMs, hand) {
+  function handleLock(letter, nowMs, hand, guess) {
     const result = submitLetter(game, letter, nowMs);
     if (result.outcome === 'game-over') {
       return;
@@ -234,7 +236,9 @@ export function createChallengeMode(app) {
 
     // Progress is saved for the letter they were SUPPOSED to sign.
     const correct = result.outcome !== 'wrong';
-    app.recordAttempt(result.expected, correct, 'challenge');
+    if (correct || countsAsMiss(guess, hand)) {
+      app.recordAttempt(result.expected, correct, 'challenge');
+    }
     if (!correct) {
       say('That looked like ' + letter + '. The next letter is ' + result.expected + '.', 'bad');
       renderWord(true);
@@ -291,7 +295,7 @@ export function createChallengeMode(app) {
     enter() {
       showDifficulty();
       renderScoreboard(performance.now());
-      if (app.pool.length === 0) {
+      if (app.knowledge.samples.length === 0) {
         say('The coach has no reference hands loaded. Reload the page (see the message at the top).', 'bad');
       } else if (!game) {
         say('Pick a difficulty and press Start (or Enter).');
@@ -339,7 +343,7 @@ export function createChallengeMode(app) {
       const { smooth } = app.recognize(hand, smoother, nowMs);
       setMeter(byId('challenge-hold-bar'), smooth.holdProgress);
       if (smooth.lockedLetter) {
-        handleLock(smooth.lockedLetter, nowMs, hand);
+        handleLock(smooth.lockedLetter, nowMs, hand, guess);
       }
       return null;
     },

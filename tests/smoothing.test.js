@@ -8,9 +8,24 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { majorityVote, LetterSmoother } from '../js/smoothing.js';
+import { majorityVote, LetterSmoother, HintSmoother } from '../js/smoothing.js';
 
 const FRAME_MS = 33;
+
+/**
+ * Finds when a held letter locks in on a camera that sends pictures at some speed.
+ * @param {number} frameMs - Time between pictures.
+ * @returns {number} The time it locked, in milliseconds.
+ */
+function lockTime(frameMs) {
+  const smoother = new LetterSmoother();
+  for (let now = 0; now < 3000; now += frameMs) {
+    if (smoother.update('B', now).lockedLetter) {
+      return now;
+    }
+  }
+  return Infinity;
+}
 
 /**
  * Feeds a list of guesses into a smoother, one frame at a time.
@@ -46,15 +61,15 @@ test('majorityVote finds the most common label', () => {
 });
 
 test('a letter is not stable until enough of the window agrees', () => {
-  const smoother = new LetterSmoother({ windowSize: 10, minAgreement: 0.6, holdMs: 500 });
-  const { results } = feed(smoother, repeat('B', 6));
-  // Frames 1-5 are not enough (5/10 = 50%), frame 6 makes 60%.
-  assert.equal(results[4].stableLetter, null);
-  assert.equal(results[5].stableLetter, 'B');
+  const smoother = new LetterSmoother({ windowMs: 330, minAgreement: 0.6, holdMs: 500 });
+  const { results } = feed(smoother, repeat('B', 8));
+  // 60% of 330 ms is 198 ms. Frame 6 is at 165 ms (too soon), frame 7 is at 198 ms.
+  assert.equal(results[5].stableLetter, null);
+  assert.equal(results[6].stableLetter, 'B');
 });
 
 test('a letter locks in only after being held for the hold time', () => {
-  const smoother = new LetterSmoother({ windowSize: 10, minAgreement: 0.6, holdMs: 500 });
+  const smoother = new LetterSmoother({ windowMs: 330, minAgreement: 0.6, holdMs: 500 });
   const { results } = feed(smoother, repeat('B', 40));
   const lockFrames = results
     .map((result, index) => (result.lockedLetter ? index : -1))
@@ -62,15 +77,15 @@ test('a letter locks in only after being held for the hold time', () => {
 
   // Exactly one lock, even though B was held for 40 frames.
   assert.equal(lockFrames.length, 1);
-  // B becomes stable at frame 5 (time 165 ms), so it locks at 165 + 500 = 665 ms or later.
+  // B becomes stable at 198 ms, so it locks at 198 + 500 = 698 ms or just after.
   const lockTimeMs = lockFrames[0] * FRAME_MS;
-  assert.ok(lockTimeMs >= 665, `locked too early at ${lockTimeMs} ms`);
-  assert.ok(lockTimeMs <= 665 + FRAME_MS, `locked too late at ${lockTimeMs} ms`);
+  assert.ok(lockTimeMs >= 698, `locked too early at ${lockTimeMs} ms`);
+  assert.ok(lockTimeMs <= 698 + FRAME_MS, `locked too late at ${lockTimeMs} ms`);
   assert.equal(results[lockFrames[0]].lockedLetter, 'B');
 });
 
 test('holdProgress goes from 0 up to 1 while holding', () => {
-  const smoother = new LetterSmoother({ windowSize: 10, minAgreement: 0.6, holdMs: 500 });
+  const smoother = new LetterSmoother({ windowMs: 330, minAgreement: 0.6, holdMs: 500 });
   const { results } = feed(smoother, repeat('A', 30));
   assert.equal(results[0].holdProgress, 0);
   assert.ok(results[12].holdProgress > 0 && results[12].holdProgress < 1);
@@ -78,7 +93,7 @@ test('holdProgress goes from 0 up to 1 while holding', () => {
 });
 
 test('one wobbly frame does not break the hold', () => {
-  const smoother = new LetterSmoother({ windowSize: 10, minAgreement: 0.6, holdMs: 500 });
+  const smoother = new LetterSmoother({ windowMs: 330, minAgreement: 0.6, holdMs: 500 });
   const guesses = [...repeat('C', 10), 'O', ...repeat('C', 20)];
   const { results } = feed(smoother, guesses);
   const locks = results.filter((result) => result.lockedLetter === 'C');
@@ -87,7 +102,7 @@ test('one wobbly frame does not break the hold', () => {
 });
 
 test('switching letters restarts the hold timer and can lock the new letter', () => {
-  const smoother = new LetterSmoother({ windowSize: 10, minAgreement: 0.6, holdMs: 500 });
+  const smoother = new LetterSmoother({ windowMs: 330, minAgreement: 0.6, holdMs: 500 });
   const { results } = feed(smoother, [...repeat('A', 30), ...repeat('B', 30)]);
   const locked = results.map((result) => result.lockedLetter).filter((letter) => letter !== null);
   assert.deepEqual(locked, ['A', 'B']);
@@ -101,11 +116,28 @@ test('no hand (null) never locks', () => {
 });
 
 test('reset() lets the same letter lock again (needed for double letters like "BOOK")', () => {
-  const smoother = new LetterSmoother({ windowSize: 10, minAgreement: 0.6, holdMs: 500 });
+  const smoother = new LetterSmoother({ windowMs: 330, minAgreement: 0.6, holdMs: 500 });
   const first = feed(smoother, repeat('O', 30));
   assert.equal(first.results.filter((r) => r.lockedLetter === 'O').length, 1);
 
   smoother.reset();
   const second = feed(smoother, repeat('O', 30), first.endMs);
   assert.equal(second.results.filter((r) => r.lockedLetter === 'O').length, 1);
+});
+
+test('a slow camera locks in at about the same time as a fast one', () => {
+  // Times can only fall on a picture, so allow being off by up to two pictures.
+  assert.ok(Math.abs(lockTime(33) - lockTime(100)) <= 200, lockTime(33) + ' vs ' + lockTime(100));
+  assert.ok(Math.abs(lockTime(33) - lockTime(160)) <= 320, lockTime(33) + ' vs ' + lockTime(160));
+});
+
+test('the hint shown is the one that won the last 0.4 seconds', () => {
+  const smoother = new HintSmoother();
+  const thumb = { message: 'Move your thumb.' };
+  const ring = { message: 'Curl your ring finger.' };
+  for (let i = 0; i < 6; i++) {
+    smoother.update(thumb, i * FRAME_MS);
+  }
+  assert.equal(smoother.update(ring, 6 * FRAME_MS), thumb, 'one odd frame must not change the hint');
+  assert.equal(smoother.update(ring, 2000), ring, 'old hints are forgotten');
 });

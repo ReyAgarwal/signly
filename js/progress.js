@@ -46,6 +46,33 @@ export function addAttempt(attempts, attempt, maxAttempts = MAX_SAVED_ATTEMPTS) 
   return updated;
 }
 
+/** A wrong guess must win at least this share of the vote to count as a miss. */
+const MISS_CONFIDENCE = 0.75;
+
+/**
+ * Decides whether a wrong letter should be saved as a miss. Being strict here is only
+ * fair: if the hand is still moving, or the coach isn't very sure what it sees, the
+ * mistake might be the coach's.
+ * @param {{confidence:number}} guess - What the coach sees.
+ * @param {{isStill:boolean}} hand - The processed hand.
+ * @returns {boolean} True if it counts.
+ */
+export function countsAsMiss(guess, hand) {
+  return hand.isStill && guess.confidence >= MISS_CONFIDENCE;
+}
+
+/**
+ * Removes the newest miss for a letter (for the "I think I got it right" button).
+ * @param {Array<{letter:string, correct:boolean, mode:string}>} attempts - All attempts.
+ * @param {string} letter - The letter.
+ * @param {string} mode - Where it happened, e.g. "learn".
+ * @returns {Array<Object>} A new list without that miss (or the same list if there isn't one).
+ */
+export function removeLastMiss(attempts, letter, mode) {
+  const index = attempts.findLastIndex((one) => one.letter === letter && one.mode === mode && !one.correct);
+  return index === -1 ? attempts : attempts.toSpliced(index, 1);
+}
+
 /**
  * Turns a time into a calendar day label like "2026-11-23" (local time).
  * @param {number} timeMs - Milliseconds since 1970.

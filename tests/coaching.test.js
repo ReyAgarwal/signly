@@ -208,3 +208,22 @@ test('the video arrow stays inside the picture, even for a hand near the edge', 
   const { to } = placeArrow(pixels, 'sideways', false, { width: 640, height: 480 });
   assert.ok(to[0] < 640 * 0.9, String(to[0]));
 });
+
+test('an open hand where a fist belongs: curl the fingers first, before any thumb advice', () => {
+  for (const letter of ['A', 'E', 'M', 'N', 'S', 'T']) {
+    const correction = findCorrection({ points: diagramHand('B') }, letter, 'B', ranges);
+    assert.equal(correction.message, 'Curl all four fingers down.', letter);
+    assert.deepEqual(correction.fingers, ['index', 'middle', 'ring', 'pinky']);
+  }
+});
+
+test('real signers making a correct fist are almost never told to curl all four fingers', () => {
+  for (const letter of ['A', 'E', 'M', 'N', 'S', 'T']) {
+    const hands = samples.filter((sample) => sample.letter === letter);
+    const told = hands.filter((sample) => {
+      const correction = findCorrection({ points: featuresToPoints(sample.features) }, letter, null, ranges);
+      return correction?.problem === 'open-hand';
+    });
+    assert.ok(told.length / hands.length < 0.05, letter + ': ' + told.length + ' of ' + hands.length);
+  }
+});

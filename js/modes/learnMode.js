@@ -18,14 +18,15 @@
 
 import { STATIC_LETTERS, LETTER_MIXUPS } from '../letters.js';
 import { LetterSmoother } from '../smoothing.js';
-import { createLiveCoach } from '../liveCoach.js';
+import { createLiveCoach, describeGuess } from '../liveCoach.js';
+import { countsAsMiss } from '../progress.js';
 import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
 import {
-  createDrill, currentDrillLetter, recordDrillSign, skipDrillLetter, isDrillDone, summarizeDrill,
+  createDrill, currentDrillLetter, recordDrillSign, undoDrillMiss, skipDrillLetter, isDrillDone, summarizeDrill,
   DRILL_PRESETS, MIN_REPEATS, MAX_REPEATS,
 } from '../drill.js';
 import {
-  byId, makeElement, setMeter, renderLetterGrid, showSuccessBurst, formatPercent, renderSteps,
+  byId, makeElement, setMeter, renderLetterGrid, showSuccessBurst, renderSteps,
 } from '../ui.js';
 
 /** After picking a letter, give the user this long to get their hand ready. */
@@ -60,6 +61,7 @@ export function createLearnMode(app) {
   const seeingText = byId('learn-seeing');
   const diagram = byId('learn-diagram');
   const autoAdvanceBox = byId('learn-auto-advance');
+  const disputeButton = byId('learn-dispute');
 
   /**
    * Shows a message in the hint area.
@@ -194,6 +196,7 @@ export function createLearnMode(app) {
     targetLetter = letter;
     smoother.reset();
     coach.reset();
+    disputeButton.hidden = true;
     setMeter(byId('learn-hold-bar'), 0);
     seeingText.textContent = '';
     // Without this pause, whatever shape the hand is ALREADY holding would
@@ -400,11 +403,16 @@ export function createLearnMode(app) {
    * Handles a letter that just locked in.
    * @param {string} lockedLetter - The letter the smoother locked in.
    * @param {Object} hand - The hand at that moment (used for "keep learning").
+   * @param {Object} guess - What the coach sees at that moment.
    * @returns {void}
    */
-  function handleLock(lockedLetter, hand) {
+  function handleLock(lockedLetter, hand, guess) {
     const correct = lockedLetter === targetLetter;
+    if (!correct && !countsAsMiss(guess, hand)) {
+      return;
+    }
     app.recordAttempt(targetLetter, correct, 'learn');
+    disputeButton.hidden = correct;
     if (!correct) {
       if (practice === 'set' && drill) {
         recordDrillSign(drill, false);
@@ -465,6 +473,13 @@ export function createLearnMode(app) {
     startDrill(STATIC_LETTERS.filter((letter) => chosenLetters.has(letter)));
   });
   byId('learn-set-end').addEventListener('click', showDrillSummary);
+  disputeButton.addEventListener('click', () => {
+    app.forgiveLastMiss(targetLetter, 'learn');
+    if (practice === 'set' && drill) {
+      undoDrillMiss(drill);
+    }
+    disputeButton.hidden = true;
+  });
   byId('learn-summary-again').addEventListener('click', () => startDrill(drill.letters));
   byId('learn-summary-missed').addEventListener('click', () => startDrill(summarizeDrill(drill).needsWork));
   byId('learn-summary-new').addEventListener('click', () => setPractice('set'));
@@ -550,13 +565,13 @@ export function createLearnMode(app) {
         return null;
       }
 
-      seeingText.textContent = 'I see: ' + guess.letter + ' (' + formatPercent(guess.confidence) + ' confident)';
+      seeingText.textContent = describeGuess(guess);
       if (smooth.lockedLetter) {
-        handleLock(smooth.lockedLetter, hand);
+        handleLock(smooth.lockedLetter, hand, guess);
       }
 
       // Signing the right letter? Then nothing to fix, just encouragement.
-      const looksRight = guess.letter === targetLetter && guess.confidence >= app.minConfidence;
+      const looksRight = guess.letter === targetLetter && guess.accepted;
       if (looksRight) {
         coach.reset();
         showLooksRight(smooth.holdProgress);
@@ -565,7 +580,7 @@ export function createLearnMode(app) {
       }
 
       // Otherwise say the one thing to fix, and show it on the diagram and the video.
-      const advice = coach.advise(hand, targetLetter, guess);
+      const advice = coach.advise(hand, targetLetter, guess, nowMs);
       setHint(advice.text, advice.kind);
       showDiagram(advice.correction);
       return advice.correction;

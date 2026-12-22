@@ -5,13 +5,26 @@
  * coaching.js what to fix, keeps the answer steady, and says what to show.
  */
 
+import { MIN_CONFIDENCE } from './classifier.js';
 import { HintSmoother } from './smoothing.js';
 import { findCorrection, correctionMessage } from './coaching.js';
 
 /**
+ * Describes what the coach sees, for the small line under the hint.
+ * @param {{letter:string, confidence:number, known:boolean}} guess - From classify().
+ * @returns {string} For example "I see: B (92% sure)".
+ */
+export function describeGuess(guess) {
+  if (!guess.known) {
+    return 'I don\'t see a letter I know yet.';
+  }
+  return 'I see: ' + guess.letter + ' (' + Math.round(guess.confidence * 100) + '% sure)';
+}
+
+/**
  * Creates a live coach for one screen.
  * @param {Object} app - Shared app helpers and data (see main.js). Uses app.ranges.
- * @returns {{reset:function():void, advise:function(Object, string, Object):Object}} The coach.
+ * @returns {{reset:function():void, advise:function(Object, string, Object, number):Object}} The coach.
  */
 export function createLiveCoach(app) {
   const steadyHint = new HintSmoother();
@@ -27,13 +40,14 @@ export function createLiveCoach(app) {
      * @param {Object} hand - The processed hand (see buildHand in main.js).
      * @param {string} target - The letter the user is trying to make.
      * @param {{letter:string, confidence:number}} guess - What k-NN sees.
+     * @param {number} nowMs - The current time.
      * @returns {{text:string, kind:''|'fix', correction:Object|null}}
      *   text = the sentence, kind = how the hint should look, correction = what to draw.
      */
-    advise(hand, target, guess) {
+    advise(hand, target, guess, nowMs) {
       // A guess with few votes isn't a real sighting of that letter, so don't use it.
-      const seen = guess.confidence >= app.minConfidence ? guess.letter : null;
-      const correction = steadyHint.update(findCorrection(hand, target, seen, app.ranges));
+      const seen = guess.confidence >= MIN_CONFIDENCE ? guess.letter : null;
+      const correction = steadyHint.update(findCorrection(hand, target, seen, app.ranges), nowMs);
       return {
         text: correctionMessage(correction, target, seen),
         // Red means "this is wrong." If the coach isn't sure, the hint stays neutral.

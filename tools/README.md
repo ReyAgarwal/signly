@@ -36,24 +36,9 @@ Full citations are in `data/ATTRIBUTION.md`.
    with the real signers (finger bends, thumb position, and whether the coach recognizes
    the drawing) and fits thumb positions. See `js/handPoses.js` for which values it set.
 
-## Results (November 2026)
+## Results
 
-**Fair test, "leave one person out":** each person's hands were hidden and recognized
-using only everyone else's.
-
-| Hidden person / recording | Accuracy |
-|---------------------------|----------|
-| Dataset 1, person 1 | 87% |
-| Dataset 1, person 2 | 71% |
-| Dataset 1, person 3 | 73% |
-| Dataset 2, main recordings | 87% |
-| Dataset 2, test photos | 88% |
-| Dataset 2, evaluation videos (small, side-on, partly cut-off hands) | 54% |
-| **Overall** | **76%** |
-
-Hardest letters: P (47%), X (59%), R (60%), D (66%). The most common mix-ups are
-R↔U, M↔N, A/S/T/E, P↔Q↔X, and C↔O. Those are the same letters people mix up, because
-they differ only by small details like where the thumb is tucked.
+**Accuracy:** see `docs/RESULTS.md`.
 
 **Feature design:** we tried several ways of describing a hand. Plain coordinates
 scored 69%. Measuring the hand from the palm's own point of view, plus its direction,
@@ -61,15 +46,17 @@ scored 74%. Adding finger bends, thumb-tip distances, and a "crossed fingers" me
 scored 77%. That last design is what `js/features.js` uses.
 
 **Diagrams vs. real signers:** after tuning, every diagram's finger bends are within
-70° of the real average, and the coach recognizes 22 of the 24 drawings as the right
-letter. The 2 it doesn't are N and T (fist letters with a hidden thumb, which the coach
-also mixes up for real people).
+70° of the real average, and the coach recognizes 21 of the 24 drawings as the right
+letter. The 3 it doesn't are N, S, and T (fists where the thumb is hidden or squeezed in,
+which the coach also mixes up for real people).
 
 ## Measuring the app
 
-These don't change anything. The first results are in `docs/BASELINE.md`.
+These don't change anything. The first results are in `docs/BASELINE.md`, and the current ones are in `docs/RESULTS.md`.
 
 - `evaluate.mjs`: the full accuracy report, using every hand (`npm run evaluate`).
+- `tune.mjs`: checks whether choosing our settings made the accuracy look better than it is (nested validation).
+- `random-hands.mjs`: makes the random poses that `evaluate.mjs` checks are NOT accepted.
 - `evaluate-coaching.mjs`: when someone makes the wrong letter, does the coach name the right thing to fix?
 - `measure-download.mjs`: how much a first visit downloads.
 - `benchmark.html`: how fast each step runs on this computer. It needs the camera and one hand in view.

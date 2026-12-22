@@ -26,12 +26,12 @@ function openLearn(t, settings = {}) {
   Object.assign(app.settings, settings);
   const learn = createLearnMode(app);
   learn.enter();
-  const sign = (letter, ms) => {
+  const sign = (letter, ms, hand = FAKE_HAND) => {
     app.sees = letter;
     for (let passed = 0; passed < ms; passed += 33) {
       now += 33;
       t.mock.timers.tick(33);
-      learn.onFrame(letter ? FAKE_HAND : null, now);
+      learn.onFrame(letter ? hand : null, now);
     }
   };
   return { find, app, learn, sign };
@@ -53,10 +53,33 @@ test('before the user does anything, the hint is neutral, not an error', (t) => 
 
 test('a correction is marked "fix" and a correct sign is marked "good"', (t) => {
   const { find, sign } = openLearn(t);
-  sign('S', 300);
+  sign('S', 500);
   assert.equal(find('learn-hint').className, 'hint fix');
-  sign('A', 300);
+  sign('A', 500);
   assert.equal(find('learn-hint').className, 'hint good');
   sign(null, 300);
   assert.equal(find('learn-hint').className, 'hint', '"Show your hand" is not a mistake');
+});
+
+test('a wrong sign only counts as a miss if the hand is still and the coach is confident', (t) => {
+  const { app, sign } = openLearn(t);
+  sign('S', 2600, { ...FAKE_HAND, isStill: false });
+  assert.deepEqual(app.attempts, [], 'the hand was still moving');
+  app.confidence = 0.6;
+  sign('B', 1500);
+  assert.deepEqual(app.attempts, [], 'the coach was not very sure');
+  app.confidence = 1;
+  sign('S', 1500);
+  assert.deepEqual(app.attempts, [{ letter: 'A', correct: false, mode: 'learn' }]);
+});
+
+test('"I think I got it right" appears after a miss and erases it', (t) => {
+  const { find, app, sign } = openLearn(t);
+  assert.equal(find('learn-dispute').hidden, true);
+  sign('S', 2600);
+  assert.equal(app.attempts.length, 1);
+  assert.equal(find('learn-dispute').hidden, false);
+  find('learn-dispute').click();
+  assert.equal(app.attempts.length, 0);
+  assert.equal(find('learn-dispute').hidden, true);
 });

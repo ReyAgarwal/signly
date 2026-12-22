@@ -13,7 +13,8 @@
  *
  * Words used in the report:
  *   right        the letter with the most votes is the correct letter
- *   sure         at least 3 of the 5 neighbors agree. The app ignores a guess
+ *   sure         the letter won at least half the vote AND the hand is close enough to
+ *                real hands (classifier.js calls this "accepted"). The app ignores a guess
  *                that isn't sure, so this is what a user would really see.
  *   false reject a correct sign the app would NOT accept (wrong or not sure)
  *   false accept a DIFFERENT letter's sign that the app would accept as this one
@@ -24,18 +25,25 @@
  * include the same person, so hiding one of them might not hide that person.
  * Hiding all of dataset 2 does.
  *
- * One warning: the feature weights in features.js were chosen with this same
- * test, so these scores may be a little higher than for a truly new person.
+ * It also checks hands that should NOT be accepted: random poses, and letters the
+ * coach was never shown.
+ *
+ * One warning: some settings were chosen with this same test, so these scores may be
+ * a little higher than for a truly new person. tools/tune.mjs measures how much.
  */
 
 import { readFileSync } from 'node:fs';
 import { parseReferenceFile } from '../js/reference.js';
 import { featuresToPoints } from '../js/landmarks.js';
-import { handFeatures } from '../js/features.js';
-import { classify, evaluateUnseenPeople, listConfusions } from '../js/classifier.js';
+import { recognitionNumbers } from '../js/features.js';
+import { buildKnowledge, classify, evaluateUnseenPeople, listConfusions } from '../js/classifier.js';
+import { makeRandomHands } from './random-hands.mjs';
 
-/** Same rule as MIN_CONFIDENCE in main.js: 3 of the 5 neighbors must agree. */
-const SURE_CONFIDENCE = 0.6;
+/** How many random poses to try. */
+const RANDOM_HANDS = 1000;
+
+/** In the hidden-letter test, check every 4th hand (it's slow, because the coach is rebuilt each time). */
+const HIDDEN_LETTER_STEP = 4;
 
 /**
  * Finds which dataset a group belongs to.
@@ -48,15 +56,15 @@ const datasetOf = (group) => group.slice(0, 3);
 const CONFUSIONS_TO_SHOW = 15;
 
 /**
- * Loads the real signers' hands as k-NN samples (86 numbers each).
+ * Loads the real signers' hands as k-NN samples.
  * @returns {Array<{letter:string, group:string, features:number[]}>} The samples.
  */
-function loadSamples() {
+export function loadSamples() {
   const file = JSON.parse(readFileSync(new URL('../data/reference-hands.json', import.meta.url), 'utf8'));
   return parseReferenceFile(file).samples.map((sample) => ({
     letter: sample.letter,
     group: sample.group,
-    features: handFeatures(featuresToPoints(sample.features)),
+    features: recognitionNumbers(featuresToPoints(sample.features)),
   }));
 }
 
@@ -70,10 +78,10 @@ function loadSamples() {
 export function guessEveryHand(samples, hideTogether = (group) => group) {
   const results = [];
   for (const hiddenSet of new Set(samples.map((sample) => hideTogether(sample.group)))) {
-    const others = samples.filter((sample) => hideTogether(sample.group) !== hiddenSet);
+    const others = buildKnowledge(samples.filter((sample) => hideTogether(sample.group) !== hiddenSet));
     for (const sample of samples.filter((s) => hideTogether(s.group) === hiddenSet)) {
       const guess = classify(sample.features, others);
-      results.push({ group: sample.group, actual: sample.letter, guess: guess.letter, sure: guess.confidence >= SURE_CONFIDENCE });
+      results.push({ group: sample.group, actual: sample.letter, guess: guess.letter, sure: guess.accepted });
     }
   }
   return results;
@@ -114,6 +122,40 @@ export function falseAcceptRate(results, letter) {
  */
 export function average(numbers) {
   return numbers.reduce((sum, n) => sum + n, 0) / numbers.length;
+}
+
+/**
+ * How many random hand poses would the app accept as some letter?
+ * @param {Array<Object>} samples - All samples.
+ * @returns {number} The fraction, 0 to 1.
+ */
+function randomAcceptRate(samples) {
+  const knowledge = buildKnowledge(samples);
+  const hands = makeRandomHands(RANDOM_HANDS);
+  return hands.filter((points) => classify(recognitionNumbers(points), knowledge).accepted).length / hands.length;
+}
+
+/**
+ * Takes one letter at a time away from the coach. How often does it accept that
+ * letter's hands as some OTHER letter? (The signer is left out too.) This is a hard
+ * test, because most letters have a look-alike.
+ * @param {Array<Object>} samples - All samples.
+ * @returns {number} The fraction, 0 to 1.
+ */
+function hiddenLetterAcceptRate(samples) {
+  let accepted = 0;
+  let total = 0;
+  for (const letter of new Set(samples.map((sample) => sample.letter))) {
+    for (const group of new Set(samples.map((sample) => sample.group))) {
+      const knowledge = buildKnowledge(samples.filter((s) => s.letter !== letter && s.group !== group));
+      const hands = samples.filter((s) => s.letter === letter && s.group === group);
+      for (let i = 0; i < hands.length; i += HIDDEN_LETTER_STEP) {
+        accepted += classify(hands[i].features, knowledge).accepted ? 1 : 0;
+        total += 1;
+      }
+    }
+  }
+  return accepted / total;
 }
 
 /**
@@ -189,6 +231,10 @@ function main() {
     console.log(letter.padEnd(6) + String(s.total).padStart(7) + '   ' + percent(s.right) + '         '
       + percent(1 - s.sureAndRight) + '         ' + percent(falseAcceptRate(results, letter)));
   }
+
+  console.log('\nHANDS THAT SHOULD NOT BE ACCEPTED\n');
+  console.log('random poses accepted as a letter:             ' + percent(randomAcceptRate(samples)));
+  console.log('letters it was never shown, accepted as another:' + percent(hiddenLetterAcceptRate(samples)));
 
   console.log('\nTOP ' + CONFUSIONS_TO_SHOW + ' MIX-UPS\n');
   console.log('signed -> guessed   times   share of that letter\'s hands');

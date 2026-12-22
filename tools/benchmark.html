@@ -44,9 +44,9 @@
     import { startCamera, stopCamera, createHandTracker, detectHand, friendlyCameraError } from './js/camera.js';
     import { loadReferenceHands } from './js/reference.js';
     import { normalizeHand, featuresToPoints } from './js/landmarks.js';
-    import { handFeatures } from './js/features.js';
+    import { recognitionNumbers } from './js/features.js';
     import { buildLetterRanges } from './js/coaching.js';
-    import { classify } from './js/classifier.js';
+    import { buildKnowledge, classify } from './js/classifier.js';
 
     /** How many pictures to time for each step. */
     const FRAMES = 300;
@@ -128,10 +128,10 @@
     /**
      * Does what the app does for every camera picture, and times each step.
      * @param {Object} tracker - From createHandTracker().
-     * @param {Array<Object>} pool - The real signers' hands.
+     * @param {Object} knowledge - What the coach knows (from buildKnowledge).
      * @returns {Promise<Object>} A list of times for each step, plus how many pictures were skipped.
      */
-    async function timeFrames(tracker, pool) {
+    async function timeFrames(tracker, knowledge) {
       const times = { detect: [], features: [], knn: [], all: [] };
       let skipped = 0;
       let lastCount = null;
@@ -144,9 +144,9 @@
         let finished = detected;
         if (hand) {
           const points = normalizeHand(hand.landmarks, { aspectRatio: video.videoWidth / video.videoHeight, handedness: hand.handedness });
-          const features = handFeatures(points);
+          const features = recognitionNumbers(points);
           described = performance.now();
-          classify(features, pool);
+          classify(features, knowledge);
           finished = performance.now();
         }
         if (i >= WARM_UP_FRAMES) {
@@ -211,7 +211,9 @@
       const reference = await loadReferenceHands();
       report('  load the real signers\' hands:         ' + Math.round(performance.now() - started) + ' ms');
       started = performance.now();
-      const pool = reference.samples.map((s) => ({ letter: s.letter, features: handFeatures(featuresToPoints(s.features)) }));
+      const knowledge = buildKnowledge(reference.samples.map((s) => ({
+        letter: s.letter, group: s.group, features: recognitionNumbers(featuresToPoints(s.features)),
+      })));
       buildLetterRanges(reference.samples);
       report('  work out their features and averages: ' + Math.round(performance.now() - started) + ' ms');
 
@@ -224,12 +226,12 @@
       report('its very first picture:                 ' + Math.round(performance.now() - started) + ' ms');
 
       report('\nEVERY FRAME (' + FRAMES + ' camera pictures, ' + video.videoWidth + ' x ' + video.videoHeight + ')');
-      const frames = await timeFrames(tracker, pool);
+      const frames = await timeFrames(tracker, knowledge);
       report('found a hand in ' + frames.all.length + ' of ' + FRAMES + ', skipped ' + frames.skipped + ' camera pictures');
       if (frames.all.length > 0) {
         report('MediaPipe, hand in view: ' + describe(frames.detect));
         report('normalize and features:  ' + describe(frames.features));
-        report('k-NN (' + pool.length + ' hands):       ' + describe(frames.knn));
+        report('k-NN (' + knowledge.samples.length + ' hands):       ' + describe(frames.knn));
         report('all steps together:      ' + describe(frames.all));
       }
       report('MediaPipe, no hand:      ' + describe(await timeEmptyPictures(tracker)));

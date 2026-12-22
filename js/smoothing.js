@@ -3,29 +3,47 @@
  * ------------
  * Makes the recognized letter steady instead of flickery.
  *
- * The camera gives us about 30 pictures (frames) per second, and k-NN
- * guesses a letter for each one. Hands wobble, so the raw guesses can jump
- * around: "B B B D B B B S B B". Two tricks calm this down:
+ * The camera sends up to 30 pictures (frames) per second, and k-NN guesses a
+ * letter for each one. Hands wobble, so the raw guesses can jump around:
+ * "B B B D B B B S B B". Two tricks calm this down:
  *
- *   1. MAJORITY VOTE: look at the last 10 guesses and pick the most common
- *      one. It only counts as "stable" if it wins at least 60% of them.
+ *   1. MAJORITY VOTE: look at the guesses from the last third of a second and pick
+ *      the most common one. It only counts as "stable" if it wins at least 60%.
  *   2. HOLD TO LOCK: the stable letter must stay the same for 0.5 seconds
  *      before we "lock it in" (accept it as the user's answer). The lock
  *      fires only ONCE per hold, so holding "B" for 3 seconds still counts
  *      as one "B".
  *
+ * Everything is measured in TIME, not in frames. A slow laptop might only manage 10
+ * frames a second, and "the last 10 frames" would then be a whole second.
+ *
  * Time is passed in as a number (milliseconds) instead of read from the
  * clock, which makes this file easy to unit test.
  */
 
-/** How many recent guesses take part in the vote (about 1/3 second of video). */
-export const DEFAULT_WINDOW_SIZE = 10;
+/** How far back the vote looks, in milliseconds. */
+export const DEFAULT_WINDOW_MS = 330;
 
 /** How much of the window must agree for a letter to be "stable" (60%). */
 export const DEFAULT_MIN_AGREEMENT = 0.6;
 
 /** How long (ms) a stable letter must be held before it locks in. */
 export const DEFAULT_HOLD_MS = 500;
+
+/**
+ * Adds something to a list of recent things and drops the ones that are too old.
+ * @param {Array<{value:*, timeMs:number}>} recent - The list (changed in place).
+ * @param {*} value - What to add.
+ * @param {number} nowMs - The current time.
+ * @param {number} windowMs - How far back to remember.
+ * @returns {void}
+ */
+function remember(recent, value, nowMs, windowMs) {
+  recent.push({ value, timeMs: nowMs });
+  while (nowMs - recent[0].timeMs > windowMs) {
+    recent.shift();
+  }
+}
 
 /**
  * Finds the most common value in a list.
@@ -57,12 +75,12 @@ export function majorityVote(labels) {
 export class LetterSmoother {
   /**
    * Creates a smoother.
-   * @param {{windowSize?:number, minAgreement?:number, holdMs?:number}} options
-   *   windowSize = guesses in the vote, minAgreement = fraction that must agree,
+   * @param {{windowMs?:number, minAgreement?:number, holdMs?:number}} options
+   *   windowMs = how far back the vote looks, minAgreement = fraction that must agree,
    *   holdMs = how long to hold before locking.
    */
   constructor(options = {}) {
-    this.windowSize = options.windowSize ?? DEFAULT_WINDOW_SIZE;
+    this.windowMs = options.windowMs ?? DEFAULT_WINDOW_MS;
     this.minAgreement = options.minAgreement ?? DEFAULT_MIN_AGREEMENT;
     this.holdMs = options.holdMs ?? DEFAULT_HOLD_MS;
     this.reset();
@@ -90,12 +108,8 @@ export class LetterSmoother {
    *   lockedLetter = a letter ONLY on the one frame it locks in, otherwise null.
    */
   update(letter, nowMs) {
-    this.recentGuesses.push(letter);
-    if (this.recentGuesses.length > this.windowSize) {
-      this.recentGuesses.shift();
-    }
-
-    const stableLetter = this.findStableLetter();
+    remember(this.recentGuesses, letter, nowMs, this.windowMs);
+    const stableLetter = this.findStableLetter(nowMs);
 
     // If the stable letter changed, restart the hold timer.
     if (stableLetter !== this.currentLetter) {
@@ -122,36 +136,36 @@ export class LetterSmoother {
 
   /**
    * Runs the majority vote over the recent guesses.
+   * @param {number} nowMs - The current time.
    * @returns {string|null} The stable letter, or null if no letter wins enough votes.
    */
-  findStableLetter() {
-    const vote = majorityVote(this.recentGuesses);
-
-    // We divide by the FULL window size (not by how many guesses we have so
-    // far). That way the very first frame can't count as "100% agreement".
-    const agreement = vote.count / this.windowSize;
-    if (vote.label === null || agreement < this.minAgreement) {
+  findStableLetter(nowMs) {
+    // Don't decide from the very first pictures: one guess out of one is "100%
+    // agreement". Wait until the guesses cover 60% of the window.
+    const watchedMs = nowMs - this.recentGuesses[0].timeMs;
+    if (watchedMs < this.windowMs * this.minAgreement) {
       return null;
     }
-    return vote.label;
+    const vote = majorityVote(this.recentGuesses.map((guess) => guess.value));
+    return vote.count / this.recentGuesses.length >= this.minAgreement ? vote.label : null;
   }
 }
 
-/** How many recent frames vote on which correction to show. */
-export const DEFAULT_HINT_WINDOW = 12;
+/** How far back the vote on which correction to show looks, in milliseconds. */
+export const DEFAULT_HINT_WINDOW_MS = 400;
 
 /**
  * Keeps the coach's advice steady. Each frame might suggest a different fix, so we
- * show whichever one won the most recent frames (the same majority-vote idea as
+ * show whichever one won the last 0.4 seconds (the same majority-vote idea as
  * LetterSmoother).
  */
 export class HintSmoother {
   /**
    * Creates a hint smoother.
-   * @param {number} windowSize - How many recent frames vote.
+   * @param {number} windowMs - How far back the vote looks.
    */
-  constructor(windowSize = DEFAULT_HINT_WINDOW) {
-    this.windowSize = windowSize;
+  constructor(windowMs = DEFAULT_HINT_WINDOW_MS) {
+    this.windowMs = windowMs;
     this.reset();
   }
 
@@ -166,16 +180,15 @@ export class HintSmoother {
   /**
    * Adds this frame's correction and returns the steady one.
    * @param {{message:string}|null} correction - This frame's suggestion (from coaching.js).
+   * @param {number} nowMs - The current time.
    * @returns {Object|null} The correction that won the vote.
    */
-  update(correction) {
-    this.recent.push(correction);
-    if (this.recent.length > this.windowSize) {
-      this.recent.shift();
-    }
+  update(correction, nowMs) {
+    remember(this.recent, correction, nowMs, this.windowMs);
+    const recent = this.recent.map((one) => one.value);
     // Two corrections are "the same" if they say the same thing.
-    const winner = majorityVote(this.recent.map((one) => one?.message ?? null)).label;
+    const winner = majorityVote(recent.map((one) => one?.message ?? null)).label;
     // Return the newest one with that message.
-    return this.recent.findLast((one) => (one?.message ?? null) === winner) ?? null;
+    return recent.findLast((one) => (one?.message ?? null) === winner) ?? null;
   }
 }

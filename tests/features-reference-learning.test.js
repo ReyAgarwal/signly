@@ -11,7 +11,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { handFeatures, palmFrame, FEATURE_LENGTH } from '../js/features.js';
+import { handFeatures, recognitionNumbers, FEATURE_LENGTH } from '../js/features.js';
+import { palmFrame } from '../js/palm.js';
+import { measureHand } from '../js/measure.js';
 import { parseReferenceFile } from '../js/reference.js';
 import { shouldLearn, addLearnedSample, countLearned, LEARNED_PER_LETTER } from '../js/learning.js';
 import { evaluateUnseenPeople } from '../js/classifier.js';
@@ -39,6 +41,14 @@ test('the feature vector has 86 numbers, all real', () => {
   const features = handFeatures(normalizeHand(makeFakeHand({ bends: { index: 40 } })));
   assert.equal(features.length, FEATURE_LENGTH);
   assert.ok(features.every(Number.isFinite));
+});
+
+test('recognitionNumbers adds the coach\'s measurements after the 86', () => {
+  const points = normalizeHand(makeFakeHand({ bends: { index: 40 } }));
+  const numbers = recognitionNumbers(points);
+  assert.equal(numbers.length, FEATURE_LENGTH + Object.keys(measureHand(points)).length);
+  assert.ok(numbers.every(Number.isFinite));
+  assert.ok(Math.abs(numbers[0] - handFeatures(points)[0]) < 1e-6);
 });
 
 test('the palm frame directions are 1 unit long and at right angles', () => {
@@ -129,14 +139,16 @@ test('evaluateUnseenPeople never lets a person be compared with their own sample
   // Person "p1" signs A at (0,0) and B at (10,10). Person "p2" signs them the
   // same way. Person "p3" is the only one with a C, so with p3 hidden, C can't
   // possibly be recognized: the test must count it as wrong.
+  // The recognizer expects at least 86 numbers, so fill the rest with zeros.
+  const pad = (x, y) => [x, y, ...new Array(FEATURE_LENGTH - 2).fill(0)];
   const samples = [];
   for (const group of ['p1', 'p2']) {
     for (let i = 0; i < 3; i++) {
-      samples.push({ group, letter: 'A', features: [0, i * 0.1] });
-      samples.push({ group, letter: 'B', features: [10, 10 + i * 0.1] });
+      samples.push({ group, letter: 'A', features: pad(0, i * 0.1) });
+      samples.push({ group, letter: 'B', features: pad(10, 10 + i * 0.1) });
     }
   }
-  samples.push({ group: 'p3', letter: 'C', features: [50, 50] });
+  samples.push({ group: 'p3', letter: 'C', features: pad(50, 50) });
   const report = evaluateUnseenPeople(samples, { k: 3 });
   assert.equal(report.perGroup.p1.correct, report.perGroup.p1.total);
   assert.equal(report.perGroup.p3.correct, 0);

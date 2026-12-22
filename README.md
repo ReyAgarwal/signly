@@ -50,7 +50,7 @@ The design record is in `DESIGN.md`. In short: the five finger colors from the l
 
 We drew the hand diagrams with our own code instead of copying a chart. To keep them realistic, the base of the thumb is drawn as part of the palm (the fleshy pad below a real thumb), so only the part of the thumb you can actually see sticks out, and nails are drawn as pale tints instead of dark rings. `handPoses.js` describes each letter with a few numbers (how far each finger bends, where the thumb points, how the hand is turned). `handModel.js` builds a 3D hand from those numbers, and `diagram.js` draws it as a right hand the way you'd see it in the mirror video. You can drag a diagram to look at it from another side.
 
-Then we compared every diagram with the real signers. The finger bends are all within the range real people use. Thumb positions were fitted to the real data, except for M, N, and T, where the thumb is hidden under the fingers and the camera can't see it, so we followed the ASL definition instead. Y was fitted to the average of 247 real Y signs. When we show the coach its own drawings, it recognizes 22 of the 24. The two it misses are N and T (it reads both as M), fist letters it also mixes up for real people. `tests/diagram-accuracy.test.js` checks all of this every time the tests run.
+Then we compared every diagram with the real signers. The finger bends are all within the range real people use. Thumb positions were fitted to the real data, except for M, N, and T, where the thumb is hidden under the fingers and the camera can't see it, so we followed the ASL definition instead. Y was fitted to the average of 247 real Y signs. When we show the coach its own drawings, it recognizes 21 of the 24. The three it misses are N, S, and T, fist letters it also mixes up for real people. `tests/diagram-accuracy.test.js` checks all of this every time the tests run.
 
 P gave us the most trouble. It's the K handshape with the wrist bent down, and we redrew it several times. The last fix came from a teammate who pointed out that from the camera's side, P's thumb is hidden behind the middle finger, while our side view showed it on top. The real signers' data agreed: the thumb tip was behind the middle finger in 68% of 250 P signs, and behind the index in 77% of Q signs. So P and Q are now drawn from the camera's view, at the angle that best matches the real signers' average hand, with the thumb at its true depth. P's caption says the index points toward the camera, because from the front it looks short. C, O, and X are drawn from the side, since that's the angle where their shape makes sense, and their diagrams say "Drawn from the side." You can always drag a diagram to look at it from another angle.
 
@@ -60,9 +60,16 @@ In November 2026 we fact-checked the written steps against Lifeprint (ASL Univer
 
 ## How accurate is it?
 
-`data/reference-hands.json` stores the 21 hand points of each real signer's hand, as numbers rather than pictures. To test the coach fairly, we hide all of one person's signs, try to recognize them using everyone else's, and repeat that for each of the six groups of signers. Out of 1,440 signs, it gets 76% right. By person, the score runs from 54% to 88%. The 54% group was filmed from the side, with hands partly out of frame.
+To test the coach fairly, we hide all of one group's signs, try to recognize them using only the other groups, and repeat that for each of the six groups.
 
-That's a strict test, with one still photo per sign judged instantly. In the app you hold each sign for half a second while the coach votes across several video frames, which is more forgiving. The hardest letters are P (47%), X (59%), R (60%), and D (66%). `tools/README.md` has the full results, and `data/ATTRIBUTION.md` credits both datasets.
+| | Right letter |
+|---|---|
+| Dataset 1 (three different people) | 78.2% |
+| Dataset 2 (three sets of recordings, which may share a person) | 77.3% |
+
+About 9% of the time, the coach is confident and wrong. The hardest letters are P (46%), R (59%), and X (61%). It accepts 12% of random hand poses as a letter. When someone makes one of the 15 most common mix-ups, it names the right thing to fix 85% of the time.
+
+That's one still photo per sign. In the app you hold each sign for half a second while the coach votes across several video frames. `docs/RESULTS.md` has every number and what it doesn't prove, and `data/ATTRIBUTION.md` credits both datasets.
 
 ## Running it on your own computer
 
@@ -96,7 +103,7 @@ None of the tests in `tests/` need a camera, because the helpers in `tests/helpe
 | Test file | What it checks |
 |-----------|----------------|
 | `landmarks.test.js` | Normalization: the wrist moves to the origin, palm size scales to 1, left hands get mirrored, the aspect-ratio fix works, and moving or resizing a hand doesn't change its features |
-| `classifier.test.js` | k-NN distances, nearest neighbors, voting and tie-breaks, confidence, the hold-out split, and the confusion list |
+| `classifier.test.js` | k-NN distances, nearest neighbors, voting, the second look, rejecting shapes that aren't letters, and the confusion list |
 | `bends.test.js` | Joint and finger bends |
 | `coaching.test.js` | The advice: 31 mix-ups each get the right correction, hands the camera can't see well get different advice, and the coach admits when it isn't sure |
 | `smoothing.test.js` | Majority vote, hold-to-lock timing, one lock per hold, and double letters |
@@ -111,6 +118,7 @@ None of the tests in `tests/` need a camera, because the helpers in `tests/helpe
 | `challenge-mode.test.js` | The Challenge clock: it waits for "get ready", runs without camera pictures, and pauses when the camera is off |
 | `evaluate.test.js` | The counting in the accuracy report (`tools/evaluate.mjs`) |
 | `keyboard-settings.test.js` | Which key does what on each screen, not stealing keys from text boxes, and saving settings |
+| `hand-tracking.test.js` | One flipped left/right guess doesn't flip the hand, and a moving hand isn't "still" |
 | `features-reference-learning.test.js` | The feature vector, the real-signer data, the keep-learning safety rules, and the leave-one-person-out test |
 
 ## Which file does what
@@ -125,12 +133,14 @@ js/
   main.js                   Starts the app, switches screens, runs the per-frame loop
   camera.js                 Webcam, MediaPipe Hand Landmarker, and friendly camera errors
   landmarks.js              Normalization: center on the wrist, scale by palm size, mirror left hands
-  classifier.js             k-nearest neighbors, plus the accuracy test and confusion matrix
+  classifier.js             k-nearest neighbors with a second look, plus the accuracy test
   bends.js                  Joint and finger angles
   measure.js                Everything a tutor would look at: bends, thumb, gaps, crossing, direction
   coachRules.js             Tables of advice: what matters for each letter, and the fix for each mix-up
   coaching.js               Picks the one thing to tell the user
   liveCoach.js              Keeps the advice steady on the Learn and Spell screens
+  handTracking.js           Steady left/right decision, and "is the hand still?"
+  palm.js                   The palm's own set of directions (used by features.js and measure.js)
   smoothing.js              Majority vote and hold-for-half-a-second to lock in a letter
   features.js               The 86 numbers k-NN compares (shape, direction, bends, thumb, crossing)
   reference.js              Loads the real-signer data (data/reference-hands.json)

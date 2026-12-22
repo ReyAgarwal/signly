@@ -5,7 +5,7 @@
  *
  * Shows:
  *   - the recognized letter (big)
- *   - the confidence (how many of the 5 nearest neighbors agree)
+ *   - the confidence (the winning letter's share of the vote)
  *   - the actual neighbor votes, so you can SEE k-NN working
  *   - a "hold steady" bar; when it fills, the letter is typed out
  */
@@ -90,7 +90,7 @@ export function createFreeMode(app) {
     enter() {
       smoother.reset();
       showTypedText();
-      if (app.pool.length === 0) {
+      if (app.knowledge.samples.length === 0) {
         showNothing('The coach has no reference hands loaded. Reload the page (see the message at the top).');
       } else {
         showNothing('');
@@ -125,7 +125,7 @@ export function createFreeMode(app) {
      * @returns {null} Free Sign doesn't correct anything.
      */
     onFrame(hand, nowMs) {
-      if (app.pool.length === 0) {
+      if (app.knowledge.samples.length === 0) {
         return null;
       }
 
@@ -140,20 +140,22 @@ export function createFreeMode(app) {
       let shownLetter = '?';
       if (smooth.stableLetter) {
         shownLetter = smooth.stableLetter;
-      } else if (guess.confidence >= app.minConfidence) {
+      } else if (guess.accepted) {
         shownLetter = guess.letter;
       }
 
       letterBox.textContent = shownLetter;
       showLetterDiagram(shownLetter);
       letterBox.classList.toggle('locked', smooth.holdProgress >= 1);
-      byId('free-confidence').textContent = guess.letter + ': ' + formatPercent(guess.confidence) + ' of neighbors agree';
+      byId('free-confidence').textContent = guess.letter + ': ' + formatPercent(guess.confidence) + ' of the vote';
       setMeter(byId('free-confidence-bar'), guess.confidence);
       setMeter(byId('free-hold-bar'), smooth.holdProgress);
       renderVotes(byId('free-votes'), guess.votes);
 
-      if (guess.confidence < app.minConfidence) {
-        message.textContent = 'Not sure... the nearest samples belong to different letters.';
+      if (!guess.known) {
+        message.textContent = 'That doesn\'t look like a letter I know.';
+      } else if (!guess.accepted) {
+        message.textContent = 'Not sure... it looks like more than one letter.';
       } else {
         message.textContent = '';
       }

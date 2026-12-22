@@ -21,13 +21,16 @@
  *   5. CROSSING (2 numbers): whether the index and middle fingers cross (R vs U).
  *
  * Each part has a WEIGHT that sets how much it counts in the distance.
- * We picked the weights by testing on people the coach had never seen
+ * We picked the weights by hiding one group of signers at a time
  * (see tools/README.md); this mix scored best.
  *
  * Pure math, so it can be unit tested in Node.
  */
 
 import { allFingerBends } from './bends.js';
+import { subtractPoints, distance3d } from './landmarks.js';
+import { measureHand } from './measure.js';
+import { dot, palmFrame } from './palm.js';
 
 /** How much each part of the feature vector counts. */
 export const FEATURE_WEIGHTS = {
@@ -44,67 +47,6 @@ const THUMB_TARGETS = [6, 7, 10, 11, 14, 15, 18, 19, 5, 9];
 export const FEATURE_LENGTH = 86;
 
 /**
- * Subtracts two 3D points.
- * @param {number[]} a - [x, y, z].
- * @param {number[]} b - [x, y, z].
- * @returns {number[]} a - b.
- */
-function subtract(a, b) {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
-
-/**
- * Dot product of two 3D vectors.
- * @param {number[]} a - [x, y, z].
- * @param {number[]} b - [x, y, z].
- * @returns {number} a · b.
- */
-export function dot(a, b) {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-/**
- * Cross product: a vector at right angles to both inputs.
- * @param {number[]} a - [x, y, z].
- * @param {number[]} b - [x, y, z].
- * @returns {number[]} a × b.
- */
-function cross(a, b) {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-}
-
-/**
- * Makes a vector 1 unit long.
- * @param {number[]} v - [x, y, z].
- * @returns {number[]} The unit vector (or zeros if v is all zeros).
- */
-function unit(v) {
-  const size = Math.sqrt(dot(v, v));
-  if (size === 0) {
-    return [0, 0, 0];
-  }
-  return [v[0] / size, v[1] / size, v[2] / size];
-}
-
-/**
- * Builds the palm's own set of directions ("palm frame").
- * @param {number[][]} points - 21 normalized points.
- * @returns {{across:number[], up:number[], facing:number[]}}
- *   across = from pinky knuckle toward index knuckle, up = toward the fingers,
- *   facing = straight out of the palm. All 1 unit long and at right angles.
- */
-export function palmFrame(points) {
-  const across = unit(subtract(points[5], points[17]));
-  const wristToMiddle = subtract(points[9], points[0]);
-  // The cross product of two directions IN the palm points straight OUT of it.
-  const facing = unit(cross(across, wristToMiddle));
-  // Crossing "facing" with "across" gives an "up" that is exactly at right
-  // angles to both, even if the wrist-to-middle line was a little tilted.
-  const up = cross(facing, across);
-  return { across, up, facing };
-}
-
-/**
  * Measures every point from the palm's point of view.
  * @param {number[][]} points - 21 normalized points (wrist at the origin).
  * @param {{across:number[], up:number[], facing:number[]}} frame - From palmFrame().
@@ -114,21 +56,10 @@ export function shapeInPalmFrame(points, frame) {
   const shape = [];
   for (const point of points) {
     // A dot product with a unit direction answers "how far along that direction?"
-    const fromWrist = subtract(point, points[0]);
+    const fromWrist = subtractPoints(point, points[0]);
     shape.push(dot(fromWrist, frame.across), dot(fromWrist, frame.up), dot(fromWrist, frame.facing));
   }
   return shape;
-}
-
-/**
- * Distance between two 3D points.
- * @param {number[]} a - [x, y, z].
- * @param {number[]} b - [x, y, z].
- * @returns {number} The distance.
- */
-function distance(a, b) {
-  const d = subtract(a, b);
-  return Math.sqrt(dot(d, d));
 }
 
 /**
@@ -154,7 +85,7 @@ export function handFeatures(points) {
 
   // 4. Thumb position: distance from the thumb tip (point 4) to other joints.
   for (const target of THUMB_TARGETS) {
-    features.push(distance(points[4], points[target]) * FEATURE_WEIGHTS.thumb);
+    features.push(distance3d(points[4], points[target]) * FEATURE_WEIGHTS.thumb);
   }
 
   // 5. Crossing: in palm terms, is the index tip on the "wrong side" of the middle tip?
@@ -166,4 +97,23 @@ export function handFeatures(points) {
   features.push((indexTipAcross - middleTipAcross) * FEATURE_WEIGHTS.crossing);
   features.push((indexJointAcross - middleJointAcross) * FEATURE_WEIGHTS.crossing);
   return features;
+}
+
+/** Measurements in degrees are divided by this, so they're about the same size as the other numbers. */
+const DEGREES_SCALE = 100;
+
+/**
+ * Builds everything the classifier compares for one hand: the 86 numbers above, then
+ * the coach's own measurements (measure.js). The first look uses only the 86; the
+ * second look, between two similar letters, uses them all (see classifier.js).
+ * @param {number[][]} points - 21 normalized points from normalizeHand().
+ * @returns {Float32Array} The numbers. (A Float32Array is a list that only holds
+ *   numbers, which the browser can go through faster than a normal list.)
+ */
+export function recognitionNumbers(points) {
+  const measurements = Object.entries(measureHand(points)).map(([name, value]) => {
+    const isDegrees = /^(knuckle|hook|spread)_/.test(name);
+    return isDegrees ? value / DEGREES_SCALE : value;
+  });
+  return new Float32Array([...handFeatures(points), ...measurements]);
 }

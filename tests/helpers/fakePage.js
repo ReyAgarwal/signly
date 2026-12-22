@@ -12,6 +12,7 @@
 import { buildLetterRanges } from '../../js/coaching.js';
 import { pointsToFeatures } from '../../js/landmarks.js';
 import { STATIC_LETTERS } from '../../js/letters.js';
+import { removeLastMiss } from '../../js/progress.js';
 import { diagramHand } from './diagramHand.js';
 
 /**
@@ -122,11 +123,11 @@ export function makeFakeApp(extra = {}) {
     data: { attempts: [], samples: [], bestScores: { easy: 0, medium: 0, hard: 0 } },
     attempts: [],
     sees: null,
+    knowledge: { samples: [1] },
+    confidence: 1,
     cameraLive: true,
     lastFrame: 0,
     settings: { autoAdvance: true, flipDiagrams: false, challengeDifficulty: 'medium', spellPictureHints: false, keepLearning: false },
-    minConfidence: 0.6,
-    pool: [1],
     ranges: diagramRanges(),
     sampleCounts: () => ({}),
     masteredLetters: () => new Set(),
@@ -139,8 +140,9 @@ export function makeFakeApp(extra = {}) {
     setBestScore() {},
     setSetting(name, value) { app.settings[name] = value; },
     recordAttempt(letter, correct, mode) { app.attempts.push({ letter, correct, mode }); },
+    forgiveLastMiss(letter, mode) { app.attempts = removeLastMiss(app.attempts, letter, mode); },
     recognize(hand, smoother, nowMs) {
-      const guess = app.sees ? { letter: app.sees, confidence: 1, votes: [], nearestDistance: 0 } : null;
+      const guess = app.sees ? { letter: app.sees, confidence: app.confidence, votes: [], known: true, accepted: true } : null;
       return { guess, smooth: smoother.update(app.sees, nowMs) };
     },
     ...extra,
@@ -149,4 +151,4 @@ export function makeFakeApp(extra = {}) {
 }
 
 /** A pretend processed hand: the S diagram, as if a real hand were making it. */
-export const FAKE_HAND = { points: diagramHand('S'), landmarks: [] };
+export const FAKE_HAND = { points: diagramHand('S'), landmarks: [], isStill: true };

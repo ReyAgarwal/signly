@@ -22,8 +22,8 @@ import { fileURLToPath } from 'node:url';
 import { parseReferenceFile } from '../js/reference.js';
 import { featuresToPoints } from '../js/landmarks.js';
 import { allFingerBends } from '../js/bends.js';
-import { handFeatures } from '../js/features.js';
-import { classify } from '../js/classifier.js';
+import { recognitionNumbers } from '../js/features.js';
+import { buildKnowledge, classify } from '../js/classifier.js';
 import { measureHand } from '../js/measure.js';
 import { buildLetterRanges, findCorrection } from '../js/coaching.js';
 
@@ -94,7 +94,7 @@ export function evaluateCoaching() {
   const samples = parseReferenceFile(JSON.parse(readFileSync(file, 'utf8'))).samples;
   const hands = samples.map((sample) => {
     const points = featuresToPoints(sample.features);
-    return { ...sample, points, bends: allFingerBends(points), vector: handFeatures(points) };
+    return { ...sample, points, bends: allFingerBends(points), numbers: recognitionNumbers(points) };
   });
   const pairs = COMMON_MIXUPS.map(([target, seen, parts]) => ({ target, seen, parts, total: 0, oldRight: 0, newRight: 0, quiet: 0, said: {} }));
   const misread = { total: 0, oldBlamed: 0, newBlamed: 0 };
@@ -103,7 +103,7 @@ export function evaluateCoaching() {
     const others = hands.filter((hand) => hand.group !== group);
     const ranges = buildLetterRanges(others);
     const averages = averageBendsByLetter(others);
-    const pool = others.map((hand) => ({ letter: hand.letter, features: hand.vector }));
+    const knowledge = buildKnowledge(others.map((hand) => ({ letter: hand.letter, group: hand.group, features: hand.numbers })));
     const mine = hands.filter((hand) => hand.group === group);
 
     for (const pair of pairs) {
@@ -119,7 +119,7 @@ export function evaluateCoaching() {
       }
     }
     for (const hand of mine) {
-      const guess = classify(hand.vector, pool);
+      const guess = classify(hand.numbers, knowledge);
       if (guess.letter === hand.letter) {
         continue;
       }

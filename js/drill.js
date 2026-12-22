@@ -113,6 +113,18 @@ export function recordDrillSign(drill, correct) {
 }
 
 /**
+ * Takes back the last miss on the current letter (the user says they got it right).
+ * @param {Object} drill - The drill state (changed in place).
+ * @returns {void}
+ */
+export function undoDrillMiss(drill) {
+  const result = drill.results[currentDrillLetter(drill)];
+  if (result && result.tries > result.correct) {
+    result.tries -= 1;
+  }
+}
+
+/**
  * Skips the current letter (counts as a try, not as correct).
  * @param {Object} drill - The drill state (changed in place).
  * @returns {void}

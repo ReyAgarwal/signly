@@ -21,14 +21,15 @@
  */
 
 import { startCamera, stopCamera, stopStream, createHandTracker, detectHand, friendlyCameraError } from './camera.js';
-import { normalizeHand, pointsToFeatures, featuresToPoints, shouldMirror } from './landmarks.js';
-import { classify, evaluateUnseenPeople } from './classifier.js';
+import { normalizeHand, pointsToFeatures, featuresToPoints } from './landmarks.js';
+import { buildKnowledge, classify, evaluateUnseenPeople } from './classifier.js';
 import { buildLetterRanges } from './coaching.js';
-import { handFeatures } from './features.js';
+import { recognitionNumbers } from './features.js';
+import { HandednessTracker, MotionMeter } from './handTracking.js';
 import { loadReferenceHands } from './reference.js';
 import { shouldLearn, addLearnedSample, countLearned } from './learning.js';
 import { STATIC_LETTERS, isMotionLetter } from './letters.js';
-import { addAttempt, makeAttempt, practiceStreak, lettersToPractice } from './progress.js';
+import { addAttempt, makeAttempt, removeLastMiss, practiceStreak, lettersToPractice } from './progress.js';
 import { FactDeck } from './facts.js';
 import { createQuiz } from './quizScreen.js';
 import {
@@ -44,9 +45,6 @@ import { createFreeMode } from './modes/freeMode.js';
 import { createLearnMode } from './modes/learnMode.js';
 import { createSpellMode } from './modes/spellMode.js';
 import { createChallengeMode } from './modes/challengeMode.js';
-
-/** A guess counts only if at least 60% of the k neighbors agree (3 of 5). */
-const MIN_CONFIDENCE = 0.6;
 
 /** Show the "no hand detected" message after this long without a hand. */
 const NO_HAND_MESSAGE_DELAY_MS = 1200;
@@ -65,21 +63,17 @@ const app = {
   data: emptyData(),
   reference: [],
   referenceSources: [],
-  referencePool: [],
-  pool: [],
-  trustedPool: [],
+  trusted: buildKnowledge([]), // what the coach knows from the real signers only (see classifier.js)
+  knowledge: buildKnowledge([]), // the same, plus signs learned from this user (if that's turned on)
   ranges: {}, // the normal range of every measurement, per letter (see coaching.js)
   settings: loadSettings(),
-  minConfidence: MIN_CONFIDENCE,
-  // Remembers whether the last hand seen was mirrored, so Learn mode can
-  // draw the reference hand the same way around as the user's hand.
-  handMirrored: false,
   isTrackerReady: () => cameraState === 'ready',
   isCameraLive: isCameraLive,
   lastFrameMs: () => lastFrameMs,
   sampleCounts: countKnownSamplesPerLetter,
   knownLetters: listKnownLetters,
   recordAttempt: recordAttempt,
+  forgiveLastMiss: forgiveLastMiss,
   learnFrom: learnFrom,
   setBestScore: setBestScore,
   recognize: recognize,
@@ -97,6 +91,8 @@ let cameraRequest = 0;
 let trackerPromise = null;
 let tracker = null;
 let lastVideoTime = -1;
+const handednessTracker = new HandednessTracker();
+const motionMeter = new MotionMeter();
 let lastFrameMs = 0; // when the camera last sent a new picture
 let lastHandSeenMs = 0;
 let noHandMessageShowing = false;
@@ -120,15 +116,15 @@ function persist() {
 }
 
 /**
- * Turns a stored sample (63 normalized numbers) into a k-NN pool entry
- * (the richer 86-number feature vector from features.js).
+ * Turns a stored sample (63 normalized numbers) into what the classifier compares
+ * (the richer list of numbers from features.js).
  * @param {{letter:string, features:number[], source?:string, group?:string}} sample - A stored sample.
- * @returns {{letter:string, features:number[], source:string, group:string}} The pool entry.
+ * @returns {{letter:string, features:Float32Array, source:string, group:string}} The entry.
  */
 function toPoolEntry(sample) {
   return {
     letter: sample.letter,
-    features: handFeatures(featuresToPoints(sample.features)),
+    features: recognitionNumbers(featuresToPoints(sample.features)),
     source: sample.source ?? 'learned',
     group: sample.group ?? 'you',
   };
@@ -136,30 +132,28 @@ function toPoolEntry(sample) {
 
 /**
  * Builds the TRUSTED knowledge: the real signers only. This makes the normal
- * range of every measurement (for coaching) and the trusted k-NN pool. The ~6,000
- * reference entries are computed once and reused, because that's the slow part.
+ * range of every measurement (for coaching) and the trusted hands for k-NN. The ~6,000
+ * hands are worked out once and reused, because that's the slow part.
  * @returns {void}
  */
 function rebuildTrusted() {
-  if (app.referencePool.length !== app.reference.length) {
-    app.referencePool = app.reference.map(toPoolEntry);
+  if (app.trusted.samples.length !== app.reference.length) {
+    app.trusted = buildKnowledge(app.reference.map(toPoolEntry));
     // The ranges come only from the real signers, never from what was learned from you.
     app.ranges = buildLetterRanges(app.reference);
   }
-  app.trustedPool = app.referencePool;
 }
 
 /**
- * Rebuilds the full k-NN pool: trusted samples plus (if "keep learning"
- * is on) the samples learned from this user. This part is fast.
+ * Rebuilds everything the coach compares you with: the trusted hands plus (if "keep
+ * learning" is on) the signs learned from this user.
  * @returns {void}
  */
-function rebuildPool() {
-  let learnedEntries = [];
-  if (app.settings.keepLearning) {
-    learnedEntries = app.data.samples.filter((s) => s.source === 'learned').map(toPoolEntry);
-  }
-  app.pool = [...app.trustedPool, ...learnedEntries];
+function addLearnedKnowledge() {
+  const learned = app.settings.keepLearning ? app.data.samples.filter((s) => s.source === 'learned') : [];
+  app.knowledge = learned.length === 0
+    ? app.trusted
+    : buildKnowledge([...app.trusted.samples, ...learned.map(toPoolEntry)]);
 }
 
 /**
@@ -168,7 +162,7 @@ function rebuildPool() {
  */
 function rebuildKnowledge() {
   rebuildTrusted();
-  rebuildPool();
+  addLearnedKnowledge();
 }
 
 /**
@@ -186,7 +180,7 @@ function onSamplesChanged() {
  */
 function countKnownSamplesPerLetter() {
   const counts = {};
-  for (const sample of app.trustedPool) {
+  for (const sample of app.trusted.samples) {
     counts[sample.letter] = (counts[sample.letter] ?? 0) + 1;
   }
   return counts;
@@ -235,7 +229,7 @@ function setSetting(name, value) {
   app.settings[name] = value;
   saveSettings(app.settings);
   if (name === 'keepLearning') {
-    rebuildPool();
+    addLearnedKnowledge();
   }
 }
 
@@ -345,6 +339,18 @@ function recordAttempt(letter, correct, mode) {
 }
 
 /**
+ * Erases the last miss for a letter, when the user says the coach was wrong. The coach
+ * NEVER learns from this: the user's opinion isn't proof that the sign was right.
+ * @param {string} letter - The letter they were trying to sign.
+ * @param {string} mode - "learn" or "spell".
+ * @returns {void}
+ */
+function forgiveLastMiss(letter, mode) {
+  app.data.attempts = removeLastMiss(app.data.attempts, letter, mode);
+  persist();
+}
+
+/**
  * "Keep learning": after a correct sign, maybe save it so the coach gets
  * used to this user's hand. Only happens if the real signers strongly agree.
  * @param {Object} hand - The processed hand at the moment of the correct sign.
@@ -358,15 +364,15 @@ function learnFrom(hand, targetLetter, lockedLetter) {
   }
   // Ask ONLY the trusted samples (no previously learned ones), so the coach
   // can't talk itself into something the real signers disagree with.
-  const trustedGuess = classify(hand.vector, app.trustedPool);
+  const trustedGuess = classify(hand.numbers, app.trusted);
   if (!shouldLearn(targetLetter, lockedLetter, trustedGuess)) {
     return false;
   }
   const now = Date.now();
   const sample = { id: makeSampleId(now), letter: targetLetter, features: hand.features, hand: hand.handedness, time: now, source: 'learned' };
   app.data.samples = addLearnedSample(app.data.samples, sample);
-  // Learned samples never change the trusted ranges, so only the quick pool rebuild is needed.
-  rebuildPool();
+  // Learned samples never change the trusted ranges, so only the learned part needs rebuilding.
+  addLearnedKnowledge();
   persist();
   return true;
 }
@@ -393,14 +399,11 @@ function recognize(hand, smoother, nowMs) {
   if (!hand) {
     return { guess: null, smooth: smoother.update(null, nowMs) };
   }
-  const guess = classify(hand.vector, app.pool);
+  const guess = classify(hand.numbers, app.knowledge);
 
-  // A low-confidence guess is treated like "not sure" (null), so the
-  // smoother never locks in a letter the neighbors can't agree on.
-  let letterForVote = null;
-  if (guess && guess.confidence >= MIN_CONFIDENCE) {
-    letterForVote = guess.letter;
-  }
+  // A guess that isn't accepted is treated like "not sure" (null), so the smoother
+  // never locks in a letter the neighbors can't agree on, or a shape that isn't a letter.
+  const letterForVote = guess?.accepted ? guess.letter : null;
   return { guess, smooth: smoother.update(letterForVote, nowMs) };
 }
 
@@ -410,19 +413,24 @@ function recognize(hand, smoother, nowMs) {
  * Turns MediaPipe's raw detection into everything the modes need.
  * @param {{landmarks:Array, handedness:string}} detection - From detectHand().
  * @param {HTMLVideoElement} video - The webcam video (for its width/height).
- * @returns {Object} The processed hand: landmarks, aspectRatio, points, features, vector.
+ * @param {number} nowMs - performance.now() time of this picture.
+ * @returns {Object} The processed hand:
+ *   landmarks = MediaPipe's points, aspectRatio = the picture's shape,
+ *   points = normalized points, features = the same as one list (for saving),
+ *   numbers = what the classifier compares, isStill = whether it's being held still.
  */
-function buildHand(detection, video) {
+function buildHand(detection, video, nowMs) {
   const aspectRatio = video.videoWidth / video.videoHeight;
-  const points = normalizeHand(detection.landmarks, { aspectRatio, handedness: detection.handedness });
+  const handedness = handednessTracker.update(detection.handedness, detection.score, app.settings.flipDiagrams, nowMs);
+  const points = normalizeHand(detection.landmarks, { aspectRatio, handedness });
   return {
     landmarks: detection.landmarks,
     aspectRatio: aspectRatio,
-    handedness: detection.handedness,
-    mirrored: shouldMirror(detection.handedness),
+    handedness: handedness,
     points: points,
     features: pointsToFeatures(points),
-    vector: handFeatures(points),
+    numbers: recognitionNumbers(points),
+    isStill: motionMeter.isStill(detection.landmarks, nowMs),
   };
 }
 
@@ -626,9 +634,9 @@ function frameLoop() {
     return;
   }
 
-  const hand = detection ? buildHand(detection, video) : null;
-  if (hand) {
-    app.handMirrored = hand.mirrored;
+  const hand = detection ? buildHand(detection, video, nowMs) : null;
+  if (!hand) {
+    motionMeter.reset();
   }
   updateNoHandMessage(hand !== null, nowMs);
 
@@ -778,13 +786,13 @@ function screenFromAddress() {
 // ---------- Test & Data screen ----------
 
 /**
- * Runs the "people it has never seen" accuracy test and shows the results.
+ * Runs the "hide one group at a time" accuracy test and shows the results.
  * @returns {void}
  */
 function runAccuracyTest() {
   const results = byId('accuracy-results');
   const status = byId('accuracy-status');
-  if (app.trustedPool.length === 0) {
+  if (app.trusted.samples.length === 0) {
     status.textContent = 'There is nothing to test: the reference data did not load.';
     return;
   }
@@ -793,7 +801,7 @@ function runAccuracyTest() {
   // setTimeout lets the browser show "Testing..." before the long calculation starts.
   setTimeout(() => {
     const started = performance.now();
-    const report = evaluateUnseenPeople(app.trustedPool, { testPerLetterPerGroup: TEST_SIGNS_PER_LETTER_PER_PERSON });
+    const report = evaluateUnseenPeople(app.trusted.samples, { testPerLetterPerGroup: TEST_SIGNS_PER_LETTER_PER_PERSON });
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     status.textContent = 'Done in ' + seconds + ' seconds.';
     renderAccuracyReport(results, report);
@@ -816,7 +824,7 @@ function exportData() {
  * @returns {boolean} True if the real signers alone strongly agree it's that letter.
  */
 function realSignersAgree(sample) {
-  return shouldLearn(sample.letter, sample.letter, classify(toPoolEntry(sample).features, app.trustedPool));
+  return shouldLearn(sample.letter, sample.letter, classify(toPoolEntry(sample).features, app.trusted));
 }
 
 /**

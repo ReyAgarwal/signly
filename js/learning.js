@@ -11,7 +11,7 @@
  *   1. You were asked for a letter (in Learn or Spell-a-Word), and
  *   2. the coach locked in that same letter, and
  *   3. the REAL SIGNERS ALONE (the reference set, without anything learned
- *      from you) agree strongly: at least 4 of the 5 nearest neighbors.
+ *      from you) agree strongly: at least 80% of the vote.
  *
  * Rule 3 is the safety lock. A learned sample can only be added if it
  * already looks like the real signers' version. It just helps the coach
@@ -25,7 +25,7 @@
  * Pure logic (no web page code), so it can be unit tested.
  */
 
-/** The real signers must agree at least this much (4 of 5 neighbors). */
+/** The real signers must agree at least this much (80% of the vote). */
 export const LEARN_MIN_CONFIDENCE = 0.8;
 
 /** Keep at most this many learned samples per letter. */

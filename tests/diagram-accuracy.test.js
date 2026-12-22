@@ -19,8 +19,8 @@ import { readFileSync } from 'node:fs';
 import { parseReferenceFile } from '../js/reference.js';
 import { featuresToPoints, normalizeHand } from '../js/landmarks.js';
 import { allFingerBends } from '../js/bends.js';
-import { handFeatures } from '../js/features.js';
-import { classify } from '../js/classifier.js';
+import { recognitionNumbers } from '../js/features.js';
+import { buildKnowledge, classify } from '../js/classifier.js';
 import { buildHand } from '../js/handModel.js';
 import { LETTER_POSES } from '../js/handPoses.js';
 import { STATIC_LETTERS } from '../js/letters.js';
@@ -77,10 +77,10 @@ test('every diagram bends each finger about as much as real signers do', () => {
 });
 
 test('the coach recognizes at least 21 of the 24 diagrams as the right letter', () => {
-  const pool = reference.map((s) => ({ letter: s.letter, features: handFeatures(featuresToPoints(s.features)) }));
+  const knowledge = buildKnowledge(reference.map((s) => ({ ...s, features: recognitionNumbers(featuresToPoints(s.features)) })));
   const wrong = [];
   for (const letter of STATIC_LETTERS) {
-    const guess = classify(handFeatures(diagramAsCameraHand(letter)), pool);
+    const guess = classify(recognitionNumbers(diagramAsCameraHand(letter)), knowledge);
     if (guess.letter !== letter) {
       wrong.push(letter + '→' + guess.letter);
     }

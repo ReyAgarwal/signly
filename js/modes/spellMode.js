@@ -15,9 +15,10 @@
 import { LETTER_MIXUPS } from '../letters.js';
 import { parsePhrase } from '../phrase.js';
 import { LetterSmoother } from '../smoothing.js';
-import { createLiveCoach } from '../liveCoach.js';
+import { createLiveCoach, describeGuess } from '../liveCoach.js';
+import { countsAsMiss } from '../progress.js';
 import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
-import { byId, makeElement, setMeter, showSuccessBurst, formatPercent, renderSteps } from '../ui.js';
+import { byId, makeElement, setMeter, showSuccessBurst, renderSteps } from '../ui.js';
 
 /** After moving to a new letter, give the user this long to change handshape. */
 const GET_READY_MS = 1000;
@@ -36,6 +37,7 @@ const WRONG_MESSAGE_MS = 1500;
 export function createSpellMode(app) {
   const smoother = new LetterSmoother();
   const coach = createLiveCoach(app);
+  const disputeButton = byId('spell-dispute');
   let steps = [];
   let progress = []; // one entry per step: 'todo', 'done', or 'skipped'
   let position = 0;
@@ -166,6 +168,7 @@ export function createSpellMode(app) {
     progress[position] = 'todo';
     smoother.reset();
     coach.reset();
+    disputeButton.hidden = true;
     // Without this pause, the shape the hand is already holding could lock in right away.
     getReadyUntilMs = performance.now() + GET_READY_MS;
     setMeter(byId('spell-hold-bar'), 0);
@@ -239,12 +242,17 @@ export function createSpellMode(app) {
    * Handles a letter that just locked in: move on if right, coach if wrong.
    * @param {string} lockedLetter - The letter the coach locked in.
    * @param {Object} hand - The hand at that moment (used for "keep learning").
+   * @param {Object} guess - What the coach sees at that moment.
    * @returns {void}
    */
-  function handleLock(lockedLetter, hand) {
+  function handleLock(lockedLetter, hand, guess) {
     const target = steps[position].letter;
     const correct = lockedLetter === target;
+    if (!correct && !countsAsMiss(guess, hand)) {
+      return;
+    }
     app.recordAttempt(target, correct, 'spell');
+    disputeButton.hidden = correct;
     if (!correct) {
       setHint('That looked like ' + lockedLetter + '. Check the picture and try again.', 'fix');
       keepMessageUntilMs = performance.now() + WRONG_MESSAGE_MS;
@@ -280,6 +288,10 @@ export function createSpellMode(app) {
     if (steps.length > 0 && !finished) {
       completeCurrentLetter('skipped');
     }
+  });
+  disputeButton.addEventListener('click', () => {
+    app.forgiveLastMiss(steps[position].letter, 'spell');
+    disputeButton.hidden = true;
   });
   byId('spell-back').addEventListener('click', () => goToStep(position - 1));
   byId('spell-restart').addEventListener('click', () => {
@@ -376,17 +388,17 @@ export function createSpellMode(app) {
         showDiagram(null);
         return null;
       }
-      seeingText.textContent = 'I see: ' + guess.letter + ' (' + formatPercent(guess.confidence) + ' confident)';
+      seeingText.textContent = describeGuess(guess);
 
       if (smooth.lockedLetter) {
-        handleLock(smooth.lockedLetter, hand);
+        handleLock(smooth.lockedLetter, hand, guess);
         if (waitingToAdvance) {
           showDiagram(null);
           return null;
         }
       }
 
-      if (guess.letter === step.letter && guess.confidence >= app.minConfidence) {
+      if (guess.letter === step.letter && guess.accepted) {
         coach.reset();
         setLiveHint('Looks like ' + step.letter + '! Hold it steady...', 'good', nowMs);
         showDiagram(null);
@@ -394,7 +406,7 @@ export function createSpellMode(app) {
       }
 
       // Otherwise say the one thing to fix, and show it on the diagram and the video.
-      const advice = coach.advise(hand, step.letter, guess);
+      const advice = coach.advise(hand, step.letter, guess, nowMs);
       setLiveHint(advice.text, advice.kind, nowMs);
       showDiagram(advice.correction);
       return advice.correction;

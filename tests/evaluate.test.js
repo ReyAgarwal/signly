@@ -8,7 +8,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guessEveryHand, summarize, falseAcceptRate, topConfusions, average } from '../tools/evaluate.mjs';
+import { guessEveryHand, summarize, falseAcceptRate, topConfusions, average, loadSamples } from '../tools/evaluate.mjs';
+import { makeRandomHands } from '../tools/random-hands.mjs';
+import { buildKnowledge, classify } from '../js/classifier.js';
+import { recognitionNumbers } from '../js/features.js';
 
 const RESULTS = [
   { actual: 'A', guess: 'A', sure: true },
@@ -44,14 +47,22 @@ test('average is a plain average, so every group counts the same', () => {
 
 test('hands hidden together never help recognize each other', () => {
   // The only C signs come from x1 and x2. Hiding x1 alone still leaves x2's C...
+  const numbers = (value) => new Array(86).fill(value);
   const samples = [
-    { group: 'x1', letter: 'C', features: [9] },
-    { group: 'x2', letter: 'C', features: [9] },
-    { group: 'y1', letter: 'A', features: [0] },
+    { group: 'x1', letter: 'C', features: numbers(9) },
+    { group: 'x2', letter: 'C', features: numbers(9) },
+    { group: 'y1', letter: 'A', features: numbers(0) },
   ];
   const alone = guessEveryHand(samples).find((r) => r.group === 'x1');
   assert.equal(alone.guess, 'C');
   // ...but hiding everything that starts with "x" leaves no C to match.
   const together = guessEveryHand(samples, (group) => group[0]).find((r) => r.group === 'x1');
   assert.equal(together.guess, 'A');
+});
+
+test('most random hand poses are not accepted as a letter', () => {
+  const samples = loadSamples();
+  const knowledge = buildKnowledge(samples);
+  const accepted = makeRandomHands(200).filter((points) => classify(recognitionNumbers(points), knowledge).accepted);
+  assert.ok(accepted.length / 200 < 0.2, accepted.length + ' of 200 were accepted');
 });

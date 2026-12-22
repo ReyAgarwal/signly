@@ -9,7 +9,7 @@
  * measurements are what coaching.js uses to explain the difference.
  *
  * Everything is measured from the palm's own point of view (see palmFrame in
- * features.js), so tilting the whole hand doesn't change the finger and thumb
+ * palm.js), so tilting the whole hand doesn't change the finger and thumb
  * numbers. Distances are in palms (wrist to middle knuckle = 1).
  *
  * Pure math, so it can be unit tested in Node.
@@ -17,7 +17,7 @@
 
 import { FINGERS, subtractPoints, distance3d } from './landmarks.js';
 import { jointBend, vectorLength } from './bends.js';
-import { palmFrame, dot } from './features.js';
+import { palmFrame, dot } from './palm.js';
 
 /** The four fingers that aren't the thumb. */
 export const LONG_FINGERS = ['index', 'middle', 'ring', 'pinky'];

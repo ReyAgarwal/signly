@@ -21,7 +21,7 @@
 
 import { WRIST, MIDDLE_KNUCKLE, featuresToPoints, distance3d } from './landmarks.js';
 import { measureHand } from './measure.js';
-import { MEASURE_INFO, LETTER_CHECKS, PAIR_FIXES, HIDDEN_THUMB_LETTERS } from './coachRules.js';
+import { MEASURE_INFO, LETTER_CHECKS, PAIR_FIXES, HIDDEN_THUMB_LETTERS, FIST_LETTERS } from './coachRules.js';
 
 /** A letter's range goes from the 10th to the 90th percentile, so one odd sample can't stretch it. */
 const RANGE_EDGE = 0.1;
@@ -190,8 +190,18 @@ export function findPairFix(hand, target, seen, ranges) {
   return null;
 }
 
-/** Two fingers must be straighter than this (degrees) for the gap between them to mean anything. */
-const TOO_BENT_FOR_A_GAP = 60;
+/** A finger whose joints bend less than this in total (degrees) counts as straight. */
+const STRAIGHT_FINGER = 60;
+
+/**
+ * Checks whether a finger is (nearly) straight.
+ * @param {Object<string, number>} hand - The user's measurements.
+ * @param {string} finger - For example "index".
+ * @returns {boolean} True if it is.
+ */
+function isStraight(hand, finger) {
+  return hand['knuckle_' + finger] + hand['hook_' + finger] < STRAIGHT_FINGER;
+}
 
 /**
  * Checks whether a measurement makes sense for this hand. A curled finger points back
@@ -205,7 +215,30 @@ function isMeaningful(hand, measure) {
   if (part !== 'spread' && part !== 'crossing') {
     return true;
   }
-  return fingers.every((finger) => hand['knuckle_' + finger] + hand['hook_' + finger] < TOO_BENT_FOR_A_GAP);
+  return fingers.every((finger) => isStraight(hand, finger));
+}
+
+/** With this many fingers straight, it isn't a fist yet. */
+const OPEN_FINGERS_LIMIT = 3;
+
+/**
+ * Checks for an open hand where a fist belongs. "Move your thumb to the side of your
+ * fist" makes no sense until there IS a fist, so this comes before thumb advice.
+ * It also beats telling the user to curl one finger, then the next, then the next.
+ * @param {Object<string, number>} hand - The user's measurements.
+ * @param {string} target - The letter the user is trying to make.
+ * @returns {Object|null} The correction, or null if the letter isn't a fist or the fingers are curled.
+ */
+export function findOpenHand(hand, target) {
+  const fingers = ['index', 'middle', 'ring', 'pinky'];
+  const straight = fingers.filter((finger) => isStraight(hand, finger));
+  if (!FIST_LETTERS.includes(target) || straight.length < OPEN_FINGERS_LIMIT) {
+    return null;
+  }
+  return {
+    part: 'fist', problem: 'open-hand', severity: straight.length,
+    message: 'Curl all four fingers down.', fingers, arrow: null, sure: true,
+  };
 }
 
 /**
@@ -275,7 +308,10 @@ export function findCorrection(hand, target, seen, ranges) {
   if (pairFix?.part === 'direction') {
     return pairFix;
   }
-  return findEdgeOnPalm(measures, target, ranges) ?? pairFix ?? findWorstProblem(measures, target, ranges);
+  return findEdgeOnPalm(measures, target, ranges)
+    ?? findOpenHand(measures, target)
+    ?? pairFix
+    ?? findWorstProblem(measures, target, ranges);
 }
 
 /**
