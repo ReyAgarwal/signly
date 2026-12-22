@@ -65,6 +65,14 @@ scored 77%. That last design is what `js/features.js` uses.
 letter. The 4 it doesn't: P (drawn from the side so it's easier to see), and N, S, T
 (fist letters with a hidden thumb, which the coach also mixes up for real people).
 
+## Measuring the app
+
+These three don't change anything. The first results are in `docs/BASELINE.md`.
+
+- `evaluate.mjs`: the full accuracy report, using every hand (`npm run evaluate`).
+- `measure-download.mjs`: how much a first visit downloads.
+- `benchmark.html`: how fast each step runs on this computer. It needs the camera and one hand in view.
+
 ## Limits to be honest about
 
 - Only a handful of different people (at least 4–6). More signers would help the most.

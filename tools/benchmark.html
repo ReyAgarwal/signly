@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<!--
+  benchmark.html
+  --------------
+  Measures how fast Signly runs on this computer, using the app's own code.
+
+  How to use:
+    1. Start the server from the project folder (python3 serve.py).
+    2. Open http://localhost:8000/tools/benchmark.html in Chrome.
+    3. Press Start, allow the camera, and hold one hand up in view. Keep this
+       tab in front until it says "Done" (about 20 seconds).
+
+  What it measures:
+    - Startup: how long the app takes to open, to get the real signers' data
+      ready, and to load the hand tracker. Files come from this computer, so
+      the time to download them from the internet is NOT included.
+    - Every frame: the time for each step the app does for one camera picture.
+      At 30 pictures per second, all the steps together get 33 ms.
+
+  It uses the camera, because MediaPipe only recognizes real hands (it ignores
+  our drawn diagrams). The video stays on this computer, like in the app.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Every address below starts from the project folder, just like in index.html. -->
+  <base href="../">
+  <title>Signly speed test</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { font: 18px system-ui; margin: 24px; }
+    button { font: inherit; padding: 8px 16px; }
+    video { border: 1px solid #999; width: 320px; transform: scaleX(-1); display: block; margin-top: 16px; }
+    iframe { width: 1280px; height: 720px; position: absolute; left: -5000px; }
+  </style>
+</head>
+<body>
+  <h1>Signly speed test</h1>
+  <p id="status">Press Start, then hold one hand up to the camera. Keep this tab in front.</p>
+  <button type="button" id="start">Start</button>
+  <pre id="results"></pre>
+  <video id="video" muted playsinline></video>
+  <script type="module">
+    import { startCamera, stopCamera, createHandTracker, detectHand, friendlyCameraError } from './js/camera.js';
+    import { loadReferenceHands } from './js/reference.js';
+    import { normalizeHand, featuresToPoints } from './js/landmarks.js';
+    import { handFeatures } from './js/features.js';
+    import { buildAllTemplates } from './js/hints.js';
+    import { classify } from './js/classifier.js';
+
+    /** How many pictures to time for each step. */
+    const FRAMES = 300;
+
+    /** The first few pictures are slower while the browser warms up, so we don't count them. */
+    const WARM_UP_FRAMES = 30;
+
+    const video = document.getElementById('video');
+    const lines = [];
+
+    /**
+     * Adds a line to the results on the page.
+     * @param {string} text - The line.
+     * @returns {void}
+     */
+    function report(text) {
+      lines.push(text);
+      document.getElementById('results').textContent = lines.join('\n');
+    }
+
+    /**
+     * Waits a moment, so the browser can update the page.
+     * @param {number} ms - How long to wait.
+     * @returns {Promise<void>}
+     */
+    function wait(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    /**
+     * Describes a list of times: the middle one, and the slow end.
+     * @param {number[]} times - Times in milliseconds.
+     * @returns {string} For example "median 8.1 ms, 95% are under 9.9 ms".
+     */
+    function describe(times) {
+      const sorted = [...times].sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length * 0.5)];
+      const slow = sorted[Math.floor(sorted.length * 0.95)];
+      // The browser's clock only counts in steps of 0.1 ms.
+      if (slow <= 0.1) {
+        return 'about 0.1 ms or less';
+      }
+      return 'median ' + median.toFixed(1) + ' ms, 95% are under ' + slow.toFixed(1) + ' ms';
+    }
+
+    /**
+     * Opens the real app in a hidden frame and times it until Home is ready.
+     * @returns {Promise<number>} Milliseconds.
+     */
+    async function timeAppStart() {
+      const frame = document.createElement('iframe');
+      const started = performance.now();
+      frame.src = 'index.html';
+      document.body.append(frame);
+      // The app is ready once it has removed its "code didn't load" warning
+      // and Home has stopped saying "Loading...".
+      let ready = false;
+      while (!ready) {
+        await wait(5);
+        const page = frame.contentDocument;
+        const status = page?.getElementById('home-status');
+        ready = Boolean(status) && !page.getElementById('load-warning') && !status.textContent.startsWith('Loading');
+      }
+      const time = performance.now() - started;
+      frame.remove();
+      return time;
+    }
+
+    /**
+     * Waits for the camera's next picture.
+     * @returns {Promise<number>} How many pictures the camera has shown so far.
+     */
+    function nextPicture() {
+      return new Promise((resolve) => {
+        video.requestVideoFrameCallback((now, details) => resolve(details.presentedFrames));
+      });
+    }
+
+    /**
+     * Does what the app does for every camera picture, and times each step.
+     * @param {Object} tracker - From createHandTracker().
+     * @param {Array<Object>} pool - The real signers' hands.
+     * @returns {Promise<Object>} A list of times for each step, plus how many pictures were skipped.
+     */
+    async function timeFrames(tracker, pool) {
+      const times = { detect: [], features: [], knn: [], all: [] };
+      let skipped = 0;
+      let lastCount = null;
+      for (let i = 0; i < WARM_UP_FRAMES + FRAMES; i++) {
+        const count = await nextPicture();
+        const start = performance.now();
+        const hand = detectHand(tracker, video, start);
+        const detected = performance.now();
+        let described = detected;
+        let finished = detected;
+        if (hand) {
+          const points = normalizeHand(hand.landmarks, { aspectRatio: video.videoWidth / video.videoHeight, handedness: hand.handedness });
+          const features = handFeatures(points);
+          described = performance.now();
+          classify(features, pool);
+          finished = performance.now();
+        }
+        if (i >= WARM_UP_FRAMES) {
+          // If the camera's count jumped by more than 1, we were too slow for some pictures.
+          skipped += count - lastCount - 1;
+          if (hand) {
+            times.detect.push(detected - start);
+            times.features.push(described - detected);
+            times.knn.push(finished - described);
+            times.all.push(finished - start);
+          }
+        }
+        lastCount = count;
+      }
+      return { ...times, skipped };
+    }
+
+    /**
+     * Times MediaPipe when there is no hand: it has to search the whole picture every time.
+     * @param {Object} tracker - From createHandTracker().
+     * @returns {Promise<number[]>} Times in milliseconds.
+     */
+    async function timeEmptyPictures(tracker) {
+      const blank = document.createElement('canvas');
+      blank.width = 640;
+      blank.height = 480;
+      blank.getContext('2d').fillRect(0, 0, 640, 480);
+      const times = [];
+      for (let i = 0; i < WARM_UP_FRAMES + FRAMES / 3; i++) {
+        await nextPicture();
+        const start = performance.now();
+        detectHand(tracker, blank, start);
+        if (i >= WARM_UP_FRAMES) {
+          times.push(performance.now() - start);
+        }
+      }
+      return times;
+    }
+
+    /**
+     * Runs every measurement and shows the results.
+     * @returns {Promise<void>}
+     */
+    async function runBenchmark() {
+      const status = document.getElementById('status');
+      document.getElementById('start').disabled = true;
+      status.textContent = 'Testing... keep this tab in front.';
+      try {
+        await startCamera(video);
+      } catch (error) {
+        status.textContent = friendlyCameraError(error);
+        document.getElementById('start').disabled = false;
+        return;
+      }
+      report('Computer: ' + navigator.hardwareConcurrency + ' processor cores, ' + navigator.userAgent.match(/Chrome\/[\d.]+|Firefox\/[\d.]+|Version\/[\d.]+/)?.[0]);
+
+      report('\nSTARTUP (files loaded from this computer)');
+      report('open the app until Home is ready:       ' + Math.round(await timeAppStart()) + ' ms');
+      await wait(500);
+
+      let started = performance.now();
+      const reference = await loadReferenceHands();
+      report('  load the real signers\' hands:         ' + Math.round(performance.now() - started) + ' ms');
+      started = performance.now();
+      const pool = reference.samples.map((s) => ({ letter: s.letter, features: handFeatures(featuresToPoints(s.features)) }));
+      buildAllTemplates(reference.samples);
+      report('  work out their features and averages: ' + Math.round(performance.now() - started) + ' ms');
+
+      started = performance.now();
+      const tracker = await createHandTracker();
+      report('load the hand tracker:                  ' + Math.round(performance.now() - started) + ' ms');
+      await nextPicture();
+      started = performance.now();
+      detectHand(tracker, video, started);
+      report('its very first picture:                 ' + Math.round(performance.now() - started) + ' ms');
+
+      report('\nEVERY FRAME (' + FRAMES + ' camera pictures, ' + video.videoWidth + ' x ' + video.videoHeight + ')');
+      const frames = await timeFrames(tracker, pool);
+      report('found a hand in ' + frames.all.length + ' of ' + FRAMES + ', skipped ' + frames.skipped + ' camera pictures');
+      if (frames.all.length > 0) {
+        report('MediaPipe, hand in view: ' + describe(frames.detect));
+        report('normalize and features:  ' + describe(frames.features));
+        report('k-NN (' + pool.length + ' hands):       ' + describe(frames.knn));
+        report('all steps together:      ' + describe(frames.all));
+      }
+      report('MediaPipe, no hand:      ' + describe(await timeEmptyPictures(tracker)));
+      stopCamera(video);
+      status.textContent = document.hidden ? 'Done, but this tab was hidden, so run it again.' : 'Done.';
+    }
+
+    document.getElementById('start').addEventListener('click', runBenchmark);
+  </script>
+</body>
+</html>
