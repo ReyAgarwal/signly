@@ -634,9 +634,10 @@ never needs Blender, because it loads the finished shapes.
 
 `build_hand.py` does this:
 
-1. **Sculpt.** One open hand is made from tubes and balls. A formula says how far any spot is from the nearest one
+1. **Sculpt.** One open hand is made from tubes. A formula says how far any spot is from the nearest one
    (`distance to the closest point on its center line - its radius`), and the skin is every spot where the answer is 0. Close
-   shapes blend together like clay. That makes knuckles, finger pads, the webbing between fingers, and the pad under the thumb.
+   shapes blend together like clay. We kept it simple on purpose: round fingers, a smooth palm, no nails or wrinkles. Our first
+   version was more realistic, and it looked creepy.
 2. **Skeleton.** 17 bones go inside: three per finger, the hand, and the forearm.
 3. **Weights.** Every point of skin gets a list of how much each bone pulls it. In the middle of a bone, that bone gets 100%.
    At a joint, two bones share, so the skin bends smoothly instead of folding like paper.
@@ -644,16 +645,23 @@ never needs Blender, because it loads the finished shapes.
    the timeline: frame 1 is A, frame 2 is B, and so on.
 
 Then `export_hands.py` saves the 26 finished shapes. For each point it also saves how much light gets in there: it looks in 64
-directions and counts how many are blocked by another part of the hand. That's what makes creases dark.
+directions and counts how many are blocked by another part of the hand. Deep creases get the darker color.
 
 ### 4. Drawing it (hand3d.js)
 
-Each hand is about 7,000 points joined into triangles. The graphics card runs two small programs, written in its own language (GLSL):
+Each hand is about 6,400 points joined into triangles. The graphics card draws it like a cartoon, in two steps, using small
+programs written in its own language (GLSL).
+
+**Step 1: paint.** Color the hand, on a hidden picture twice as big as the real one:
 
 - The **vertex shader** runs for each point. It turns the point and finds its place in the picture.
-- The **fragment shader** runs for each pixel. It picks the finger's color and makes it brighter if the skin faces the light.
+- The **fragment shader** runs for each pixel. It picks the finger's color, or a darker version if the skin faces away from
+  the light. There's nothing in between, which is what makes it look like a cartoon. It also writes down which finger the
+  pixel shows and how close it is.
 
-The outline is a trick: we draw a slightly bigger, dark hand behind the real one, so only its edge shows.
+**Step 2: ink.** For every pixel, look at the notes for the pixels around it. If they show a different finger, or something much
+closer or farther away, this is an edge, so make it dark. Because the lines come from the real shape, they're right from every angle.
+Then the picture is shrunk to half its size, which makes the lines smooth.
 
 One hidden canvas draws every hand, because browsers only allow about 16 graphics canvases and the Alphabet page has 26 hands.
 diagram.js puts the picture in an SVG and draws any arrows on top.

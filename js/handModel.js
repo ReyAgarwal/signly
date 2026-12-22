@@ -42,11 +42,11 @@ export const BONE_LENGTHS = {
 
 /** How thick each finger is (radius) at its knuckle, two joints, and tip. */
 export const FINGER_RADIUS = {
-  thumb: [0.66, 0.54, 0.5, 0.4],
-  index: [0.5, 0.47, 0.43, 0.35],
-  middle: [0.51, 0.48, 0.44, 0.36],
-  ring: [0.49, 0.45, 0.41, 0.34],
-  pinky: [0.43, 0.38, 0.35, 0.29],
+  thumb: [0.62, 0.54, 0.51, 0.45],
+  index: [0.49, 0.47, 0.45, 0.4],
+  middle: [0.5, 0.48, 0.46, 0.41],
+  ring: [0.48, 0.46, 0.44, 0.39],
+  pinky: [0.43, 0.41, 0.39, 0.35],
 };
 
 /** Where the arm ends if the wrist is straight. */

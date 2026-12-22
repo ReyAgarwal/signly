@@ -9,7 +9,7 @@ It writes two files:
                      the joints ended up, so a test can compare them with the recipes
   data/hands3d.bin   the shapes, as plain numbers packed one after another:
     1. the triangles: 3 point numbers each. They're the same for every letter.
-    2. facts about each point: finger, how far past the color line, is it a nail, how visible (arm)
+    2. facts about each point: finger, how far past the color line, how far past the wrist
     3. for each letter, where every point is: x, y, z
     4. for each letter, which way the skin faces at every point, and how much light gets in there
 
@@ -28,8 +28,8 @@ from mathutils.bvhtree import BVHTree
 DATA_FOLDER = sys.argv[sys.argv.index('--') + 1]
 # Positions are saved as whole numbers of this size, because they take half the space.
 UNIT = 0.0005
-# The arm fades out between these two distances below the wrist.
-ARM_FADE = (1.0, 2.5)
+# How far below the wrist joint the forearm's color starts.
+WRIST_LINE = 0.5
 # To see how much light reaches a point, we look in this many directions...
 LIGHT_RAYS = 64
 # ...and count something as blocking the light if it's closer than this.
@@ -87,17 +87,15 @@ def main():
     scene = bpy.context.scene
     hand, skeleton = bpy.data.objects['Hand'], bpy.data.objects['Skeleton']
     mesh = hand.data
-    down_the_arm = read_fact(mesh, 'down_the_arm')
-    # The arm goes last. It's partly see-through, so whatever is behind it has to be drawn first.
-    faces = sorted((tuple(face.vertices) for face in mesh.polygons), key=lambda face: max(down_the_arm[list(face)]) > ARM_FADE[0])
+    faces = [tuple(face.vertices) for face in mesh.polygons]
     # Graphics cards only draw triangles, so cut each four-sided face in two.
     triangles = [corner for a, b, c, d in faces for corner in (a, b, c, a, c, d)]
 
     facts = np.stack([
         read_fact(mesh, 'finger'),
         np.clip(read_fact(mesh, 'past_color_line') + 0.5, 0, 1) * 255,  # 127 is exactly on the line
-        read_fact(mesh, 'is_nail') * 255,
-        np.clip((ARM_FADE[1] - down_the_arm) / (ARM_FADE[1] - ARM_FADE[0]), 0, 1) * 255,
+        np.clip(read_fact(mesh, 'down_the_arm') - WRIST_LINE + 0.5, 0, 1) * 255,
+        np.zeros(len(mesh.vertices)),  # unused: the graphics card reads these in groups of four
     ], -1)
 
     positions, skins, joints = [], [], {}

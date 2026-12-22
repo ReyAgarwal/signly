@@ -220,7 +220,7 @@ export const LETTER_POSES = {
     arm: [-1.06, -1.77, 4.6],
     fingers: { index: straight(-2), middle: bent(4, 90, 5, 0), ring: curled(3), pinky: curled(6) },
     // The thumb tip presses on the side of the middle finger that faces the index.
-    thumb: { base: [-0.06, 0.63, 1.02], touch: { finger: 'middle', at: 0.7, offset: [-0.58, 0, 0] } },
+    thumb: { base: [-0.06, 0.63, 1.02], touch: { finger: 'middle', at: 0.7, offset: [-0.66, 0, 0] } },
   },
   Q: {
     // The G handshape turned to point down: you see the back of the hand, the

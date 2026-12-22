@@ -78,8 +78,8 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
   looks: ink (neutral: what to do), red (something to fix), green (correct).
   When the hand points or faces the wrong way, nothing turns red; an indigo
   arrow on the drawing and the video shows which way to turn it.
-- **Hands are one 3D model** (built in Blender, `tools/blender/`) with a white palm, soft light from the upper left, a thin ink outline, and
-  the five finger colors. No skin tone: the hand is for everyone, and the colors do the teaching. Computers
+- **Hands are one 3D model** (built in Blender, `tools/blender/`) with a white palm, a gray sleeve, bold ink lines, and
+  the five finger colors. It's a cartoon on purpose: flat color, one darker shade, no nails or wrinkles. A more realistic version looked creepy. No skin tone: the hand is for everyone, and the colors do the teaching. Computers
   without graphics support get a flat drawing in the same colors.
 - **Every diagram you learn from works the same way** (Learn, Spell, and the
   Alphabet cards): drag to turn, double-click to reset, and dragging never
