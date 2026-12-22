@@ -47,11 +47,14 @@ BALL_DETAIL = 28
 # round end of one always covers the start of the next, and they never fight over who's in front.
 TUCK = 0.94
 
-# The balls inside the palm: where they are, and how big. The knuckles are a bit bigger than the fingers.
-PALM_BALLS = [((-0.72, 0.5, 0), 0.52), ((0.78, 0.5, 0), 0.52)] + [(KNUCKLES[f], RADIUS[f][0] + 0.06) for f in FINGERS]
+# The balls inside the palm: where they are, and how big. The third is the soft mound below the thumb.
+# The knuckles are a bit bigger than the fingers.
+PALM_BALLS = [((-0.72, 0.5, 0), 0.52), ((0.78, 0.5, 0), 0.52), ((-0.6, 0.85, 0.4), 0.6)] + [(KNUCKLES[f], RADIUS[f][0] + 0.06) for f in FINGERS]
 # The balls inside the base of the thumb, besides the one at its knuckle. They make it wide where it
 # leaves the palm, like the soft pad on a real hand. (A plain tube looked like an extra finger joint.)
-THUMB_PAD_BALLS = [((-0.7, 1.05, 0.52), 0.8), ((-1.15, 2.3, 0.25), 0.48)]
+# The first ball is centered on the thumb's hinge and small enough to stay inside the palm. When it was
+# bigger, it swung out past the wrist in M and N.
+THUMB_PAD_BALLS = [(THUMB_BASE, 0.3), ((-1.15, 2.3, 0.25), 0.48)]
 SLEEVE_BALLS = [((x, y, 0), 0.4) for x in (-0.65, 0.65) for y in (0.1, -2.7)]
 
 # The colors you see when you open the file in Blender (the app uses its own, from js/diagram.js).

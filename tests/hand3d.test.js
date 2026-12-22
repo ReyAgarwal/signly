@@ -165,6 +165,24 @@ test('every piece of the hand is solid: it has the same shape in every letter', 
   }
 });
 
+test('the base of the thumb never bulges out below the palm', () => {
+  const { facts, positions } = fileLayout(about);
+  const bulging = [];
+  about.letters.split('').forEach((name, letter) => {
+    // Piece 1 is the palm and the base of the thumb. The palm ends at about y = 0, where the wrist is.
+    let lowest = Infinity;
+    for (let point = 0; point < about.points; point += 1) {
+      if (shapes.readUInt8(facts + point * 4) === 1) {
+        lowest = Math.min(lowest, shapes.readInt16LE(positions + (letter * about.points + point) * 6 + 2) * about.unit);
+      }
+    }
+    if (lowest < -0.05) {
+      bulging.push(name + ' by ' + (-lowest).toFixed(2));
+    }
+  });
+  assert.deepEqual(bulging, []);
+});
+
 test('the front of the hand follows your finger when you drag', () => {
   const listeners = {};
   const svg = { // just enough of an <svg> to drag
