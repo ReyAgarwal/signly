@@ -207,6 +207,26 @@ async function checkOffline(page, server) {
   await waitFor(page, CAMERA_READY, 'the hand tracker to start with the server off');
 }
 
+/**
+ * Closes Chrome and deletes its temporary folder.
+ * @param {Object} chrome - From startChrome.
+ * @param {string} profile - Chrome's folder.
+ * @returns {Promise<void>} Done.
+ */
+async function cleanUp(chrome, profile) {
+  if (chrome) {
+    chrome.kill();
+    await new Promise((resolve) => chrome.once('exit', resolve));
+  }
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (error) {
+    // Chrome's helper programs can still be writing for a moment. A leftover temporary
+    // folder isn't a problem with the app, so it must not fail the test.
+    console.log('Could not delete ' + profile + ' (' + error.code + ')');
+  }
+}
+
 const profile = mkdtempSync(join(tmpdir(), 'signly-smoke-'));
 let server = null;
 let chrome = null;
@@ -223,11 +243,7 @@ try {
   problems.push(error.message);
 } finally {
   server?.kill();
-  if (chrome) {
-    chrome.kill();
-    await new Promise((resolve) => chrome.once('exit', resolve));
-  }
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await cleanUp(chrome, profile);
 }
 
 if (problems.length > 0) {
