@@ -435,7 +435,12 @@ function buildHand(detection, video, nowMs) {
  */
 function loadTracker() {
   if (!trackerPromise) {
-    trackerPromise = createHandTracker();
+    trackerPromise = createHandTracker((share) => {
+      // Don't cover up the "click Allow" message while Chrome is still asking.
+      if (cameraState === 'starting' && byId('video').srcObject) {
+        setCameraStatus('Loading the hand tracker: ' + Math.round(share * 100) + '%');
+      }
+    });
   }
   return trackerPromise;
 }
@@ -514,6 +519,10 @@ async function ensureCameraRunning() {
   cameraRequest += 1;
   const request = cameraRequest;
   setCameraStatus('Starting the camera... If Chrome asks for permission, click "Allow".');
+
+  // Load the tracker while the user answers Chrome's question. If it fails, the
+  // second loadTracker() below reports it.
+  loadTracker().catch(() => {});
 
   let stream = null;
   try {
@@ -1021,6 +1030,24 @@ async function loadReference() {
 }
 
 /**
+ * Turns on the service worker (sw.js), which lets the website work with no internet
+ * after the first visit. We skip it on localhost: serve.py already works offline, and saved
+ * copies would hide your changes while you edit. (Add ?offline-test to try it there.)
+ * @returns {void}
+ */
+function setUpOffline() {
+  const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const testing = window.location.search.includes('offline-test');
+  if (!('serviceWorker' in navigator) || (isLocal && !testing)) {
+    return;
+  }
+  navigator.serviceWorker.register('sw.js').catch((error) => {
+    // The app still works, just not offline.
+    console.warn('Offline support could not start.', error);
+  });
+}
+
+/**
  * Starts the whole app.
  * @returns {Promise<void>}
  */
@@ -1050,14 +1077,9 @@ async function start() {
   setUpEventListeners();
   showHandSwitch();
 
-  // Start loading the hand tracker right away in the background. If it
-  // fails here, the camera screen will show the error when it opens.
-  loadTracker().catch(() => {
-    trackerPromise = null;
-  });
-
   goTo(screenFromAddress());
   requestAnimationFrame(frameLoop);
+  setUpOffline();
 }
 
 start();

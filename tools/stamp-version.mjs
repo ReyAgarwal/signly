@@ -14,7 +14,9 @@
  *   1. makes a short "fingerprint" (hash) of every JavaScript and CSS file,
  *   2. writes it into index.html: on the stylesheet, on main.js, and in an
  *      "import map" that tells the browser to add the tag to every module
- *      that main.js imports.
+ *      that main.js imports,
+ *   3. writes it into sw.js, which is how browsers with a saved offline copy notice
+ *      there's an update.
  *
  * Run it after changing any .js or .css file:   node tools/stamp-version.mjs
  * (A unit test fails if you forget, so the site can't be published unstamped.)
@@ -26,6 +28,9 @@ import { createHash } from 'node:crypto';
 const PROJECT = new URL('../', import.meta.url);
 const START = '<!-- version-stamp: start (made by tools/stamp-version.mjs, do not edit by hand) -->';
 const END = '<!-- version-stamp: end -->';
+
+/** The line in sw.js that holds the tag. */
+export const SW_VERSION = /const VERSION = '(\w+)';/;
 
 /**
  * Lists every JavaScript file the page loads, as paths like "js/modes/learnMode.js".
@@ -46,6 +51,7 @@ export function listModules() {
 /**
  * Makes the version tag: the first 10 characters of a SHA-1 hash of all the
  * JavaScript and CSS. Same files in, same tag out; any change gives a new tag.
+ * (sw.js contains the tag itself, so that line is left out of its fingerprint.)
  * @returns {string} The tag, e.g. "3f9a1c2b7d".
  */
 export function currentVersion() {
@@ -54,6 +60,7 @@ export function currentVersion() {
     hash.update(path);
     hash.update(readFileSync(new URL(path, PROJECT)));
   }
+  hash.update(readFileSync(new URL('sw.js', PROJECT), 'utf8').replace(SW_VERSION, ''));
   return hash.digest('hex').slice(0, 10);
 }
 
@@ -105,5 +112,7 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
     );
   }
   writeFileSync(pagePath, html);
-  console.log('index.html stamped with version', version);
+  const workerPath = new URL('sw.js', PROJECT);
+  writeFileSync(workerPath, readFileSync(workerPath, 'utf8').replace(SW_VERSION, "const VERSION = '" + version + "';"));
+  console.log('index.html and sw.js stamped with version', version);
 }

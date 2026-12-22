@@ -9,6 +9,7 @@
  */
 
 import { FilesetResolver, HandLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
+import { downloadAll, keepForOffline } from './download.js';
 
 // new URL(..., import.meta.url) builds a full address relative to THIS file,
 // so the paths work no matter which folder the server was started in.
@@ -95,29 +96,39 @@ export function stopStream(stream) {
 /**
  * Loads MediaPipe's Hand Landmarker. Tries the graphics card (GPU) first
  * because it's faster, and falls back to the regular processor (CPU).
+ * @param {function(number):void} onProgress - Called with how much has downloaded, 0 to 1.
  * @returns {Promise<HandLandmarker>} The ready-to-use hand tracker.
  */
-export async function createHandTracker() {
+export async function createHandTracker(onProgress = () => {}) {
   // The "fileset" tells MediaPipe where its WebAssembly engine files live.
   const vision = await FilesetResolver.forVisionTasks(WASM_FOLDER_URL);
+  // MediaPipe could download these itself, but then we couldn't show any progress.
+  const [engine, model] = await downloadAll([vision.wasmBinaryPath, MODEL_URL], onProgress);
+  const engineUrl = URL.createObjectURL(new Blob([engine], { type: 'application/wasm' }));
+  const files = { ...vision, wasmBinaryPath: engineUrl };
+  keepForOffline([vision.wasmLoaderPath, vision.wasmBinaryPath, MODEL_URL])
+    .catch((error) => console.warn('The hand tracker was not saved for offline use.', error));
 
   try {
-    return await HandLandmarker.createFromOptions(vision, makeTrackerOptions('GPU'));
+    return await HandLandmarker.createFromOptions(files, makeTrackerOptions('GPU', model));
   } catch (gpuError) {
     console.warn('GPU hand tracking was not available, using CPU instead.', gpuError);
-    return await HandLandmarker.createFromOptions(vision, makeTrackerOptions('CPU'));
+    return await HandLandmarker.createFromOptions(files, makeTrackerOptions('CPU', model));
+  } finally {
+    URL.revokeObjectURL(engineUrl);
   }
 }
 
 /**
  * Builds the settings object for the Hand Landmarker.
  * @param {'GPU'|'CPU'} delegate - Which chip should run the model.
+ * @param {Uint8Array} model - The hand-tracking model's file.
  * @returns {Object} Options for HandLandmarker.createFromOptions.
  */
-function makeTrackerOptions(delegate) {
+function makeTrackerOptions(delegate, model) {
   return {
     baseOptions: {
-      modelAssetPath: MODEL_URL,
+      modelAssetBuffer: model,
       delegate: delegate,
     },
     // VIDEO mode remembers the previous frame, which makes tracking

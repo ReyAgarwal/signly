@@ -1,0 +1,23 @@
+# Runs all the checks on GitHub every time someone pushes, so a mistake shows up
+# as a red X instead of a broken website.
+name: Tests
+
+on: [push, pull_request]
+
+# The checks only need to read the code.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Includes the check that "npm run stamp" was run.
+      - run: npm test
+      # Opens every screen in Chrome, which GitHub's computers already have.
+      - run: npm run smoke

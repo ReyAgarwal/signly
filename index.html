@@ -13,55 +13,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Signly · Learn ASL fingerspelling</title>
   <meta name="description" content="Signly: learn the ASL alphabet with a coach that watches your hand through your webcam. Free, private, and works offline.">
-  <!-- An empty icon, so the browser doesn't ask the server for favicon.ico (and log a 404). -->
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <!-- What shows up when someone shares the link. -->
+  <meta property="og:title" content="Signly · Learn ASL fingerspelling">
+  <meta property="og:description" content="Sign the alphabet to your webcam. Signly tells you which finger to fix.">
+  <meta property="og:image" content="https://reyagarwal.github.io/signly/icons/social-preview.png">
+  <meta property="og:url" content="https://reyagarwal.github.io/signly/">
+  <meta name="twitter:card" content="summary_large_image">
   <!-- version-stamp: start (made by tools/stamp-version.mjs, do not edit by hand) -->
-  <link rel="stylesheet" href="css/style.css?v=49cb7257ae">
+  <link rel="stylesheet" href="css/style.css?v=f1f97da3ab">
   <script type="importmap">
   {
     "imports": {
-      "./js/bends.js": "./js/bends.js?v=49cb7257ae",
-      "./js/camera.js": "./js/camera.js?v=49cb7257ae",
-      "./js/classifier.js": "./js/classifier.js?v=49cb7257ae",
-      "./js/coachRules.js": "./js/coachRules.js?v=49cb7257ae",
-      "./js/coaching.js": "./js/coaching.js?v=49cb7257ae",
-      "./js/diagram.js": "./js/diagram.js?v=49cb7257ae",
-      "./js/draw.js": "./js/draw.js?v=49cb7257ae",
-      "./js/drill.js": "./js/drill.js?v=49cb7257ae",
-      "./js/facts.js": "./js/facts.js?v=49cb7257ae",
-      "./js/features.js": "./js/features.js?v=49cb7257ae",
-      "./js/games.js": "./js/games.js?v=49cb7257ae",
-      "./js/handModel.js": "./js/handModel.js?v=49cb7257ae",
-      "./js/handPoses.js": "./js/handPoses.js?v=49cb7257ae",
-      "./js/handTracking.js": "./js/handTracking.js?v=49cb7257ae",
-      "./js/keyboard.js": "./js/keyboard.js?v=49cb7257ae",
-      "./js/landmarks.js": "./js/landmarks.js?v=49cb7257ae",
-      "./js/learning.js": "./js/learning.js?v=49cb7257ae",
-      "./js/letters.js": "./js/letters.js?v=49cb7257ae",
-      "./js/levels.js": "./js/levels.js?v=49cb7257ae",
-      "./js/liveCoach.js": "./js/liveCoach.js?v=49cb7257ae",
-      "./js/main.js": "./js/main.js?v=49cb7257ae",
-      "./js/measure.js": "./js/measure.js?v=49cb7257ae",
-      "./js/modes/challengeMode.js": "./js/modes/challengeMode.js?v=49cb7257ae",
-      "./js/modes/freeMode.js": "./js/modes/freeMode.js?v=49cb7257ae",
-      "./js/modes/learnMode.js": "./js/modes/learnMode.js?v=49cb7257ae",
-      "./js/modes/spellMode.js": "./js/modes/spellMode.js?v=49cb7257ae",
-      "./js/motion.js": "./js/motion.js?v=49cb7257ae",
-      "./js/palm.js": "./js/palm.js?v=49cb7257ae",
-      "./js/phrase.js": "./js/phrase.js?v=49cb7257ae",
-      "./js/progress.js": "./js/progress.js?v=49cb7257ae",
-      "./js/quiz.js": "./js/quiz.js?v=49cb7257ae",
-      "./js/quizScreen.js": "./js/quizScreen.js?v=49cb7257ae",
-      "./js/reading.js": "./js/reading.js?v=49cb7257ae",
-      "./js/readingScreen.js": "./js/readingScreen.js?v=49cb7257ae",
-      "./js/reference.js": "./js/reference.js?v=49cb7257ae",
-      "./js/smoothing.js": "./js/smoothing.js?v=49cb7257ae",
-      "./js/storage.js": "./js/storage.js?v=49cb7257ae",
-      "./js/ui.js": "./js/ui.js?v=49cb7257ae"
+      "./js/bends.js": "./js/bends.js?v=f1f97da3ab",
+      "./js/camera.js": "./js/camera.js?v=f1f97da3ab",
+      "./js/classifier.js": "./js/classifier.js?v=f1f97da3ab",
+      "./js/coachRules.js": "./js/coachRules.js?v=f1f97da3ab",
+      "./js/coaching.js": "./js/coaching.js?v=f1f97da3ab",
+      "./js/diagram.js": "./js/diagram.js?v=f1f97da3ab",
+      "./js/download.js": "./js/download.js?v=f1f97da3ab",
+      "./js/draw.js": "./js/draw.js?v=f1f97da3ab",
+      "./js/drill.js": "./js/drill.js?v=f1f97da3ab",
+      "./js/facts.js": "./js/facts.js?v=f1f97da3ab",
+      "./js/features.js": "./js/features.js?v=f1f97da3ab",
+      "./js/games.js": "./js/games.js?v=f1f97da3ab",
+      "./js/handModel.js": "./js/handModel.js?v=f1f97da3ab",
+      "./js/handPoses.js": "./js/handPoses.js?v=f1f97da3ab",
+      "./js/handTracking.js": "./js/handTracking.js?v=f1f97da3ab",
+      "./js/keyboard.js": "./js/keyboard.js?v=f1f97da3ab",
+      "./js/landmarks.js": "./js/landmarks.js?v=f1f97da3ab",
+      "./js/learning.js": "./js/learning.js?v=f1f97da3ab",
+      "./js/letters.js": "./js/letters.js?v=f1f97da3ab",
+      "./js/levels.js": "./js/levels.js?v=f1f97da3ab",
+      "./js/liveCoach.js": "./js/liveCoach.js?v=f1f97da3ab",
+      "./js/main.js": "./js/main.js?v=f1f97da3ab",
+      "./js/measure.js": "./js/measure.js?v=f1f97da3ab",
+      "./js/modes/challengeMode.js": "./js/modes/challengeMode.js?v=f1f97da3ab",
+      "./js/modes/freeMode.js": "./js/modes/freeMode.js?v=f1f97da3ab",
+      "./js/modes/learnMode.js": "./js/modes/learnMode.js?v=f1f97da3ab",
+      "./js/modes/spellMode.js": "./js/modes/spellMode.js?v=f1f97da3ab",
+      "./js/motion.js": "./js/motion.js?v=f1f97da3ab",
+      "./js/palm.js": "./js/palm.js?v=f1f97da3ab",
+      "./js/phrase.js": "./js/phrase.js?v=f1f97da3ab",
+      "./js/progress.js": "./js/progress.js?v=f1f97da3ab",
+      "./js/quiz.js": "./js/quiz.js?v=f1f97da3ab",
+      "./js/quizScreen.js": "./js/quizScreen.js?v=f1f97da3ab",
+      "./js/reading.js": "./js/reading.js?v=f1f97da3ab",
+      "./js/readingScreen.js": "./js/readingScreen.js?v=f1f97da3ab",
+      "./js/reference.js": "./js/reference.js?v=f1f97da3ab",
+      "./js/smoothing.js": "./js/smoothing.js?v=f1f97da3ab",
+      "./js/storage.js": "./js/storage.js?v=f1f97da3ab",
+      "./js/ui.js": "./js/ui.js?v=f1f97da3ab"
     }
   }
   </script>
-  <script type="module" src="js/main.js?v=49cb7257ae"></script>
+  <script type="module" src="js/main.js?v=f1f97da3ab"></script>
   <!-- version-stamp: end -->
 </head>
 <body>

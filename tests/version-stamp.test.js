@@ -11,12 +11,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { currentVersion, stampedVersion, listModules } from '../tools/stamp-version.mjs';
+import { currentVersion, stampedVersion, listModules, SW_VERSION } from '../tools/stamp-version.mjs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('index.html is stamped with the current code version (run tools/stamp-version.mjs)', () => {
   assert.equal(stampedVersion(html), currentVersion());
+});
+
+test('the offline copy (sw.js) has the same version', () => {
+  const worker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.equal(worker.match(SW_VERSION)[1], currentVersion());
 });
 
 test('every JavaScript module is in the import map, with the same version tag', () => {
