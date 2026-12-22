@@ -126,14 +126,18 @@ function toRadians(degrees) {
  * @param {number[]} lengths - The 3 bone lengths.
  * @param {{spread:number, flex:number[]}} fingerPose
  *   spread = degrees tilted sideways (+ = toward the pinky),
- *   flex = bend at each of the 3 joints in degrees (+ = curl toward the palm).
+ *   flex = bend at each of the 3 joints in degrees (+ = curl toward the palm),
+ *   lean = degrees a curled finger is pushed sideways (+ = toward the pinky). In M, N, and T
+ *     the thumb wedges between two fingers and pushes them apart.
  * @returns {number[][]} 4 points from knuckle to fingertip.
  */
 export function buildFinger(knuckle, lengths, fingerPose) {
   const spread = toRadians(fingerPose.spread);
   // "up" is the direction of the straight finger; "palmSide" is the way it curls.
   const up = [Math.sin(spread), Math.cos(spread), 0];
-  const palmSide = [0, 0, 1];
+  const lean = toRadians(fingerPose.lean ?? 0);
+  const sideways = [Math.cos(spread), -Math.sin(spread), 0];
+  const palmSide = add(scale(sideways, Math.sin(lean)), [0, 0, Math.cos(lean)]);
 
   const points = [knuckle];
   let totalBend = 0;
@@ -316,7 +320,8 @@ export function buildHand(pose) {
     landmarks: landmarks.map(turn),
     wristThumbSide: turn(PALM.wristThumbSide),
     wristPinkySide: turn(PALM.wristPinkySide),
-    forearmEnd: turn([0.05, -5, 0]),
+    // Usually the arm continues straight down from the hand. In P the wrist is bent.
+    forearmEnd: pose.arm ?? turn([0.05, -5, 0]),
     palmFacing: turn([0, 0, 1]),
     nailFacing: turnedNails,
   };

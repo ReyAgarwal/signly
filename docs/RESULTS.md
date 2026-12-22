@@ -22,7 +22,7 @@ in this folder, so anyone can check it.
 | Confident but wrong (all hands) | 14.9% | **9.4%** |
 | Correct signs not accepted (all hands) | 26.2% | 28.0% |
 | Random hand poses accepted as a letter | 75.9% | **11.9%** |
-| Names the right thing to fix, 15 most common mix-ups | 36% | **84%** |
+| Names the right thing to fix, 15 most common mix-ups | 36% | **87%** |
 | Time for the k-NN step per picture | 2.8 ms | 1.0 ms |
 
 ## What changed
@@ -30,7 +30,7 @@ in this folder, so anyone can check it.
 1. **Closer neighbors get bigger votes**, and 9 vote instead of 5.
 2. **A second look** compares only the top two letters, using the numbers that tell them apart.
 3. **A distance limit** rejects shapes that aren't like any letter.
-4. **The coach** checks the thumb, spacing, crossing, and direction, not only finger bends.
+4. **The coach** compares your hand with both letters when it's sure you made a different one, and checks the thumb, spacing, crossing, and direction, not only finger bends.
 
 ## Honest limits
 
@@ -47,9 +47,10 @@ in this folder, so anyone can check it.
   explain well, so we kept the simpler idea.
 - **The coaching score isn't from beginners.** It uses real signers' correct hands for the letter that
   gets mixed up. We also picked which measurement goes with each pair using this same data.
-- **When a correct sign is misread, the coach still blames something 63% of the time** (the old hint: 85%).
-  It was 68% until we stopped it from mentioning anything that's off by less than real signers differ from
-  each other. That cost a little: naming the right thing to fix went from 85% to 84%.
+- **When a correct sign is misread, the coach still blames something 68% of the time** (the old hint: 85%).
+- **A mistake we caught:** we first got that down to 63% by making the coach pickier. But we had only checked the 15 most
+  common mix-ups. Across all 552 wrong-letter combinations, it had gone silent on 18% of the hands, even an open hand when you
+  wanted an L. Now it compares the two letters when it's sure you made a different one, and it's silent on 4.9%.
 - **Only dataset 1 is known to be different people.** Dataset 2's recordings may share a person.
 - **Each hand is one still photo.** None of this proves how well it works live. That needs real testers.
 

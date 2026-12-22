@@ -14,7 +14,9 @@
  *      Only use it if the measurement agrees.
  *   4. OTHERWISE, check the measurements that matter for the letter (LETTER_CHECKS)
  *      and pick the one that's furthest outside the real signers' range.
- *   5. NOTHING IS OUT OF RANGE? Say so honestly instead of making something up.
+ *   5. STILL NOTHING, BUT IT'S CLEARLY ANOTHER LETTER? Compare the hand with a typical hand
+ *      of both letters, and name the biggest difference.
+ *   6. NOTHING AT ALL? Say so honestly instead of making something up.
  *
  * Pure logic, so it can be unit tested in Node.
  */
@@ -271,6 +273,43 @@ export function findWorstProblem(hand, target, ranges) {
   return worst;
 }
 
+/** A difference between two letters must be at least this big to mention (a share of the range's width). */
+const MIN_DIFFERENCE = 0.25;
+
+/**
+ * Finds the biggest difference between the letter the user wants and the one they made.
+ * Some letters vary a lot between real signers, so even a clearly wrong hand can be inside
+ * the normal range. But if k-NN is sure it's another letter, something must be different.
+ * @param {Object<string, number>} hand - The user's measurements.
+ * @param {string} target - The letter the user is trying to make.
+ * @param {string} seen - The letter the coach is sure it sees.
+ * @param {Object} ranges - From buildLetterRanges.
+ * @returns {Object|null} The correction, or null if no measurement looks more like the wrong letter.
+ */
+export function findMainDifference(hand, target, seen, ranges) {
+  let best = null;
+  let biggest = MIN_DIFFERENCE;
+  for (const entry of LETTER_CHECKS[target]) {
+    const check = typeof entry === 'string' ? { measure: entry } : entry;
+    const right = ranges[target][check.measure];
+    const wrong = ranges[seen]?.[check.measure];
+    if (!wrong || !isMeaningful(hand, check.measure)) {
+      continue;
+    }
+    // How much closer is this hand to a typical WRONG letter than to a typical right one?
+    const toRight = Math.abs(hand[check.measure] - right.middle);
+    const toWrong = Math.abs(hand[check.measure] - wrong.middle);
+    const difference = (toRight - toWrong) / Math.max(right.high - right.low, 0.0001);
+    if (difference > biggest) {
+      biggest = difference;
+      const tooLow = wrong.middle < right.middle;
+      const custom = { message: tooLow ? check.low : check.high, arrow: check.arrow };
+      best = makeCorrection(target, check.measure, tooLow, custom, difference);
+    }
+  }
+  return best;
+}
+
 /**
  * Checks for a palm that's edge-on in a letter where it should face the camera.
  * @param {Object<string, number>} hand - The user's measurements.
@@ -293,9 +332,10 @@ function findEdgeOnPalm(hand, target, ranges) {
  * @param {string} target - The letter the user is trying to make.
  * @param {string|null} seen - The letter the coach sees (null if it isn't sure).
  * @param {Object} ranges - From buildLetterRanges.
+ * @param {boolean} isSure - True if the coach is very sure about the letter it sees.
  * @returns {Object|null} The correction (see makeCorrection), or null if nothing measurable is wrong.
  */
-export function findCorrection(hand, target, seen, ranges) {
+export function findCorrection(hand, target, seen, ranges, isSure = false) {
   if (!ranges[target]) {
     return null;
   }
@@ -312,7 +352,8 @@ export function findCorrection(hand, target, seen, ranges) {
   return findEdgeOnPalm(measures, target, ranges)
     ?? findOpenHand(measures, target)
     ?? pairFix
-    ?? findWorstProblem(measures, target, ranges);
+    ?? findWorstProblem(measures, target, ranges)
+    ?? (isSure ? findMainDifference(measures, target, seen, ranges) : null);
 }
 
 /**

@@ -426,7 +426,10 @@ automatically get wider limits.
 5. **What's furthest out of range?** `LETTER_CHECKS` lists what matters for each
    letter, most important first. The first check counts 1.5 times as much as a
    last one would.
-6. **Nothing?** Then say so: "I can't tell your M from an N yet."
+6. **Still nothing, but it's clearly another letter?** Real signers vary a lot on some letters, so even an open
+   hand can be "in range" for an L. If k-NN gives the wrong letter at least 75% of the vote, we compare your hand with
+   a typical hand of both letters and name the biggest difference.
+7. **Nothing at all?** Then say so: "I can't tell your M from an N yet."
 
 In M, N, and T the thumb is hidden, so MediaPipe is guessing where it is. For
 those, the coach says "I can't see a tucked thumb well, so check yours" and
@@ -450,13 +453,14 @@ part it blames. The signer being tested is always left out of the ranges.
 
 | | Old hint (bends only) | New coach |
 |---|---|---|
-| Blames the right part, average of the 15 most common mix-ups | 36% | **84%** |
+| Blames the right part, average of the 15 most common mix-ups | 36% | **87%** |
 | R made as a U | 0% | 90% |
 | A made as a T | 8% | 84% |
-| Blames something when a real signer was right but k-NN misread the sign | 85% | 63% |
+| Blames something when a real signer was right but k-NN misread the sign | 85% | 68% |
+| Has nothing to say about a wrong letter (all 552 combinations) | not measured | 4.9% |
 
 **Limits, honestly:** We chose which measurement goes with each pair by looking at this same
-data, so the 84% is a little generous. These are correct signs of other letters, not
+data, so the 87% is a little generous. These are correct signs of other letters, not
 real beginner mistakes. And the last row is still high: when k-NN misreads a good sign,
 the coach often blames something. Testing with real beginners comes next.
 
@@ -578,7 +582,7 @@ Up to 5,000 attempts are kept (the oldest are dropped first).
 
 ---
 
-## How the handshape diagrams are drawn (handPoses.js → handModel.js → diagram.js)
+## How the handshape diagrams are drawn (handPoses.js → handModel.js → hand3d.js → diagram.js)
 
 The Alphabet, Record, Learn, and Spell screens show a picture of each
 handshape. We didn't copy these from an ASL chart (that could break
@@ -623,10 +627,41 @@ idea as the finger-bend angles the hints use.
 The result is 21 points in the **same order MediaPipe uses**, so the same
 "which finger is which" code works for both.
 
-### 3. Drawing it (diagram.js)
+### 3. Drawing it in 3D (hand3d.js)
 
-- We flatten 3D to 2D by keeping x and y. z (depth) is only used to decide
-  **what's in front**.
+The hand is made of rounded tubes, one per bone, blended together like clay where they meet. A formula
+says how far any spot in space is from the nearest tube:
+
+```
+distance to a tube = distance to the closest point on its center line - its radius
+```
+
+For every pixel, we shoot a straight line (a "ray") at the hand. If the formula says the hand is 3 units
+away, it's safe to move 3 units. Then we ask again. After a few jumps we're touching the hand, or we've missed
+it. This is called **ray marching**.
+
+When a ray lands, we shade that spot:
+
+- **Which way does the surface face?** We check the distance a tiny step to each side. It grows fastest
+  straight out from the skin. Spots facing the light are brighter.
+- **Creases:** if stepping away from the skin still leaves us close to something, we're in a crease, so it's darker.
+- **Shadows:** we march from the spot toward the light. If something is in the way, it's in shadow.
+
+A picture has about 400,000 pixels, so this runs on the graphics card, which works on many pixels at once. That
+code is written in GLSL, the graphics card's language. One hidden canvas draws every hand, because
+browsers only allow about 16 graphics canvases and the Alphabet page has 26 hands. diagram.js puts the picture in an SVG and draws
+any arrows on top.
+
+**Why we changed it.** We used to draw flat shapes stacked like paper, and each recipe said whether the thumb went on
+top. That hid mistakes: in S and I the thumb wasn't across the front of the fist, and in M, N, and T it went *through* the
+fingers. In real 3D you can see that, so we fixed the thumbs. `tests/hand3d.test.js` checks that no thumb goes
+through a finger, and that each thumb touches the finger it should.
+
+**The backup drawing (diagram.js).** A computer without a graphics card still gets the flat drawing. It
+sorts the shapes from farthest to closest and draws them in that order (the **painter's algorithm**).
+
+### Choices we made for every picture
+
 - **Choosing the angle:** most letters are drawn straight on, the way you see
   your hand in the mirror video. C, O, and X are drawn from the side, because
   from the front their important part (the curve, the hole, or the hook) is
@@ -636,41 +671,21 @@ The result is 21 points in the **same order MediaPipe uses**, so the same
   signers' average hand. At that angle the thumb is behind the middle finger
   (P) or the index (Q), just like in the real data (68% and 77% of signs), so
   the thumb is drawn at its true depth instead of being forced on top.
-- **Tucked thumbs (M, N, T):** the thumb is drawn behind the fingers, and then
-  only the last part of its tip is drawn again on top, with a small nail. For
-  M and N the tip points toward the camera, so it shows as a round nub in the
-  gap between two fingers (ring and pinky for M, middle and ring for N); the
-  finger next to the gap is spread a little so the gap is visible. T's tip
-  pokes up between the index and middle fingers. The "Thumb" tag points at
-  the tip, since that's the part you need to find.
-- Each bone is drawn as a thick rounded line with a dark outline. The palm is a
-  rounded shape.
-- **The base of the thumb is part of the palm.** In a real hand the first
-  thumb bone is inside the palm (the fleshy pad below the thumb), so we draw it
-  in the palm's color, tapering from wide to narrow, and join it to the palm by
-  drawing both outlines first and both fills on top. Only the last two thumb
-  bones are drawn as a yellow "finger". Before this, the thumb looked like a
-  long extra finger growing out of the wrist.
-- Fingernails are a pale tint of their finger's color with a soft edge, so
-  curled fingers don't look like they have holes in them.
-- **Painter's algorithm:** sort all the shapes from farthest to closest, and
-  draw them in that order. Closer shapes cover farther ones, like stacking paper.
-  For a few letters where the exact depth is too close to call (S, M, N, T), the
-  recipe says whether the thumb goes in front of or behind the fingers.
-- Fingernails are drawn only when the nail faces the viewer, which helps you
-  tell the back of the hand from the palm.
+- **Tucked thumbs (M, N, T):** the thumb is really under the fingers, and its tip pokes out through a gap: between ring
+  and pinky for M, middle and ring for N, and index and middle for T. The fingers beside the gap lean apart a little
+  (`lean` in the recipe), like when a real thumb pushes between them.
+- **P's wrist is bent** (`arm` in the recipe), because that's how you point the K handshape at the floor.
+- **The base of the thumb is part of the palm.** In a real hand, the first thumb bone is inside the palm, so it has
+  the palm's color. Only the last two bones are yellow.
 - Colors match the live skeleton (thumb yellow, index green, middle blue,
   ring purple, pinky teal), and the finger a hint is about turns **red**.
-- **Depth shading:** parts that are farther away are mixed with a little gray
-  (up to 22%), so you can see which fingers are in front.
 - **Finger color key:** the diagrams themselves have no labels; a small key
   (thumb yellow, index green, middle blue, ring purple, pinky teal, red = fix)
   sits under the Learn and Spell diagrams and at the top of the Alphabet page.
   It's filled in from the same colors the diagrams use, so it always matches.
 - **Drag to turn:** in Learn, Spell, and on the Alphabet cards you can drag the
-  diagram to look at the hand from other sides. Once turned, the thumb is drawn
-  at its real depth (its front/behind layer was only chosen for the normal
-  view), so a tucked thumb doesn't show through the fingers.
+  diagram to look at the hand from other sides. The picture is drawn smaller while you drag, so it
+  stays smooth, and sharp again when you let go.
 - **Thumbs that bend like real thumbs:** the thumb's base direction is chosen
   so its two joints bend the way a real thumb can: the knuckle less than about
   60° (and never more than about 30° backward), the top joint less than 90°.
@@ -687,10 +702,9 @@ the average of the real signers:
 
 - **Finger bends:** the first version drew fists much tighter than real people
   make them (253° vs. about 205°) and over-bent the thumb. We loosened them.
-- **Thumb position:** for most letters, a program tried thousands of thumb-tip
-  spots and kept the one whose distances to the fingertips and knuckles best
-  match the real signers. For M, N, and T the thumb is hidden under the
-  fingers, so MediaPipe has to guess where it is; those follow the ASL definition.
+- **Thumb position:** for A, K, W, and X, a program tried thousands of thumb-tip spots and kept the one
+  that best matches the real signers. (W was then moved slightly so it touches the pinky.) Where the thumb crosses
+  other fingers, MediaPipe has to guess its depth, so those letters follow the ASL definition.
 - **Direction:** the real data showed X is turned the same way as C. **P** is
   the K handshape with the wrist bent down: the **middle finger points to the
   floor**, the **index points toward the camera** (a right-handed signer points

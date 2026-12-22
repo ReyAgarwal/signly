@@ -48,8 +48,8 @@ export function addAttempt(attempts, attempt, maxAttempts = MAX_SAVED_ATTEMPTS) 
   return updated;
 }
 
-/** A wrong guess must win at least this share of the vote to count as a miss. */
-const MISS_CONFIDENCE = 0.75;
+/** With this share of the vote, the coach is sure what it sees. Only then does a wrong letter count as a miss. */
+export const MISS_CONFIDENCE = 0.75;
 
 /**
  * Decides whether a wrong letter should be saved as a miss. Being strict here is only

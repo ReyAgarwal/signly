@@ -6,6 +6,7 @@
  */
 
 import { MIN_CONFIDENCE } from './classifier.js';
+import { MISS_CONFIDENCE } from './progress.js';
 import { HintSmoother } from './smoothing.js';
 import { findCorrection, correctionMessage } from './coaching.js';
 
@@ -47,7 +48,9 @@ export function createLiveCoach(app) {
     advise(hand, target, guess, nowMs) {
       // A guess with few votes isn't a real sighting of that letter, so don't use it.
       const seen = guess.confidence >= MIN_CONFIDENCE ? guess.letter : null;
-      const correction = steadyHint.update(findCorrection(hand, target, seen, app.ranges), nowMs);
+      const correction = steadyHint.update(
+        findCorrection(hand, target, seen, app.ranges, guess.confidence >= MISS_CONFIDENCE), nowMs,
+      );
       return {
         text: correctionMessage(correction, target, seen),
         // Red means "this is wrong." If the coach isn't sure, the hint stays neutral.

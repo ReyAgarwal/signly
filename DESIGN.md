@@ -78,6 +78,9 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
   looks: ink (neutral: what to do), red (something to fix), green (correct).
   When the hand points or faces the wrong way, nothing turns red; an indigo
   arrow on the drawing and the video shows which way to turn it.
+- **Hands are smooth 3D models** with a white palm, soft light from the upper left, a thin ink outline, and
+  the five finger colors. No skin tone: the hand is for everyone, and the colors do the teaching. Computers
+  without graphics support get a flat drawing in the same colors.
 - **Every diagram you learn from works the same way** (Learn, Spell, and the
   Alphabet cards): drag to turn, double-click to reset, and dragging never
   highlights text (`user-select: none`). No name tags on the drawings; one
@@ -142,6 +145,7 @@ animations off.
 | An example lesson card as the Home picture | Tried it; the team preferred the A, S, L cards, which spell what you're learning |
 | A separate "chart style" skin-tone drawing | It was the same hand in another color (removed earlier) |
 | Real-signer photos next to diagrams | Mixed sizes and quality, and the labeled diagrams teach better (removed earlier) |
+| Flat, cartoon-style hands | Fingers looked like pills, and the stacking hid thumbs in the wrong place |
 | Cream background + serif + terracotta | Another overused look |
 
 ## Exceptions we chose on purpose

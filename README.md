@@ -49,7 +49,7 @@ To test it fairly, we hide all of one group's signs, try to recognize them using
 | Confident but wrong | 9.4% |
 | Correct signs it doesn't accept | 28.0% |
 | Random hand poses it accepts as a letter | 11.9% |
-| Names the right thing to fix, for the 15 most common mix-ups | 84% |
+| Names the right thing to fix, for the 15 most common mix-ups | 87% |
 
 **The limits:** this is one still photo per sign, not live video, and we haven't tested it with real learners yet. The hardest letters are P (46%), R (59%), and X (61%). An ASL teacher hasn't reviewed it yet. `npm run evaluate` reruns the accuracy numbers, and [docs/RESULTS.md](docs/RESULTS.md) has every number, how to check it, and what it doesn't prove.
 

@@ -12,6 +12,9 @@
  * It also checks the opposite: when a real signer makes the letter CORRECTLY but
  * the coach misreads it, how often does it still blame something?
  *
+ * And it checks EVERY wrong letter, not only the common mix-ups: how often does the coach have
+ * nothing to say about a hand that's clearly wrong?
+ *
  * To be fair, the signer being tested is always left out of the coach's data.
  *
  * Run with: node tools/evaluate-coaching.mjs   (about 20 seconds)
@@ -26,6 +29,8 @@ import { recognitionNumbers } from '../js/features.js';
 import { buildKnowledge, classify, MIN_CONFIDENCE } from '../js/classifier.js';
 import { measureHand } from '../js/measure.js';
 import { buildLetterRanges, findCorrection } from '../js/coaching.js';
+import { MISS_CONFIDENCE } from '../js/progress.js';
+import { STATIC_LETTERS } from '../js/letters.js';
 
 /**
  * The 15 most common mix-ups from docs/BASELINE.md, as [letter wanted, letter seen,
@@ -87,7 +92,8 @@ function averageBendsByLetter(hands) {
 
 /**
  * Runs the whole check.
- * @returns {{pairs:Array<Object>, misread:{total:number, oldBlamed:number, newBlamed:number}}} The counts.
+ * @returns {{pairs:Array<Object>, misread:{total:number, oldBlamed:number, newBlamed:number},
+ *   silent:Object<string, {total:number, quiet:number}>}} The counts. silent.DM = wanted D, made M.
  */
 export function evaluateCoaching() {
   const file = fileURLToPath(new URL('../data/reference-hands.json', import.meta.url));
@@ -98,6 +104,7 @@ export function evaluateCoaching() {
   });
   const pairs = COMMON_MIXUPS.map(([target, seen, parts]) => ({ target, seen, parts, total: 0, oldRight: 0, newRight: 0, quiet: 0, said: {} }));
   const misread = { total: 0, oldBlamed: 0, newBlamed: 0 };
+  const silent = {};
 
   for (const group of new Set(hands.map((hand) => hand.group))) {
     const others = hands.filter((hand) => hand.group !== group);
@@ -108,7 +115,7 @@ export function evaluateCoaching() {
 
     for (const pair of pairs) {
       for (const hand of mine.filter((one) => one.letter === pair.seen)) {
-        const fix = findCorrection({ points: hand.points }, pair.target, pair.seen, ranges);
+        const fix = findCorrection({ points: hand.points }, pair.target, pair.seen, ranges, true);
         const old = oldHint(hand.bends, averages[pair.target]);
         pair.total += 1;
         pair.oldRight += pair.parts.includes(old) ? 1 : 0;
@@ -120,6 +127,14 @@ export function evaluateCoaching() {
     }
     for (const hand of mine) {
       const guess = classify(hand.numbers, knowledge);
+      for (const target of STATIC_LETTERS.filter((letter) => letter !== hand.letter && letter !== guess.letter)) {
+        const seen = guess.confidence >= MIN_CONFIDENCE ? guess.letter : null;
+        const fix = findCorrection({ points: hand.points }, target, seen, ranges, guess.confidence >= MISS_CONFIDENCE);
+        const name = target + hand.letter;
+        silent[name] = silent[name] ?? { total: 0, quiet: 0 };
+        silent[name].total += 1;
+        silent[name].quiet += fix ? 0 : 1;
+      }
       if (guess.letter === hand.letter) {
         continue;
       }
@@ -127,10 +142,10 @@ export function evaluateCoaching() {
       misread.oldBlamed += oldHint(hand.bends, averages[hand.letter]) ? 1 : 0;
       // Like the app (liveCoach.js), don't use a guess that has too few votes.
       const seen = guess.confidence >= MIN_CONFIDENCE ? guess.letter : null;
-      misread.newBlamed += findCorrection({ points: hand.points }, hand.letter, seen, ranges) ? 1 : 0;
+      misread.newBlamed += findCorrection({ points: hand.points }, hand.letter, seen, ranges, guess.confidence >= MISS_CONFIDENCE) ? 1 : 0;
     }
   }
-  return { pairs, misread };
+  return { pairs, misread, silent };
 }
 
 /**
@@ -144,7 +159,7 @@ function percent(part, whole) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { pairs, misread } = evaluateCoaching();
+  const { pairs, misread, silent } = evaluateCoaching();
   console.log('Does the coach blame the right part?  (real hands of the wrong letter, signer left out)\n');
   console.log('Wanted  Seen   Hands   Old hint   New coach   Says nothing');
   for (const pair of pairs) {
@@ -156,4 +171,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log('\nAverage over the 15 pairs:  old hint ' + mean('oldRight') + ', new coach ' + mean('newRight'));
   console.log('\nCorrect signs that the coach misread (' + misread.total + ' hands): it blamed something in '
     + percent(misread.oldBlamed, misread.total) + ' (old hint) and ' + percent(misread.newBlamed, misread.total) + ' (new coach).');
+  const all = Object.values(silent);
+  const add = (key) => all.reduce((sum, one) => sum + one[key], 0);
+  console.log('\nEvery wrong letter (' + all.length + ' combinations): the coach had nothing to say about '
+    + (100 * add('quiet') / add('total')).toFixed(1) + '% of the hands. Combinations where it was mostly silent: '
+    + all.filter((one) => one.quiet > one.total / 2).length + '.');
 }

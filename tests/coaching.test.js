@@ -176,6 +176,21 @@ test('a finger is not blamed for being off by less than real signers differ from
   assert.notEqual(findWorstProblem(hand, 'B', { B: { ...pretend, [measure]: rangeEndingBelow(1.1) } }), null);
 });
 
+test('the coach is never mostly silent about a letter it clearly sees is wrong', () => {
+  const byLetter = Object.groupBy(samples, (sample) => sample.letter);
+  const silent = [];
+  for (const target of STATIC_LETTERS) {
+    for (const made of STATIC_LETTERS.filter((letter) => letter !== target)) {
+      const hands = byLetter[made].filter((_, i) => i % 12 === 0);
+      const quiet = hands.filter((hand) => !findCorrection({ points: featuresToPoints(hand.features) }, target, made, ranges, true));
+      if (quiet.length > hands.length / 2) {
+        silent.push(target + ' made as ' + made);
+      }
+    }
+  }
+  assert.deepEqual(silent, []);
+});
+
 test('the worst problem wins, and only one is returned', () => {
   // A B with a slightly bent index and a completely curled pinky.
   const fingers = {

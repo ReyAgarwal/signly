@@ -1,22 +1,25 @@
 /**
  * diagram.js
  * ----------
- * Draws a handshape diagram for a letter as an SVG picture.
+ * Draws a handshape diagram for a letter.
  *
- * Steps:
  *   1. handModel.js builds the 3D hand for the letter's recipe (handPoses.js).
- *   2. We flatten it to 2D by dropping z (z only decides what's in front).
- *   3. Every bone becomes a thick rounded line ("capsule") with a dark outline.
+ *   2. hand3d.js draws it as a smooth, shaded picture on the graphics card.
+ *   3. We put that picture in an SVG, and draw any arrows on top.
+ *   4. Each finger gets the same color as in the live skeleton, so you can match
+ *      them up. The finger a hint is about turns red.
+ *
+ * THE BACKUP: some computers can't draw 3D. They get a flat drawing instead:
+ *   1. We flatten the hand to 2D by dropping z (z only decides what's in front).
+ *   2. Every bone becomes a thick rounded line ("capsule") with a dark outline.
  *      The palm is a rounded shape. Parts farther away are drawn first, so
  *      closer parts cover them, like layers of paper ("painter's algorithm").
- *   4. Each finger gets the same color as in the live skeleton, so you can
- *      match them up, and (on the big diagrams) a name tag like "Index".
- *      The finger a hint is about turns red.
  *
  * buildDiagramShapes() is pure math (unit tested); renderHandDiagram() makes the SVG.
  */
 
-import { buildHand } from './handModel.js';
+import { buildHand, applyRotations } from './handModel.js';
+import { draw3dHand } from './hand3d.js';
 import { LETTER_POSES, MOTION_POSES } from './handPoses.js';
 
 /** Colors: light versions of the skeleton's finger colors, so they're easy to match. */
@@ -32,6 +35,7 @@ export const DIAGRAM_COLORS = {
   nail: '#ffffff',
   highlightFill: '#fca5a5',
   highlightOutline: '#b91c1c',
+  highlight3d: '#f2706c',
   motion: '#4f46e5',
 };
 
@@ -499,6 +503,44 @@ function drawShapes(svg, shapes) {
   }
 }
 
+/** 3D pictures we've already made, so the same one isn't drawn twice. */
+const savedPictures = new Map();
+
+/** Forget the saved pictures after this many, so they don't fill up memory. */
+const MAX_SAVED_PICTURES = 150;
+
+/**
+ * Makes the 3D picture for a diagram, or reuses a saved one.
+ * @param {string} letter - The letter.
+ * @param {Object} pose - Its recipe (turned, if the user is dragging it).
+ * @param {number[]} viewBox - The picture frame.
+ * @param {{flipX?:boolean, highlightFingers?:string[], isTurned:boolean, dragging:boolean}} options
+ * @returns {string|null} The picture's address, or null if this browser can't draw 3D.
+ */
+function make3dPicture(letter, pose, viewBox, options) {
+  const red = options.highlightFingers ?? [];
+  // An arrow makes the frame bigger, so the frame is part of the name too.
+  const name = [letter, options.flipX ? 'left' : 'right', ...red, ...viewBox].join(' ');
+  if (!options.isTurned && savedPictures.has(name)) {
+    return savedPictures.get(name);
+  }
+  const colors = { ...DIAGRAM_COLORS };
+  for (const finger of red) {
+    colors[finger] = DIAGRAM_COLORS.highlight3d;
+  }
+  const picture = draw3dHand(buildHand(pose), {
+    viewBox, colors, ink: DIAGRAM_COLORS.outline, flipX: options.flipX ?? false,
+    hideArm: pose.forearm === false, dragging: options.dragging,
+  });
+  if (picture && !options.isTurned) {
+    if (savedPictures.size >= MAX_SAVED_PICTURES) {
+      savedPictures.clear();
+    }
+    savedPictures.set(name, picture);
+  }
+  return picture;
+}
+
 /**
  * Finds the recipe for a letter: one of the 24 still letters, or J / Z.
  * @param {string} letter - The letter.
@@ -525,7 +567,8 @@ export function renderHandDiagram(svg, letter, options = {}) {
     return;
   }
   let pose = basePose;
-  if (options.turn && (options.turn.yaw !== 0 || options.turn.pitch !== 0)) {
+  const isTurned = Boolean(options.turn) && (options.turn.yaw !== 0 || options.turn.pitch !== 0);
+  if (isTurned) {
     // Extra turns are added after the recipe's own view, like turning your head
     // around a hand model. The movement arrow is hidden while turned (it's drawn flat).
     // The thumb's front/behind/peek layers were chosen for the normal view, so
@@ -534,6 +577,7 @@ export function renderHandDiagram(svg, letter, options = {}) {
     pose = {
       ...basePose,
       view: [...(basePose.view ?? []), ['y', options.turn.yaw], ['x', options.turn.pitch]],
+      arm: basePose.arm && applyRotations(basePose.arm, [['y', options.turn.yaw], ['x', options.turn.pitch]]),
       motion: undefined,
       thumb: { ...basePose.thumb, layer: undefined },
     };
@@ -552,7 +596,16 @@ export function renderHandDiagram(svg, letter, options = {}) {
     label += ', with an arrow showing the movement';
   }
   svg.setAttribute('aria-label', label);
-  drawShapes(svg, shapes);
+  const picture = make3dPicture(letter, pose, viewBox, {
+    ...options, isTurned, dragging: svg.classList.contains('dragging'),
+  });
+  if (!picture) {
+    drawShapes(svg, shapes);
+    return;
+  }
+  const [x, y, width, height] = viewBox;
+  svg.append(svgElement('image', { href: picture, x, y, width, height }));
+  drawShapes(svg, shapes.filter((shape) => shape.type === 'motion'));
 }
 
 /**
@@ -593,8 +646,12 @@ export function enableDragToTurn(svg, redraw) {
     redraw(turn);
   });
   const stop = () => {
+    if (!dragStart) {
+      return;
+    }
     dragStart = null;
     svg.classList.remove('dragging');
+    redraw(turn); // the picture is smaller while dragging, so draw a sharp one now
   };
   svg.addEventListener('pointerup', stop);
   svg.addEventListener('pointercancel', stop);
