@@ -134,7 +134,7 @@ export const LETTER_POSES = {
     note: 'Drawn from the side',
     fingers: { index: bent(-2, 30, 40, 30), middle: bent(0, 30, 40, 30), ring: bent(2, 30, 40, 30), pinky: bent(4, 30, 40, 30) },
     // Thumb curved only a little, opposite the fingers, leaving a gap.
-    thumb: { base: [-0.1, 0.55, 1], middle: [0, 0.8, 0.9], tip: [0.05, 1, 0.7] },
+    thumb: { base: [-0.1, 0.5, 1], middle: [0, 0.75, 0.9], tip: [0.05, 1, 0.5] },
   },
   D: {
     view: FACING_YOU,
@@ -183,7 +183,7 @@ export const LETTER_POSES = {
     view: FACING_YOU,
     fingers: { index: straight(-2), middle: curled(0), ring: curled(3), pinky: curled(6) },
     // Thumb straight out to the side, making an L.
-    thumb: { base: [-1, 0.55, 0.2], middle: [-1, 0.1, 0], tip: [-1, 0, 0] },
+    thumb: { base: [-1, 0.6, 0.25], middle: [-1, 0.05, 0.1], tip: [-1, 0.32, -0.1] },
   },
   M: {
     view: FACING_YOU,

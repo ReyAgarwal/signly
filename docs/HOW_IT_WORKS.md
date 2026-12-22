@@ -637,7 +637,7 @@ never needs Blender, because it loads the finished shapes.
 1. **Pieces.** The hand is made of solid pieces, like a wooden puppet: one per finger bone, the palm, and a sleeve. Each
    one is made the same way: put a few balls in place, then wrap them tightly, like shrink-wrap (a **convex hull**). Two balls make
    a finger bone. Six make the palm. The base of the thumb uses a big ball inside the palm, so it's wide and soft-looking. (As a plain
-   tube, it looked like an extra finger joint.) Each fingertip also gets a small round nail.
+   tube, it looked like an extra finger joint.) The thumb itself is thicker than the fingers and narrows toward the tip, like in our photos of real signers. Each fingertip also gets a small round nail.
 2. **Skeleton.** 17 bones go inside: three per finger, the hand, and the forearm.
 3. **Attach.** Each piece follows exactly one bone, so nothing ever stretches or bends out of shape.
 4. **Pose.** The bones move to where `handModel.js` says, once per letter. Open `signly-hand.blend` in Blender and move along

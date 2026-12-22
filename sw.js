@@ -20,7 +20,7 @@
  */
 
 // Written by tools/stamp-version.mjs. A different version here is how browsers notice an update.
-const VERSION = '15f536b3d7';
+const VERSION = '9eca14efa2';
 
 const APP_CACHE = 'signly-app-' + VERSION;
 const TRACKER_CACHE = 'signly-tracker-0.10.35'; // change this if MediaPipe or the model changes
