@@ -7,7 +7,7 @@
  *   - Letters become UPPERCASE ("hello" -> H E L L O).
  *   - Spaces split the text into words (the Spell screen shows a gap).
  *   - J and Z are "motion letters": they're signed by moving your hand, which
- *     the coach can't check yet, so they get written instructions instead.
+ *     has its own check (motion.js).
  *   - Numbers and punctuation are skipped (they have their own signs).
  *
  * Pure logic (no web page code), so it can be unit tested.

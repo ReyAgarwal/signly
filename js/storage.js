@@ -10,7 +10,7 @@
  *     samples:  [ { id, letter, features: [63 numbers], hand, time, source }, ... ],
  *               (source = 'learned': samples saved automatically from your correct
  *                signs, see learning.js)
- *     attempts: [ { letter, correct, mode, time }, ... ],
+ *     attempts: [ { letter, correct, mode, time, helped }, ... ],
  *     bestScores: { easy: 0, medium: 0, hard: 0 }   (best Challenge score per difficulty)
  *   }
  *
@@ -287,18 +287,20 @@ export const DEFAULT_SETTINGS = {
   autoAdvance: true,
   spellPictureHints: true,
   quickStartSeen: false,
+  letterOrder: 'easy',
 };
 
 /** Settings that must be one of a fixed list of values. */
 const ALLOWED_VALUES = {
   challengeDifficulty: ['easy', 'medium', 'hard'],
+  letterOrder: ['easy', 'alphabet'],
 };
 
 /**
  * Loads settings, filling in defaults for anything missing or broken.
  * @param {Storage|null} storage - Where to load from (defaults to the browser's localStorage).
  * @returns {{challengeDifficulty:string, keepLearning:boolean, flipDiagrams:boolean, autoAdvance:boolean,
- *   spellPictureHints:boolean, quickStartSeen:boolean}} The settings.
+ *   spellPictureHints:boolean, quickStartSeen:boolean, letterOrder:string}} The settings.
  */
 export function loadSettings(storage = getBrowserStorage()) {
   const settings = { ...DEFAULT_SETTINGS };

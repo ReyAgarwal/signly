@@ -129,8 +129,10 @@ export function makeFakeApp(extra = {}) {
     lastFrame: 0,
     settings: { autoAdvance: true, flipDiagrams: false, challengeDifficulty: 'medium', spellPictureHints: false, keepLearning: false },
     ranges: diagramRanges(),
-    sampleCounts: () => ({}),
-    masteredLetters: () => new Set(),
+    study: {}, // set app.study.A = { level: 'solid', ... } to change what's known
+    studyLetters: () => Object.fromEntries(STATIC_LETTERS.map((letter) => [letter, app.study[letter] ?? { level: 'new', withPicture: 0 }])),
+    learningOrder: () => STATIC_LETTERS,
+    planDaily: () => ({ letters: ['B', 'L'], due: ['B'], weak: [], fresh: ['L'] }),
     weakestLetters: () => [],
     knownLetters: () => 'ABCDEFGHIKLMNOPQRSTUVWXY'.split(''),
     isTrackerReady: () => true,
@@ -139,7 +141,7 @@ export function makeFakeApp(extra = {}) {
     learnFrom: () => false,
     setBestScore() {},
     setSetting(name, value) { app.settings[name] = value; },
-    recordAttempt(letter, correct, mode) { app.attempts.push({ letter, correct, mode }); },
+    recordAttempt(letter, correct, mode, helped) { app.attempts.push({ letter, correct, mode }); app.helped = helped; },
     forgiveLastMiss(letter, mode) { app.attempts = removeLastMiss(app.attempts, letter, mode); },
     recognize(hand, smoother, nowMs) {
       const guess = app.sees ? { letter: app.sees, confidence: app.confidence, votes: [], known: true, accepted: true } : null;

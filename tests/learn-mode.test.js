@@ -83,3 +83,63 @@ test('"I think I got it right" appears after a miss and erases it', (t) => {
   assert.equal(app.attempts.length, 0);
   assert.equal(find('learn-dispute').hidden, true);
 });
+
+/** A letter that's solid, and one that's half learned. */
+const SOLID = { level: 'solid', withPicture: 2 };
+const HALF = { level: 'learning', withPicture: 2 };
+
+test('the picture goes away once a letter is partly learned, and comes back after a miss', (t) => {
+  const { find, app, learn, sign } = openLearn(t);
+  const figure = find('learn-diagram').parentElement;
+  assert.equal(figure.classList.contains('from-memory'), false, 'a new letter shows the picture');
+  app.study.A = HALF;
+  learn.enter();
+  assert.equal(figure.classList.contains('from-memory'), true);
+  assert.equal(find('learn-steps').hidden, false, 'the steps stay');
+  sign('S', 2600);
+  assert.equal(figure.classList.contains('from-memory'), false);
+});
+
+test('a solid letter shows only the letter, until you ask for the picture', (t) => {
+  const { find, app, learn } = openLearn(t);
+  app.study.A = SOLID;
+  learn.enter();
+  assert.equal(find('learn-steps').hidden, true);
+  find('learn-show-picture').click();
+  assert.equal(find('learn-steps').hidden, false);
+  assert.equal(find('learn-diagram').parentElement.classList.contains('from-memory'), false);
+});
+
+test('attempts remember whether the picture was showing', (t) => {
+  const { app, learn, sign } = openLearn(t);
+  sign('A', 2600);
+  assert.equal(app.helped, true);
+  app.study.A = HALF;
+  learn.enter();
+  learn.selectLetter('A');
+  learn.enter();
+  sign('A', 2600);
+  assert.equal(app.helped, false);
+});
+
+test('daily practice runs through its letters and then shows a summary', (t) => {
+  const { find, learn, sign } = openLearn(t, { autoAdvance: false });
+  learn.startDaily();
+  learn.enter();
+  assert.match(find('learn-set-label').textContent, /1 to review, 1 new/);
+  for (let i = 0; i < 6; i++) {
+    sign(find('learn-letter').textContent, 4200);
+    sign(null, 100);
+  }
+  assert.equal(find('learn-summary').hidden, false);
+  assert.match(find('learn-summary-title').textContent, /today's practice/i);
+});
+
+test('daily practice stops after 5 minutes, even if it is not finished', (t) => {
+  const { find, learn, sign } = openLearn(t);
+  learn.startDaily();
+  learn.enter();
+  sign(null, 5 * 60 * 1000);
+  sign(find('learn-letter').textContent, 4200);
+  assert.equal(find('learn-summary').hidden, false);
+});

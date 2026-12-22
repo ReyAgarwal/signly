@@ -8,7 +8,7 @@ The app is plain HTML, CSS, and JavaScript. There are no frameworks and no build
 
 The coach doesn't need you to train it. It compares your hand with about 6,000 hands of real people signing, taken from two public datasets (CC BY 4.0), using a k-nearest-neighbors classifier we wrote ourselves. Since it checks you against real signers, it can't pick up a wrong handshape from you.
 
-It grades the 24 letters you hold still. J and Z involve movement, so the app shows how to make them but can't check them yet.
+It grades the 24 letters you hold still. J and Z are drawn in the air, so they have a separate movement check in Spell. That check is experimental: it's only been tested with made-up drawings, not real people.
 
 Our event theme is about improving how people learn and practice skills. A good tutor watches your hand and says "curl your index finger more." We wanted that kind of feedback for someone practicing alone.
 
@@ -17,15 +17,15 @@ Our event theme is about improving how people learn and practice skills. A good 
 | Screen | What it does |
 |--------|--------------|
 | Home | A short introduction next to the letters A, S, and L, a beginner's intro to ASL, how a lesson goes, and a list of where to go next (with keyboard keys). |
-| Alphabet | Every letter with a color-coded diagram you can drag to turn (like in Learn), short numbered steps, a warning about the letter it's most often confused with, and a Practice button. J and Z have an arrow showing the movement, with a dot where it starts. You can print the chart. A second tab has a reading quiz: Signly shows a hand and you pick the letter from four choices, which are usually look-alikes. |
-| Learn | Laid out to fit on one laptop screen: the camera with the letter and its steps under it on the left, and the drawing, live hint, and buttons on the right. Go through the alphabet in order, or build a practice set. For a set, you pick letters (or a preset like M and N, or your weakest letters), choose how many times to do each one, and get a summary at the end showing which ones took extra tries. Every letter comes with numbered steps, a diagram you can drag to rotate (with a finger color key under it), and live hints. The finger you need to fix turns red on the video and on the diagram. |
-| Spell | Type a word or sentence, like your name, and Signly walks you through it one letter at a time. It moves on when the camera sees the right letter. |
+| Alphabet | Every letter with a color-coded diagram you can drag to turn, short numbered steps, and a warning about the letter it's most often confused with. You can print the chart. Two more tabs practice reading: a quiz (which letter is this?) and Read words, which spells a word at the speed you choose. |
+| Learn | One letter at a time with live coaching. Go in order (easiest shapes first, or A to Y), do a 5-minute daily practice picked for you, or build your own practice set. The picture and steps fade away as you learn a letter. |
+| Spell | Type a name, place, or brand, and Signly walks you through it one letter at a time. J and Z have an experimental movement check. |
 | Challenge | A timed game where you spell words. Easy is 2 to 3 letter words in 90 seconds. Medium is 3 to 4 letters in 60 seconds for double points. Hard is 4 to 6 letters in 45 seconds for triple points, with no picture hints. |
 | Free Sign | Sign anything. It shows the letter it thinks you made, how sure it is, and the votes behind that guess, and it types out any letter you hold steady. |
-| Progress | A one-sentence summary, which letters to work on next, the alphabet shaded green, yellow, or red by how well you sign each letter (click one to practice it), and your accuracy by day. |
+| Progress | A one-sentence summary, which letters to work on next, every letter's level (new, learning, solid, or mastered), and your accuracy by day. |
 | Test & Data | The accuracy test described below, the "keep learning" switch, export and import for moving your progress to another computer, and the dataset credits. |
 
-Every page has a Right / Left switch at the top. It flips every picture for left-handed signers, since signing with your left hand is correct ASL. Every picture shows the hand the way you'll see it in your own camera, which works like a mirror.
+Every page has a Right / Left switch at the top. It flips every picture for left-handed signers, since signing with your left hand is correct ASL. Pictures show the hand the way you'll see it in your own camera, which works like a mirror. The two reading tabs show it the way it looks when someone signs to you.
 
 The first time you open a page that uses the camera, a Quick start card explains where to sit, what the green bar means, and what a red finger means. The "How this works" button brings it back.
 
@@ -118,6 +118,9 @@ None of the tests in `tests/` need a camera, because the helpers in `tests/helpe
 | `challenge-mode.test.js` | The Challenge clock: it waits for "get ready", runs without camera pictures, and pauses when the camera is off |
 | `evaluate.test.js` | The counting in the accuracy report (`tools/evaluate.mjs`) |
 | `keyboard-settings.test.js` | Which key does what on each screen, not stealing keys from text boxes, and saving settings |
+| `levels.test.js` | Letter levels, fading help, review dates, and the daily plan |
+| `motion.test.js`, `spell-mode.test.js` | The J and Z movement check, using made-up drawings |
+| `reading.test.js` | Playing a word and checking what you read |
 | `hand-tracking.test.js` | One flipped left/right guess doesn't flip the hand, and a moving hand isn't "still" |
 | `features-reference-learning.test.js` | The feature vector, the real-signer data, the keep-learning safety rules, and the leave-one-person-out test |
 
@@ -139,6 +142,9 @@ js/
   coachRules.js             Tables of advice: what matters for each letter, and the fix for each mix-up
   coaching.js               Picks the one thing to tell the user
   liveCoach.js              Keeps the advice steady on the Learn and Spell screens
+  levels.js                 How well you know each letter, how much help to show, and the daily plan
+  motion.js                 The experimental J and Z check
+  reading.js, readingScreen.js  Reading whole words
   handTracking.js           Steady left/right decision, and "is the hand still?"
   palm.js                   The palm's own set of directions (used by features.js and measure.js)
   smoothing.js              Majority vote and hold-for-half-a-second to lock in a letter

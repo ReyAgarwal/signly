@@ -931,10 +931,7 @@ kbd {
   color: var(--ink-3);
 }
 
-.letter-map-tile.untried { border-style: dashed; }
-.letter-map-tile.strong { background: var(--correct-soft); border-color: var(--correct); }
-.letter-map-tile.okay { background: var(--note); border-color: var(--finger-thumb); }
-.letter-map-tile.weak { background: var(--fix-soft); border-color: var(--fix); }
+.letter-map-tile.level-new { border-style: dashed; }
 
 .letter-map-tile:hover {
   border-color: var(--ink);
@@ -1677,40 +1674,46 @@ kbd {
   border-color: var(--brand);
 }
 
-.letter-button .letter-count {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-
-.letter-button.no-samples {
-  border-style: dashed;
-}
-
-.letter-button.no-samples:not([aria-pressed="true"]) {
-  color: var(--ink-3);
-}
-
-.letter-button.mastered {
-  background: var(--correct-soft);
-  border-color: var(--correct);
-}
-
-.letter-button.mastered::after {
-  content: "✓";
+/* Levels (see levels.js). Each one also has its own mark, so color isn't the only clue. */
+.letter-button::after {
+  content: "";
+  min-height: 0.7rem;
   font-size: 0.7rem;
-  color: var(--good);
   line-height: 1;
+}
+
+.letter-button.level-learning::after { content: "•"; }
+.letter-button.level-solid::after { content: "✓"; }
+.letter-button.level-mastered::after { content: "✓✓"; }
+
+.level-learning { background: var(--note); border-color: var(--finger-thumb); }
+.level-solid { background: var(--correct-soft); border-color: var(--correct); }
+.level-mastered,
+.level-mastered strong,
+.level-mastered span { color: var(--paper); }
+.level-mastered { background: var(--good); border-color: var(--good); }
+
+.level-key {
+  margin-top: var(--space-3);
+}
+
+.level-mark {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: var(--space-3);
+  border: 1px solid;
+  border-radius: 4px;
+  vertical-align: -2px;
+}
+
+.level-mark:first-child {
+  margin-left: 0;
 }
 
 .letter-button[aria-pressed="true"] {
   background: var(--ink);
   border-color: var(--ink);
-  color: var(--paper);
-}
-
-.letter-button[aria-pressed="true"] .letter-count,
-.letter-button[aria-pressed="true"].mastered::after {
   color: var(--paper);
 }
 
@@ -2084,10 +2087,31 @@ kbd {
   }
 }
 
-/* ---------- Learn: whole alphabet vs practice set ---------- */
+/* ---------- Learn: the three ways to practice ---------- */
 
-.segmented.two {
-  grid-template-columns: repeat(2, 1fr);
+.lesson-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* When the picture is hidden, a short note takes its place. */
+.memory-box {
+  display: none;
+}
+
+.from-memory > :not(.memory-box) {
+  display: none;
+}
+
+.from-memory > .memory-box {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-card);
+  text-align: center;
 }
 
 .practice-switch-card {
@@ -2217,6 +2241,53 @@ kbd {
 
 .hand-diagram.turnable:active {
   cursor: grabbing;
+}
+
+/* ---------- Alphabet: reading whole words ---------- */
+
+.reading-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.reading-options label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+
+.reading-options select {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.reading-note {
+  padding: var(--space-4);
+  font-size: var(--step-1);
+  font-weight: 700;
+  text-align: center;
+}
+
+#reading-letters {
+  margin-top: var(--space-4);
+}
+
+#reading-letters:empty {
+  display: none;
+}
+
+.phrase-letter.missed {
+  background: var(--fix-soft);
+  border-color: var(--fix);
 }
 
 /* ---------- Alphabet: tabs + reading quiz ---------- */
@@ -2384,14 +2455,14 @@ kbd {
   container-type: inline-size;
 }
 
-/* Too narrow for the little descriptions: show just "Whole alphabet" / "Practice set". */
-@container (max-width: 520px) {
-  .segmented.two button small {
+/* Too narrow for the little descriptions: show just the names. */
+@container (max-width: 620px) {
+  .segmented.practice button small {
     display: none;
   }
 }
 
-.segmented.two button {
+.segmented.practice button {
   flex-direction: row;
   justify-content: center;
   gap: 8px;

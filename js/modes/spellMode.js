@@ -8,8 +8,8 @@
  *   2. For each letter, we show its diagram, tip, and "watch out" note.
  *   3. The camera checks your sign (k-NN + smoothing, like Learn mode) and
  *      says what to fix. Sign it correctly and it moves to the next letter.
- *   4. J and Z need movement, which the coach can't check yet, so they get
- *      written instructions and you press Skip when you've practiced them.
+ *   4. J and Z are drawn in the air. An experimental check (motion.js) follows
+ *      the fingertip, and you can always press Skip instead.
  */
 
 import { LETTER_MIXUPS } from '../letters.js';
@@ -17,6 +17,7 @@ import { parsePhrase } from '../phrase.js';
 import { LetterSmoother } from '../smoothing.js';
 import { createLiveCoach, describeGuess } from '../liveCoach.js';
 import { countsAsMiss } from '../progress.js';
+import { MotionTracker } from '../motion.js';
 import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
 import { byId, makeElement, setMeter, showSuccessBurst, renderSteps } from '../ui.js';
 
@@ -28,6 +29,15 @@ const NEXT_LETTER_DELAY_MS = 700;
 
 /** How long a "that looked like X" message stays before finger hints return. */
 const WRONG_MESSAGE_MS = 1500;
+
+/** How long the advice after a wrong J or Z stays. */
+const MOTION_MESSAGE_MS = 3000;
+
+/** What to do before drawing J or Z. */
+const MOTION_START = {
+  J: 'Hold up just your pinky, and keep it still for a moment.',
+  Z: 'Point up with just your index finger, and keep it still for a moment.',
+};
 
 /**
  * Creates the Spell mode.
@@ -48,6 +58,7 @@ export function createSpellMode(app) {
   let shownDiagramKey = '';
   let keepMessageUntilMs = 0;
   let turn = { yaw: 0, pitch: 0 };
+  let motionTracker = null; // follows the fingertip for J and Z
 
   const input = byId('spell-input');
   const hintText = byId('spell-hint');
@@ -147,7 +158,9 @@ export function createSpellMode(app) {
 
     if (step.kind === 'motion') {
       byId('spell-mixup').textContent = '';
-      setHint(step.letter + ' is signed with a movement, so the coach can\'t check it yet. Practice it, then press Skip (→).');
+      motionTracker = new MotionTracker(step.letter);
+      seeingText.textContent = 'Checking movement is experimental. If it gets you wrong, press Skip.';
+      setHint(MOTION_START[step.letter]);
       return;
     }
     byId('spell-mixup').textContent = LETTER_MIXUPS[step.letter];
@@ -251,7 +264,7 @@ export function createSpellMode(app) {
     if (!correct && !countsAsMiss(guess, hand)) {
       return;
     }
-    app.recordAttempt(target, correct, 'spell');
+    app.recordAttempt(target, correct, 'spell', true); // Spell always shows the picture
     disputeButton.hidden = correct;
     if (!correct) {
       setHint('That looked like ' + lockedLetter + '. Check the picture and try again.', 'fix');
@@ -264,6 +277,36 @@ export function createSpellMode(app) {
     setHint('Yes! That\'s ' + target + '.', 'good');
     waitingToAdvance = true;
     advanceTimer = setTimeout(() => completeCurrentLetter('done'), NEXT_LETTER_DELAY_MS);
+  }
+
+  /**
+   * Checks J or Z. The result is never saved as progress, because this check hasn't been
+   * tested with real people yet.
+   * @param {Object|null} hand - The processed hand.
+   * @param {number} nowMs - performance.now() time of this frame.
+   * @returns {void}
+   */
+  function watchMotion(hand, nowMs) {
+    if (!hand || nowMs < getReadyUntilMs) {
+      motionTracker.reset();
+      return;
+    }
+    const letter = steps[position].letter;
+    const { state, message } = motionTracker.update(hand, nowMs);
+    if (state === 'correct') {
+      progress[position] = 'done';
+      renderPhrase();
+      setHint('Yes! That looked like ' + letter + '.', 'good');
+      waitingToAdvance = true;
+      advanceTimer = setTimeout(() => completeCurrentLetter('done'), NEXT_LETTER_DELAY_MS);
+    } else if (state === 'wrong') {
+      setHint(message, 'fix');
+      keepMessageUntilMs = nowMs + MOTION_MESSAGE_MS;
+    } else if (state === 'ready') {
+      setLiveHint('Now draw the ' + letter + ' in the air, then stop.', 'good', nowMs);
+    } else if (state === 'waiting') {
+      setLiveHint(MOTION_START[letter], '', nowMs);
+    }
   }
 
   const resetTurn = enableDragToTurn(diagram, (newTurn) => {
@@ -371,7 +414,11 @@ export function createSpellMode(app) {
         return null;
       }
       const step = steps[position];
-      if (step.kind === 'motion' || !app.ranges[step.letter]) {
+      if (step.kind === 'motion') {
+        watchMotion(hand, nowMs);
+        return null;
+      }
+      if (!app.ranges[step.letter]) {
         return null;
       }
 

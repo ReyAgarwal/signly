@@ -1,11 +1,14 @@
 /**
  * learnMode.js
  * ------------
- * The Learn screen: practice letters with live coaching. Two ways to practice:
+ * The Learn screen: practice letters with live coaching. Three ways to practice:
  *
- *   WHOLE ALPHABET: go through A to Y one letter at a time (Enter = next).
- *     Turn off "go to the next letter" to repeat the same letter as many
+ *   IN ORDER: go through the letters one at a time (Enter = next), easiest shapes
+ *     first or A to Y. Turn off "move on" to repeat the same letter as many
  *     times as you like; a counter shows how many times in a row you got it.
+ *
+ *   DAILY PRACTICE: letters picked for you (levels.js): ones due for review, weak
+ *     ones, and one new one. It stops after 5 minutes.
  *
  *   PRACTICE SET: pick one letter or a few (or a look-alike group like M · N),
  *     choose how many times each, and drill them. At the end you get a
@@ -13,13 +16,15 @@
  *
  * For each letter: numbered steps, a color-coded diagram (drag it to turn the 3D
  * hand), live coaching (what to fix is said in words and shown in red, or with an
- * arrow), and a success animation when you hold it correctly.
+ * arrow), and a success animation when you hold it correctly. As you get better at a
+ * letter, first the diagram goes away and then the steps (see helpFor in levels.js).
  */
 
 import { STATIC_LETTERS, LETTER_MIXUPS } from '../letters.js';
 import { LetterSmoother } from '../smoothing.js';
 import { createLiveCoach, describeGuess } from '../liveCoach.js';
 import { countsAsMiss } from '../progress.js';
+import { helpFor } from '../levels.js';
 import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
 import {
   createDrill, currentDrillLetter, recordDrillSign, undoDrillMiss, skipDrillLetter, isDrillDone, summarizeDrill,
@@ -35,6 +40,10 @@ const GET_READY_MS = 1500;
 /** Wait this long after a correct sign before moving on (so the success shows). */
 const ADVANCE_DELAY_MS = 1400;
 
+/** Daily practice goes around its letters this many times, or until the time is up. */
+const DAILY_ROUNDS = 3;
+const DAILY_LIMIT_MS = 5 * 60 * 1000;
+
 /**
  * Creates the Learn mode.
  * @param {Object} app - Shared app helpers and data (see main.js).
@@ -43,8 +52,9 @@ const ADVANCE_DELAY_MS = 1400;
 export function createLearnMode(app) {
   const smoother = new LetterSmoother();
   const coach = createLiveCoach(app);
-  let practice = 'alphabet'; // 'alphabet' or 'set'
-  let targetLetter = STATIC_LETTERS[0];
+  let practice = 'order'; // 'order', 'daily', or 'set'
+  let targetLetter = app.learningOrder()[0];
+  let help = 'picture'; // how much help is showing: 'picture', 'steps', or 'letter'
   let getReadyUntilMs = 0;
   let advanceTimer = null;
   let waitingToAdvance = false; // true between a correct sign and the next letter
@@ -55,13 +65,16 @@ export function createLearnMode(app) {
   // Practice set state
   let chosenLetters = new Set(['M', 'N']);
   let repeats = 3;
-  let drill = null;
+  let drill = null; // the running set (daily practice uses one too)
+  let dailyPlan = null;
+  let dailyEndsAtMs = 0;
 
   const hintText = byId('learn-hint');
   const seeingText = byId('learn-seeing');
   const diagram = byId('learn-diagram');
   const autoAdvanceBox = byId('learn-auto-advance');
   const disputeButton = byId('learn-dispute');
+  const abcOrderBox = byId('learn-abc-order');
 
   /**
    * Shows a message in the hint area.
@@ -98,24 +111,38 @@ export function createLearnMode(app) {
   }
 
   /**
-   * Redraws the letter picker and the "letters mastered" bar.
+   * Redraws the letter picker and the "letters you know" bar.
    * @returns {void}
    */
   function showLetterGrid() {
-    const mastered = app.masteredLetters();
+    const study = app.studyLetters();
     renderLetterGrid(byId('learn-letter-grid'), {
-      counts: app.sampleCounts(),
+      study,
       selected: targetLetter,
       onPick: (letter) => {
-        if (practice === 'alphabet') {
+        if (practice === 'order') {
           setTarget(letter);
         }
       },
-      showCounts: false,
-      mastered: mastered,
     });
-    byId('learn-mastery').textContent = mastered.size + ' / ' + STATIC_LETTERS.length;
-    setMeter(byId('learn-mastery-bar'), mastered.size / STATIC_LETTERS.length);
+    const known = STATIC_LETTERS.filter((letter) => ['solid', 'mastered'].includes(study[letter].level));
+    byId('learn-mastery').textContent = known.length + ' / ' + STATIC_LETTERS.length;
+    setMeter(byId('learn-mastery-bar'), known.length / STATIC_LETTERS.length);
+  }
+
+  /**
+   * Shows or hides the picture, the steps, and the "watch out" note.
+   * @param {'picture'|'steps'|'letter'} amount - How much help to show.
+   * @returns {void}
+   */
+  function showHelp(amount) {
+    help = amount;
+    diagram.parentElement.classList.toggle('from-memory', help !== 'picture');
+    byId('learn-steps').hidden = help === 'letter';
+    byId('learn-mixup').hidden = help === 'letter';
+    byId('learn-memory-text').textContent = help === 'steps'
+      ? 'Try it without the picture. The steps are still there.'
+      : 'You know this one. Sign it from memory.';
   }
 
   /**
@@ -138,15 +165,15 @@ export function createLearnMode(app) {
    * @returns {void}
    */
   function showPosition() {
-    if (practice === 'set' && drill) {
+    if (drill) {
       const done = drill.position;
       const total = drill.queue.length;
-      byId('learn-position').textContent = 'Set: ' + Math.min(done + 1, total) + ' of ' + total;
-      byId('learn-set-progress').textContent = drill.letters.join(' · ') + ' — ' + done + ' of ' + total + ' done';
+      byId('learn-position').textContent = 'Sign ' + Math.min(done + 1, total) + ' of ' + total;
+      byId('learn-set-progress').textContent = drill.letters.join(' · ') + ' (' + done + ' of ' + total + ' done)';
       setMeter(byId('learn-set-bar'), done / total);
       return;
     }
-    byId('learn-position').textContent = 'Letter ' + (STATIC_LETTERS.indexOf(targetLetter) + 1) + ' of ' + STATIC_LETTERS.length;
+    byId('learn-position').textContent = 'Letter ' + (app.learningOrder().indexOf(targetLetter) + 1) + ' of ' + STATIC_LETTERS.length;
   }
 
   /**
@@ -209,28 +236,29 @@ export function createLearnMode(app) {
     showPosition();
     showRepeatCounter();
     showLetterGrid();
+    showHelp(helpFor(app.studyLetters()[letter]));
     showDiagram(null);
     showCheckingArea(app.ranges[letter] !== undefined);
   }
 
   /**
-   * Moves forward or backward through the alphabet (wrapping around).
+   * Moves forward or backward through the letters (wrapping around).
    * In a practice set, "next" skips the current letter instead.
    * @param {number} step - +1 for the next letter, -1 for the previous one.
    * @returns {void}
    */
   function moveLetter(step) {
-    if (practice === 'set') {
+    if (practice !== 'order') {
       if (drill && step > 0 && !isDrillDone(drill)) {
         skipDrillLetter(drill);
         continueDrill();
       }
       return;
     }
-    const count = STATIC_LETTERS.length;
-    const index = STATIC_LETTERS.indexOf(targetLetter);
-    // Adding "count" before % keeps the result positive when going back from A.
-    setTarget(STATIC_LETTERS[(index + step + count) % count]);
+    const order = app.learningOrder();
+    const index = order.indexOf(targetLetter);
+    // Adding the length before % keeps the result positive when going back from the first letter.
+    setTarget(order[(index + step + order.length) % order.length]);
   }
 
   // ---------- Practice sets ----------
@@ -243,9 +271,10 @@ export function createLearnMode(app) {
     for (const button of byId('learn-practice-switch').querySelectorAll('button')) {
       button.setAttribute('aria-checked', String(button.dataset.practice === practice));
     }
-    const inSet = practice === 'set';
+    const inSet = practice !== 'order';
     const finished = inSet && drill !== null && isDrillDone(drill);
-    byId('learn-set-setup').hidden = !inSet || drill !== null;
+    byId('learn-set-setup').hidden = practice !== 'set' || drill !== null;
+    byId('learn-set-label').textContent = practice === 'daily' ? 'Today: ' + describePlan(dailyPlan) : 'Practice set';
     byId('learn-set-running').hidden = !inSet || drill === null || finished;
     byId('learn-summary').hidden = !finished;
     // While choosing letters or reading the summary, the coach card (and the
@@ -268,7 +297,7 @@ export function createLearnMode(app) {
    */
   function showSetChooser() {
     renderLetterGrid(byId('learn-set-grid'), {
-      counts: app.sampleCounts(),
+      study: app.studyLetters(),
       selected: null,
       onPick: (letter) => {
         if (chosenLetters.has(letter)) {
@@ -278,8 +307,6 @@ export function createLearnMode(app) {
         }
         showSetChooser();
       },
-      showCounts: false,
-      mastered: new Set(),
       pressed: chosenLetters,
     });
     byId('learn-reps').textContent = String(repeats);
@@ -303,11 +330,35 @@ export function createLearnMode(app) {
   }
 
   /**
+   * Describes why today's letters were picked.
+   * @param {{due:string[], weak:string[], fresh:string[]}} plan - From planDaily.
+   * @returns {string} For example "2 to review, 1 new".
+   */
+  function describePlan(plan) {
+    const parts = [[plan.due, 'to review'], [plan.weak, 'to strengthen'], [plan.fresh, 'new']]
+      .filter(([letters]) => letters.length > 0)
+      .map(([letters, reason]) => letters.length + ' ' + reason);
+    return parts.join(', ') || 'a quick refresher';
+  }
+
+  /**
+   * Picks today's letters and gets the daily practice ready. enter() or setPractice() shows it.
+   * @returns {void}
+   */
+  function prepareDaily() {
+    practice = 'daily';
+    dailyPlan = app.planDaily();
+    drill = createDrill(dailyPlan.letters, DAILY_ROUNDS, true);
+    dailyEndsAtMs = performance.now() + DAILY_LIMIT_MS;
+    correctInARow = 0;
+  }
+
+  /**
    * Moves to the next letter of the practice set, or shows the summary at the end.
    * @returns {void}
    */
   function continueDrill() {
-    if (isDrillDone(drill)) {
+    if (isDrillDone(drill) || (practice === 'daily' && performance.now() > dailyEndsAtMs)) {
       showDrillSummary();
       return;
     }
@@ -334,6 +385,9 @@ export function createLearnMode(app) {
     } else if (notTried.length > 0) {
       title += ' You ended early, so ' + notTried.join(', ') + (notTried.length === 1 ? ' wasn\'t' : ' weren\'t') + ' practiced yet.';
     }
+    if (practice === 'daily' && tried > 0) {
+      title = 'That\'s today\'s practice done. ' + title;
+    }
     byId('learn-summary-title').textContent = title;
     const container = byId('learn-summary-rows');
     container.replaceChildren();
@@ -347,8 +401,8 @@ export function createLearnMode(app) {
       container.append(item);
     }
     byId('learn-summary-missed').hidden = needsWork.length === 0;
-    byId('learn-position').textContent = 'Set finished';
-    setHint('Practice set finished! Your results are above.', 'good');
+    byId('learn-position').textContent = 'Finished';
+    setHint('Finished! Your results are above.', 'good');
     if (perfect > 0) {
       showSuccessBurst('Set complete!');
     }
@@ -382,8 +436,8 @@ export function createLearnMode(app) {
   }
 
   /**
-   * Switches between "whole alphabet" and "practice set".
-   * @param {'alphabet'|'set'} mode - Which way to practice.
+   * Switches between the three ways to practice.
+   * @param {'order'|'daily'|'set'} mode - Which way to practice.
    * @returns {void}
    */
   function setPractice(mode) {
@@ -392,9 +446,11 @@ export function createLearnMode(app) {
     correctInARow = 0;
     if (mode === 'set') {
       showPresets();
+    } else if (mode === 'daily') {
+      prepareDaily();
     }
     showPracticeCard();
-    setTarget(targetLetter);
+    setTarget(drill ? currentDrillLetter(drill) : targetLetter);
   }
 
   // ---------- Signing ----------
@@ -411,12 +467,14 @@ export function createLearnMode(app) {
     if (!correct && !countsAsMiss(guess, hand)) {
       return;
     }
-    app.recordAttempt(targetLetter, correct, 'learn');
+    app.recordAttempt(targetLetter, correct, 'learn', help === 'picture');
     disputeButton.hidden = correct;
     if (!correct) {
-      if (practice === 'set' && drill) {
+      if (drill) {
         recordDrillSign(drill, false);
       }
+      // Stuck? Bring the picture back.
+      showHelp('picture');
       correctInARow = 0;
       showRepeatCounter();
       return;
@@ -426,7 +484,7 @@ export function createLearnMode(app) {
     correctInARow += 1;
     showRepeatCounter();
     showSuccessBurst('You signed ' + targetLetter + '!');
-    if (practice === 'set' && drill) {
+    if (drill) {
       recordDrillSign(drill, true);
       showPosition();
       advanceSoon(continueDrill);
@@ -435,6 +493,9 @@ export function createLearnMode(app) {
     showLetterGrid();
     if (app.settings.autoAdvance) {
       advanceSoon(() => moveLetter(1));
+    } else {
+      // Staying on this letter: the next try might need less help.
+      showHelp(helpFor(app.studyLetters()[targetLetter]));
     }
   }
 
@@ -446,7 +507,7 @@ export function createLearnMode(app) {
   function showLooksRight(holdProgress) {
     if (holdProgress < 1) {
       setHint('Looks like ' + targetLetter + '! Hold it steady...', 'good');
-    } else if (practice === 'set' || app.settings.autoAdvance) {
+    } else if (drill || app.settings.autoAdvance) {
       setHint('Correct! Next letter coming up...', 'good');
     } else {
       setHint('Correct! Relax your hand and sign ' + targetLetter + ' again, or press Enter for the next letter.', 'good');
@@ -475,13 +536,28 @@ export function createLearnMode(app) {
   byId('learn-set-end').addEventListener('click', showDrillSummary);
   disputeButton.addEventListener('click', () => {
     app.forgiveLastMiss(targetLetter, 'learn');
-    if (practice === 'set' && drill) {
+    if (drill) {
       undoDrillMiss(drill);
     }
     disputeButton.hidden = true;
   });
-  byId('learn-summary-again').addEventListener('click', () => startDrill(drill.letters));
-  byId('learn-summary-missed').addEventListener('click', () => startDrill(summarizeDrill(drill).needsWork));
+  byId('learn-show-picture').addEventListener('click', () => showHelp('picture'));
+  abcOrderBox.addEventListener('change', () => {
+    app.setSetting('letterOrder', abcOrderBox.checked ? 'alphabet' : 'easy');
+    showPosition();
+  });
+  byId('learn-summary-again').addEventListener('click', () => {
+    if (practice === 'daily') {
+      setPractice('daily');
+    } else {
+      startDrill(drill.letters);
+    }
+  });
+  byId('learn-summary-missed').addEventListener('click', () => {
+    const { needsWork } = summarizeDrill(drill);
+    practice = 'set';
+    startDrill(needsWork);
+  });
   byId('learn-summary-new').addEventListener('click', () => setPractice('set'));
   const resetTurn = enableDragToTurn(diagram, (newTurn) => {
     turn = { ...newTurn };
@@ -492,13 +568,14 @@ export function createLearnMode(app) {
     /** Called when this screen opens. @returns {void} */
     enter() {
       autoAdvanceBox.checked = app.settings.autoAdvance;
+      abcOrderBox.checked = app.settings.letterOrder === 'alphabet';
       shownDiagramKey = '';
       if (practice === 'set' && drill === null) {
         showPresets();
       }
       showPracticeCard();
       // If you left right after a correct sign, a practice set has already moved on.
-      const setIsRunning = practice === 'set' && drill !== null && !isDrillDone(drill);
+      const setIsRunning = drill !== null && !isDrillDone(drill);
       setTarget(setIsRunning ? currentDrillLetter(drill) : targetLetter);
     },
 
@@ -515,12 +592,18 @@ export function createLearnMode(app) {
     },
 
     /**
-     * Jumps to a letter (used by the Alphabet screen); switches to whole-alphabet practice.
+     * Starts today's practice (used by Home, right before this screen opens).
+     * @returns {void}
+     */
+    startDaily: prepareDaily,
+
+    /**
+     * Jumps to a letter (used by the Alphabet screen); switches to practicing in order.
      * @param {string} letter - The letter to practice.
      * @returns {void}
      */
     selectLetter(letter) {
-      practice = 'alphabet';
+      practice = 'order';
       drill = null;
       targetLetter = letter;
     },
@@ -535,7 +618,7 @@ export function createLearnMode(app) {
         moveLetter(1);
       } else if (action === 'previous-letter') {
         moveLetter(-1);
-      } else if (action.startsWith('pick:') && practice === 'alphabet') {
+      } else if (action.startsWith('pick:') && practice === 'order') {
         setTarget(action.slice(5));
       }
     },
@@ -547,7 +630,7 @@ export function createLearnMode(app) {
      * @returns {Object|null} The correction to draw on the video, or null.
      */
     onFrame(hand, nowMs) {
-      const notPracticing = practice === 'set' && (drill === null || isDrillDone(drill));
+      const notPracticing = practice !== 'order' && (drill === null || isDrillDone(drill));
       if (!app.ranges[targetLetter] || notPracticing || waitingToAdvance) {
         return null;
       }

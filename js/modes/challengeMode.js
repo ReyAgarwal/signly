@@ -237,7 +237,7 @@ export function createChallengeMode(app) {
     // Progress is saved for the letter they were SUPPOSED to sign.
     const correct = result.outcome !== 'wrong';
     if (correct || countsAsMiss(guess, hand)) {
-      app.recordAttempt(result.expected, correct, 'challenge');
+      app.recordAttempt(result.expected, correct, 'challenge', level().pictures && app.settings.spellPictureHints);
     }
     if (!correct) {
       say('That looked like ' + letter + '. The next letter is ' + result.expected + '.', 'bad');

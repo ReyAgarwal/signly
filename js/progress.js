@@ -5,7 +5,8 @@
  *
  * Every time you lock in a letter during Learn mode or the Spell-a-Word
  * game, we save an "attempt":
- *     { letter: 'B', correct: true, mode: 'learn', time: 1735000000000 }
+ *     { letter: 'B', correct: true, mode: 'learn', time: 1735000000000, helped: true }
+ * (helped = the picture of the sign was showing. levels.js uses that.)
  *
  * This file turns that list of attempts into statistics:
  *   - accuracy for each letter (correct / total)
@@ -22,12 +23,13 @@ export const MAX_SAVED_ATTEMPTS = 5000;
  * Creates one attempt record.
  * @param {string} letter - The letter the user was supposed to sign.
  * @param {boolean} correct - Whether they signed it correctly.
- * @param {string} mode - Where it happened: "learn" or "spell".
+ * @param {string} mode - Where it happened: "learn", "spell", or "challenge".
  * @param {number} timeMs - When it happened (milliseconds since 1970).
- * @returns {{letter:string, correct:boolean, mode:string, time:number}} The attempt.
+ * @param {boolean} helped - Whether the picture of the sign was showing.
+ * @returns {{letter:string, correct:boolean, mode:string, time:number, helped:boolean}} The attempt.
  */
-export function makeAttempt(letter, correct, mode, timeMs) {
-  return { letter: letter, correct: correct, mode: mode, time: timeMs };
+export function makeAttempt(letter, correct, mode, timeMs, helped = true) {
+  return { letter, correct, mode, time: timeMs, helped };
 }
 
 /**

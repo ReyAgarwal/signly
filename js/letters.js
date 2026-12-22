@@ -6,8 +6,8 @@
  *
  * The coach checks the 24 "static" letters (the ones you hold still).
  * J and Z are signed with a MOVEMENT, and our recognizer only looks at one
- * frame (one picture) at a time, so it can't check them yet. They still
- * have tips and diagrams (with an arrow showing the movement) for learning.
+ * frame (one picture) at a time. So they have their own experimental check
+ * (motion.js), used only in Spell.
  *
  * The descriptions are our own words (checked against the sources listed
  * above LETTER_STEPS).
@@ -19,10 +19,27 @@ export const STATIC_LETTERS = [
   'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y',
 ];
 
+/**
+ * The order Learn teaches the letters in. It starts with shapes that look nothing alike and
+ * that the coach reads reliably (docs/RESULTS.md), so a beginner gets early wins.
+ * Look-alikes come later and side by side, because comparing them is how you learn
+ * the difference. The hardest pair to read, P and Q, is last.
+ */
+export const LEARNING_ORDER = [
+  'B', 'L', 'Y', 'W', // nothing alike
+  'F', 'C', 'O', 'I',
+  'V', 'U', 'R', 'K', // two fingers up
+  'G', 'H', // pointing sideways
+  'A', 'S', 'E', 'T', // fists: where is the thumb?
+  'D', 'X', // one finger up: straight or hooked
+  'M', 'N', // three fingers over the thumb, or two
+  'P', 'Q', // pointing down
+];
+
 /** All 26 letters, in alphabet order. */
 export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-/** The two letters signed with a movement (the coach can't check these yet). */
+/** The two letters signed with a movement (motion.js checks these, in Spell only). */
 export const MOTION_LETTERS = ['J', 'Z'];
 
 /**

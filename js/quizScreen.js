@@ -15,10 +15,9 @@ import { byId, makeElement } from './ui.js';
 
 /**
  * Creates the quiz.
- * @param {Object} app - Shared app helpers and data (see main.js), for settings.
- * @returns {{show:function, hide:function, isOpen:function, answer:function, next:function, redraw:function}} The quiz.
+ * @returns {{show:function, hide:function, isOpen:function, answer:function, next:function}} The quiz.
  */
-export function createQuiz(app) {
+export function createQuiz() {
   let question = null;
   let answered = false;
   let asked = 0;
@@ -38,7 +37,9 @@ export function createQuiz(app) {
   }
 
   /**
-   * Draws the question's picture, with no finger labels (that would be a hint).
+   * Draws the question's picture, with no finger labels (that would be a hint). It's drawn
+   * the way a right-handed person's hand looks when they sign TO you, because that's what
+   * you'll read. The Learn pictures show your own hand in the mirror, so they're flipped.
    * @returns {void}
    */
   function showPicture() {
@@ -47,7 +48,7 @@ export function createQuiz(app) {
     if (!question) {
       return;
     }
-    picture.append(createHandDiagram(question.answer, { flipX: app.settings.flipDiagrams, className: 'hand-diagram quiz-diagram' }));
+    picture.append(createHandDiagram(question.answer, { flipX: true, className: 'hand-diagram quiz-diagram' }));
   }
 
   /**
@@ -126,7 +127,5 @@ export function createQuiz(app) {
     },
     answer,
     next,
-    /** Redraws the picture (after the Right / Left switch changes). @returns {void} */
-    redraw: showPicture,
   };
 }

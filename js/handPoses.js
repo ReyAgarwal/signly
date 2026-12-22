@@ -279,7 +279,7 @@ export const LETTER_POSES = {
 };
 
 /**
- * J and Z: the coach can't check them (they move), but the diagrams show the
+ * J and Z move, so the diagrams show the
  * starting handshape plus a dashed arrow for the movement. Arrow points are
  * in picture units (y goes DOWN), starting at the fingertip that draws.
  */

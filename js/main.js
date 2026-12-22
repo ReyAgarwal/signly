@@ -28,10 +28,12 @@ import { recognitionNumbers } from './features.js';
 import { HandednessTracker, MotionMeter } from './handTracking.js';
 import { loadReferenceHands } from './reference.js';
 import { shouldLearn, addLearnedSample, countLearned } from './learning.js';
-import { STATIC_LETTERS, isMotionLetter } from './letters.js';
+import { STATIC_LETTERS, LEARNING_ORDER, isMotionLetter } from './letters.js';
 import { addAttempt, makeAttempt, removeLastMiss, practiceStreak, lettersToPractice } from './progress.js';
+import { studyAll, planDaily } from './levels.js';
 import { FactDeck } from './facts.js';
 import { createQuiz } from './quizScreen.js';
+import { createReading } from './readingScreen.js';
 import {
   loadData, saveData, emptyData, makeExportJson, parseImportJson, mergeData, loadSettings, saveSettings, makeSampleId,
 } from './storage.js';
@@ -70,14 +72,15 @@ const app = {
   isTrackerReady: () => cameraState === 'ready',
   isCameraLive: isCameraLive,
   lastFrameMs: () => lastFrameMs,
-  sampleCounts: countKnownSamplesPerLetter,
   knownLetters: listKnownLetters,
   recordAttempt: recordAttempt,
   forgiveLastMiss: forgiveLastMiss,
   learnFrom: learnFrom,
   setBestScore: setBestScore,
   recognize: recognize,
-  masteredLetters: listMasteredLetters,
+  studyLetters: () => studyAll(app.data.attempts),
+  planDaily: () => planDaily(app.data.attempts, learningOrder(), Date.now()),
+  learningOrder: learningOrder,
   weakestLetters: listWeakestLetters,
   setSetting: setSetting,
 };
@@ -100,6 +103,7 @@ let detectionErrorShown = false;
 let currentScreen = 'home';
 let modes = {};
 let quiz = null;
+let reading = null;
 const facts = new FactDeck();
 
 // ---------- Data helpers ----------
@@ -196,17 +200,11 @@ function listKnownLetters() {
 }
 
 /**
- * Lists letters the user has signed correctly at least once (shown with a check mark).
- * @returns {Set<string>} The letters.
+ * The order to learn the letters in, which the user can change in Learn.
+ * @returns {string[]} All 24 letters.
  */
-function listMasteredLetters() {
-  const letters = new Set();
-  for (const attempt of app.data.attempts) {
-    if (attempt.correct) {
-      letters.add(attempt.letter);
-    }
-  }
-  return letters;
+function learningOrder() {
+  return app.settings.letterOrder === 'alphabet' ? STATIC_LETTERS : LEARNING_ORDER;
 }
 
 /**
@@ -281,7 +279,6 @@ function refreshDiagrams() {
   }
   if (currentScreen === 'alphabet') {
     renderAlphabet();
-    quiz.redraw();
   }
   if (modes[currentScreen] && modes[currentScreen].refreshDiagrams) {
     modes[currentScreen].refreshDiagrams();
@@ -330,11 +327,12 @@ function openLetterFromAlphabet(letter) {
  * Saves one practice attempt for the Progress screen.
  * @param {string} letter - The letter the user was supposed to sign.
  * @param {boolean} correct - Whether they got it right.
- * @param {string} mode - "learn" or "spell".
+ * @param {string} mode - "learn", "spell", or "challenge".
+ * @param {boolean} helped - Whether the picture of the sign was showing.
  * @returns {void}
  */
-function recordAttempt(letter, correct, mode) {
-  app.data.attempts = addAttempt(app.data.attempts, makeAttempt(letter, correct, mode, Date.now()));
+function recordAttempt(letter, correct, mode, helped) {
+  app.data.attempts = addAttempt(app.data.attempts, makeAttempt(letter, correct, mode, Date.now(), helped));
   persist();
 }
 
@@ -653,11 +651,22 @@ function frameLoop() {
 // ---------- Screens ----------
 
 /**
- * Updates the status message on the Home screen.
+ * Opens Learn and starts today's practice.
+ * @returns {void}
+ */
+function openDailyPractice() {
+  modes.learn.startDaily();
+  window.location.hash = 'learn';
+}
+
+/**
+ * Updates the status message and the main button on the Home screen. A first visit
+ * starts with one letter. After that, the button starts today's practice.
  * @returns {void}
  */
 function renderHome() {
   renderHomeArt(app.settings.flipDiagrams);
+  byId('home-start').textContent = app.data.attempts.length === 0 ? 'Sign your first letter' : 'Start today\'s practice';
   const status = byId('home-status');
   if (app.reference.length === 0) {
     status.textContent = 'The real-signer reference did not load, so the coach can\'t check signs yet. Reload the page to try again.';
@@ -683,30 +692,32 @@ function renderHome() {
  */
 function renderAlphabet() {
   renderAlphabetChart(byId('alphabet-grid'), {
-    mastered: listMasteredLetters(),
+    study: app.studyLetters(),
     flipX: app.settings.flipDiagrams,
     onPick: openLetterFromAlphabet,
   });
 }
 
 /**
- * Switches the Alphabet page between the study chart and the reading quiz.
- * @param {'chart'|'quiz'} tab - Which tab to show.
+ * Switches the Alphabet page between its three tabs.
+ * @param {'chart'|'quiz'|'reading'} tab - Which tab to show.
  * @returns {void}
  */
 function showAlphabetTab(tab) {
-  const isQuiz = tab === 'quiz';
-  byId('alphabet-tab-chart').setAttribute('aria-selected', String(!isQuiz));
-  byId('alphabet-tab-quiz').setAttribute('aria-selected', String(isQuiz));
-  byId('alphabet-chart-view').hidden = isQuiz;
-  // The quiz doesn't need the color key or the print button, so it fits on screen.
-  byId('alphabet-intro').hidden = isQuiz;
-  byId('alphabet-print').hidden = isQuiz;
-  byId('alphabet-quiz-view').hidden = !isQuiz;
-  if (isQuiz) {
+  for (const name of ['chart', 'quiz', 'reading']) {
+    byId('alphabet-tab-' + name).setAttribute('aria-selected', String(name === tab));
+    byId('alphabet-' + name + '-view').hidden = name !== tab;
+  }
+  // Only the chart needs the color key, the print button, and the note about mirror pictures.
+  byId('alphabet-sub').hidden = tab !== 'chart';
+  byId('alphabet-intro').hidden = tab !== 'chart';
+  byId('alphabet-print').hidden = tab !== 'chart';
+  quiz.hide();
+  reading.hide();
+  if (tab === 'quiz') {
     quiz.show();
-  } else {
-    quiz.hide();
+  } else if (tab === 'reading') {
+    reading.show();
   }
 }
 
@@ -717,6 +728,7 @@ function showAlphabetTab(tab) {
 function showProgress() {
   renderProgress(app.data.attempts, app.data.bestScores, {
     streak: practiceStreak(app.data.attempts, Date.now()),
+    study: app.studyLetters(),
     practiceNext: lettersToPractice(app.data.attempts, STATIC_LETTERS, 6),
     onPractice: (letter) => openModeWithLetter('learn', letter),
   });
@@ -744,6 +756,9 @@ function goTo(screenName) {
   if (modes[currentScreen]) {
     modes[currentScreen].exit();
   }
+  if (currentScreen === 'alphabet') {
+    reading.hide(); // stop a word that's still playing
+  }
   currentScreen = screenName;
   showScreen(screenName);
 
@@ -761,6 +776,9 @@ function goTo(screenName) {
   }
   if (screenName === 'alphabet') {
     renderAlphabet();
+    if (byId('alphabet-tab-reading').getAttribute('aria-selected') === 'true') {
+      reading.show();
+    }
   }
   if (screenName === 'progress') {
     showProgress();
@@ -878,6 +896,9 @@ function onKeyDown(event) {
     window.location.hash = action.slice(3);
     return;
   }
+  if (currentScreen === 'alphabet' && reading.isOpen()) {
+    return; // letters are answers here, not shortcuts
+  }
   if (currentScreen === 'alphabet' && quiz.isOpen()) {
     if (action.startsWith('pick:')) {
       quiz.answer(action.slice(5));
@@ -902,6 +923,13 @@ function onKeyDown(event) {
  * @returns {void}
  */
 function setUpEventListeners() {
+  byId('home-start').addEventListener('click', () => {
+    if (app.data.attempts.length === 0) {
+      window.location.hash = 'learn';
+    } else {
+      openDailyPractice();
+    }
+  });
   for (const button of document.querySelectorAll('[data-screen]')) {
     button.addEventListener('click', () => {
       window.location.hash = button.dataset.screen;
@@ -925,6 +953,7 @@ function setUpEventListeners() {
   }
   byId('alphabet-tab-chart').addEventListener('click', () => showAlphabetTab('chart'));
   byId('alphabet-tab-quiz').addEventListener('click', () => showAlphabetTab('quiz'));
+  byId('alphabet-tab-reading').addEventListener('click', () => showAlphabetTab('reading'));
   for (const slot of document.querySelectorAll('[data-fact-slot]')) {
     slot.querySelector('.fact-next').addEventListener('click', () => showFact(slot, facts.next()));
   }
@@ -1008,7 +1037,8 @@ async function start() {
     free: createFreeMode(app),
   };
 
-  quiz = createQuiz(app);
+  quiz = createQuiz();
+  reading = createReading();
   renderFingerLegends();
   setUpEventListeners();
   showHandSwitch();

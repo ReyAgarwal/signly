@@ -496,6 +496,57 @@ validation**: it chooses the settings without one group, and only then tests on 
 
 The biggest way to improve would be more signers in the answer key.
 
+## Levels, fading help, and reviews (levels.js)
+
+Copying a picture isn't the same as knowing a letter. So each letter has a level:
+
+| Level | What it takes |
+|---|---|
+| New | You haven't tried it |
+| Learning | You've tried it |
+| Solid | 3 correct signs **without the picture** |
+| Mastered | Still correct on a **later day** |
+
+**Help fades.** After 2 correct signs with the picture, the picture goes away and the steps stay. Once
+the letter is solid, the steps go away too. A miss brings the picture back, and two misses in a row
+send the letter back to Learning.
+
+**Reviews spread out.** A solid letter comes back after 1 day. If you still know it, the next review is
+3 days later, then 7, 14, and 30. This is called *spaced repetition*. Practicing early doesn't
+move the date, because remembering something after 5 minutes doesn't prove you'll know it next week.
+
+**Example.** You sign L correctly 3 times without the picture on March 1, so it's solid and due March 2.
+On March 2 you get it right: mastered, and due March 5.
+
+**Daily practice** (`planDaily`) picks up to 5 letters that are due, up to 2 weak ones (under 80%), and one new
+one. It stops after 5 minutes.
+
+Nothing extra is saved. `studyLetter` replays your saved attempts from oldest to newest and works
+out the level each time, so there's never a second copy that disagrees.
+
+**The order.** New letters come in `LEARNING_ORDER` (letters.js): shapes that look nothing alike first
+(B, L, Y, W), look-alikes later and side by side (A, S, E, T), and P and Q, the hardest to read, last.
+
+## J and Z (motion.js), experimental
+
+k-NN sees one picture at a time, so it can't check a letter you draw. For J and Z we follow
+one fingertip instead:
+
+1. **Record.** Wait for the starting handshape, held still. Then save where the fingertip is in
+   every picture until it stops.
+2. **Resample.** Turn the path into 32 points an equal distance apart. Now a slow J and a
+   fast J look the same.
+3. **Scale.** Move the center to (0, 0) and make the longest side 1. Now a big J and a small J look the same.
+4. **Compare.** Average the distance between each point and the matching point on the right path. At most
+   0.19 is accepted. We also try tilting it up to 20 degrees each way.
+
+This idea is the *$1 Unistroke Recognizer* (Wobbrock, Wilson, and Li, 2007). The code is ours.
+
+**Honest limits:** we have no recordings of real people signing J or Z. `tests/motion.test.js` draws 300
+shaky versions of each shape by computer: at least 95% of the J's and Z's pass, and at most 5% of any other
+shape does. That says nothing about real hands. So the app says it's experimental, never saves the result, and
+always lets you press Skip.
+
 ## Keep learning, safely (learning.js)
 
 The coach can get used to **your** hand, lighting, and camera. But a coach that
@@ -655,7 +706,7 @@ the average of the real signers:
 - **J and Z** get a diagram of their starting handshape plus a **bold arrow**
   (an SVG "path") showing the movement: a dot marks where the fingertip starts,
   a white edge keeps the arrow visible on top of the hand, and the J hook is a
-  smooth curve (a "cubic Bézier"). The coach can't check them yet.
+  smooth curve (a "cubic Bézier"). Checking them is explained in "J and Z" below.
 
 `tests/diagram-accuracy.test.js` re-checks this every time the tests run, so a
 change that makes a diagram drift away from real signing will fail.
@@ -679,42 +730,16 @@ mostly need **more repetitions of the letters they get wrong**. A practice set:
 4. At the end, `summarizeDrill` shows tries per letter, and "Practice just the
    tricky ones" starts a new set with only the letters that took extra tries.
 
-## Reading quiz (quiz.js)
+## Reading (quiz.js, reading.js)
 
-Fingerspelling has two halves: **signing** and **reading**. The quiz shows a
-diagram of a hand with no finger labels (they'd give away the answer) and 4 letters. `makeQuestion` picks up to 2 wrong
-choices from the answer's look-alike group (for example N for M), then fills the
-rest randomly, so the quiz practices exactly the differences people confuse.
+Fingerspelling has two halves: **signing** and **reading**.
 
-## Fact-checking the written instructions (letters.js)
+**The quiz** shows one hand and four letters. `makeQuestion` picks up to 2 wrong choices from the
+answer's look-alike group (for example N for M), then fills the rest randomly, so the quiz
+practices exactly the differences people confuse.
 
-Each letter's instructions are 2–3 short steps: the handshape, where the thumb
-goes, and which way the palm faces. "Toward your other hand" is used instead of
-"left" or "right", so the same words work for right- and left-handed signers.
+**Read words** spells a whole word, one letter at a time, at the speed you choose. Each letter
+is followed by a short blank, so the two O's in BOOK look like two letters.
 
-We compared every letter with Lifeprint / ASL University, Signing Savvy's
-"Common fingerspelling mistakes", and Wikipedia's "American manual alphabet".
-What changed:
-
-- **R:** the middle finger crosses **behind** the index finger. Our diagram had
-  it in front, so we redrew it. We also checked the real signers' data: in R
-  the index fingertip is measured closer to the camera than in U (where the
-  fingers aren't crossed), which agrees.
-- **M / N / T:** the thumb tip peeks out between ring and pinky (M), middle and
-  ring (N), or index and middle (T). M and N fingers drape over the thumb
-  instead of squeezing into a tight fist.
-- **G / H:** the palm faces **you**, fingers pointing sideways.
-- **C / O:** the palm faces mostly forward, turned only a little to the side.
-- **E:** the fingertips rest on the thumb (a big gap is a common mistake).
-- **P:** the K handshape with the wrist bent, so the middle finger points down;
-  "the change from K to P is all wrist."
-- **J / Z:** left-handed signers draw them as a mirror image (the Left switch
-  flips the arrows too).
-
-## Comparing with a printed chart
-
-We compared every diagram with a printed ASL chart, flipped left-to-right to the
-mirror view. The chart turned out to mix viewpoints (A and L drawn as a watcher
-sees them, G, H, and P drawn as the signer sees them), so we used it for
-handshapes only and took directions from Lifeprint. That comparison caught P's
-index pointing the wrong way.
+Both show the hand the way it looks when a right-handed person signs **to you**. The Learn pictures
+show your own hand in the mirror, so they're flipped the other way.

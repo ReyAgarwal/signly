@@ -95,8 +95,13 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
   it, in ink instead of the old purple gradient.) Then "What you're learning";
   "How a lesson goes" (numbered, because it really is a sequence); and "Where
   to go next" as a grouped list with keyboard keys.
+- **Letter levels** look the same everywhere: yellow = learning (•), light green =
+  solid (✓), dark green with white text = mastered (✓✓). The marks and names mean
+  color is never the only clue.
+- **From memory:** when Learn hides the picture, a dashed box with a "Show me the
+  picture" button takes its place.
 - **Progress:** a plain summary sentence and the alphabet as the chart (24
-  tiles shaded green / yellow / red by accuracy, click to practice).
+  tiles shaded by level, click to practice).
 - **Fun facts:** a margin note with a thumb-yellow rule, not a card.
 - **Labels:** sentence case. No all-caps eyebrows.
 

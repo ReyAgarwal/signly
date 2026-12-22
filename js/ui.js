@@ -161,44 +161,29 @@ export function setMeter(fillElement, fraction) {
   fillElement.style.setProperty('--progress', clamped.toFixed(3));
 }
 
+/** What each level is called on screen (see levels.js). */
+export const LEVEL_NAMES = { new: 'New', learning: 'Learning', solid: 'Solid', mastered: 'Mastered' };
+
 /**
  * Builds a grid of letter buttons (A, B, C, ... Y).
  * @param {HTMLElement} container - Where to put the buttons.
- * @param {{counts:Object<string,number>, selected:string|null, onPick:function(string):void,
- *   showCounts?:boolean, mastered?:Set<string>, pressed?:Set<string>}} options
- *   counts = samples per letter, selected = highlighted letter,
- *   onPick = called with the letter when clicked, showCounts = show the sample count,
- *   mastered = letters signed correctly before (they get a check mark),
+ * @param {{study:Object<string,{level:string}>, selected:string|null, onPick:function(string):void,
+ *   pressed?:Set<string>}} options
+ *   study = how well each letter is known (from studyAll), selected = highlighted letter,
+ *   onPick = called with the letter when clicked,
  *   pressed = several highlighted letters at once (for choosing a practice set).
  * @returns {void}
  */
 export function renderLetterGrid(container, options) {
   container.replaceChildren();
-  const mastered = options.mastered ?? new Set();
   for (const letter of STATIC_LETTERS) {
-    const count = options.counts[letter] ?? 0;
-    const button = makeElement('button', 'letter-button');
+    const level = options.study[letter].level;
+    const button = makeElement('button', 'letter-button level-' + level);
     button.type = 'button';
     const isPressed = options.pressed ? options.pressed.has(letter) : letter === options.selected;
     button.setAttribute('aria-pressed', String(isPressed));
+    button.setAttribute('aria-label', letter + ', ' + LEVEL_NAMES[level].toLowerCase());
     button.append(makeElement('span', '', letter));
-    let label = letter + ', ' + count + ' samples';
-
-    if (options.showCounts !== false) {
-      button.append(makeElement('span', 'letter-count', String(count)));
-    }
-    // Green border = the coach can check this letter. Dashed = study the picture only.
-    if (count > 0) {
-      button.classList.add('has-samples');
-    } else {
-      button.classList.add('no-samples');
-    }
-    if (mastered.has(letter)) {
-      button.classList.add('mastered');
-      label += ', signed correctly before';
-    }
-    button.setAttribute('aria-label', label);
-
     button.addEventListener('click', () => options.onPick(letter));
     container.append(button);
   }
@@ -253,8 +238,8 @@ export function showFact(slot, fact) {
 /**
  * Fills the Alphabet screen with a card for every letter.
  * @param {HTMLElement} container - The grid element.
- * @param {{mastered:Set<string>, flipX:boolean, onPick:function(string):void}} options
- *   mastered = letters signed correctly before, flipX = mirror the pictures,
+ * @param {{study:Object<string,{level:string}>, flipX:boolean, onPick:function(string):void}} options
+ *   study = how well each letter is known (from studyAll), flipX = mirror the pictures,
  *   onPick = called when a card's Practice button is pressed.
  * @returns {void}
  */
@@ -269,8 +254,8 @@ export function renderAlphabetChart(container, options) {
     const head = makeElement('div', 'card-head');
     head.append(makeElement('span', 'card-letter', letter));
     if (moves) {
-      // J and Z move, so the coach can't check them yet: say so on the card.
-      head.append(makeElement('span', 'motion-badge', 'Moves; not checked by the coach yet'));
+      // J and Z move, so only Spell can check them: say so on the card.
+      head.append(makeElement('span', 'motion-badge', 'Moves; practice it in Spell'));
     } else if (diagramNote(letter)) {
       head.append(makeElement('span', 'card-view-note', diagramNote(letter)));
     }
@@ -284,8 +269,9 @@ export function renderAlphabetChart(container, options) {
 
     card.append(renderStepsList(letter, 'card-steps'));
     card.append(makeElement('p', 'mixup', LETTER_MIXUPS[letter]));
-    if (options.mastered.has(letter)) {
-      card.append(makeElement('p', 'card-status', '✓ You have signed this correctly'));
+    const level = options.study[letter]?.level ?? 'new';
+    if (level !== 'new') {
+      card.append(makeElement('p', 'card-status', 'Your level: ' + LEVEL_NAMES[level]));
     }
 
     // J and Z open Spell (which explains the movement); the others open Learn.
@@ -511,26 +497,25 @@ export function progressSentence(overall, streak, bestScores) {
 
 /**
  * Draws the alphabet as a map of how well you know each letter: one tile per
- * letter, shaded by your accuracy. Clicking a tile practices that letter.
+ * letter, shaded by its level (levels.js). Clicking a tile practices that letter.
  * @param {HTMLElement} container - Where to draw the tiles.
  * @param {Object<string, {total:number, correct:number, accuracy:number}>} byLetter - From statsByLetter().
+ * @param {Object<string, {level:string}>} study - From studyAll().
  * @param {function(string):void} onPick - Called with a letter when a tile is clicked.
  * @returns {void}
  */
-export function renderLetterMap(container, byLetter, onPick) {
+export function renderLetterMap(container, byLetter, study, onPick) {
   container.replaceChildren();
   for (const letter of STATIC_LETTERS) {
     const stats = byLetter[letter];
-    let level = 'untried';
-    let detail = 'not tried';
-    if (stats) {
-      // 80% or better counts as "got it", like the practice suggestions do.
-      level = stats.accuracy >= 0.8 ? 'strong' : stats.accuracy >= 0.5 ? 'okay' : 'weak';
-      detail = stats.correct + ' of ' + stats.total;
-    }
-    const tile = makeElement('button', 'letter-map-tile ' + level);
+    const level = study[letter].level;
+    const detail = stats ? LEVEL_NAMES[level] + ', ' + stats.correct + ' of ' + stats.total : 'New';
+    const tile = makeElement('button', 'letter-map-tile level-' + level);
     tile.type = 'button';
-    tile.append(makeElement('strong', '', letter), makeElement('span', '', detail));
+    tile.append(makeElement('strong', '', letter), makeElement('span', '', LEVEL_NAMES[level]));
+    if (stats) {
+      tile.append(makeElement('span', '', stats.correct + ' of ' + stats.total));
+    }
     tile.setAttribute('aria-label', 'Practice ' + letter + ': ' + detail);
     tile.addEventListener('click', () => onPick(letter));
     container.append(tile);
@@ -565,8 +550,8 @@ function renderPracticeNext(letters, byLetter, onPick) {
  * Fills in the Progress screen.
  * @param {Array<Object>} attempts - Saved attempts.
  * @param {{easy:number, medium:number, hard:number}} bestScores - Best Challenge score per difficulty.
- * @param {{streak:number, practiceNext:string[], onPractice:function(string):void}} extras
- *   streak = days in a row, practiceNext = suggested letters, onPractice = opens a letter in Learn.
+ * @param {{streak:number, study:Object, practiceNext:string[], onPractice:function(string):void}} extras
+ *   streak = days in a row, study = from studyAll(), practiceNext = suggested letters, onPractice = opens a letter in Learn.
  * @returns {void}
  */
 export function renderProgress(attempts, bestScores, extras) {
@@ -574,8 +559,8 @@ export function renderProgress(attempts, bestScores, extras) {
   const byLetter = statsByLetter(attempts);
   byId('progress-summary').textContent = progressSentence(overall, extras.streak, bestScores);
   renderPracticeNext(extras.practiceNext, byLetter, extras.onPractice);
-  // The alphabet itself is the chart: every letter, shaded by how well you sign it.
-  renderLetterMap(byId('progress-letters'), byLetter, extras.onPractice);
+  // The alphabet itself is the chart: every letter, shaded by how well you know it.
+  renderLetterMap(byId('progress-letters'), byLetter, extras.study, extras.onPractice);
 
   const daysBox = byId('progress-days');
   if (attempts.length === 0) {
