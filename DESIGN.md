@@ -94,6 +94,8 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
 - **Learn fits one laptop screen:** camera + letter tile and steps on the left;
   drawing + key, live hint, "watch out", and Previous/Next on the right.
   The letter grid is below (optional).
+- **Spell fits too:** once a lesson starts, the text box shrinks to one line. The drawing is on the left;
+  the letter, its steps, and the live hint are on the right.
 - **Stages (Learn):** Copy it (2 signs with the picture), Remember it (3 without), Keep
   it (right on a later day). The one you're in has a gray background and explains itself.
   The others are one line, so the lesson still fits on one screen.

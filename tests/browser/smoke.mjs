@@ -169,6 +169,20 @@ const CAMERA_READY = "document.getElementById('video').srcObject !== null && doc
 const HANDS_ARE_3D = "document.querySelectorAll('#alphabet-grid svg image').length === 26";
 
 /**
+ * Opens both reading tabs on the Alphabet page and checks that they really start.
+ * @param {Object} page - From connect.
+ * @returns {Promise<void>} Done.
+ */
+async function checkReadingTabs(page) {
+  await page.run("document.getElementById('alphabet-tab-quiz').click()");
+  await waitFor(page, "document.querySelectorAll('#quiz-picture svg, #quiz-choices button').length === 5", 'the reading quiz to show a hand and 4 choices');
+  await page.run("document.getElementById('alphabet-tab-reading').click()");
+  await page.run("document.getElementById('reading-play').click()");
+  await waitFor(page, "document.querySelector('#reading-picture svg') !== null", 'Read words to play a word');
+  await page.run("document.getElementById('alphabet-tab-chart').click()");
+}
+
+/**
  * Opens every screen at one window size.
  * @param {Object} page - From connect.
  * @param {{width:number, height:number}} size - The window size.
@@ -191,6 +205,7 @@ async function checkScreens(page, size) {
   }
   await page.run("location.hash = 'alphabet'");
   await waitFor(page, HANDS_ARE_3D, 'the 3D hands');
+  await checkReadingTabs(page);
   await page.run("location.hash = 'learn'");
   await waitFor(page, CAMERA_READY, 'the camera and hand tracker at ' + size.width + 'x' + size.height);
 }

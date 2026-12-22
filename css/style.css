@@ -353,6 +353,7 @@ main {
 
 .page-actions {
   display: flex;
+  flex-shrink: 0;
   gap: var(--space-3);
   flex-wrap: wrap;
 }
@@ -2579,7 +2580,7 @@ kbd {
 .quiz-picture {
   display: grid;
   place-items: center;
-  width: 280px;
+  width: 340px;
   aspect-ratio: 1;
   border-radius: var(--radius-card);
   background: var(--paper);
@@ -2588,8 +2589,8 @@ kbd {
 }
 
 .quiz-picture .quiz-diagram {
-  width: 240px;
-  height: 240px;
+  width: 300px;
+  height: 300px;
   border: none;
 }
 
@@ -2597,7 +2598,7 @@ kbd {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  max-width: 360px;
+  max-width: 520px;
 }
 
 .quiz-choice {
@@ -2722,16 +2723,7 @@ kbd {
   container-type: inline-size;
 }
 
-.lesson-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  grid-template-areas: "picture head";
-  gap: 18px;
-  align-items: center;
-}
-
 .lesson-head {
-  grid-area: head;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 10px 14px;
@@ -2779,37 +2771,8 @@ kbd {
   color: var(--brand);
 }
 
-.picture-row {
-  grid-area: picture;
-}
-
-.picture-row figure {
-  margin: 0;
-  min-width: 0;
-  text-align: center;
-}
-
-.picture-row figcaption {
-  margin-top: 5px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--ink-3);
-}
-
-/* A square picture that fills its column. */
-.picture-row .hand-diagram {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-}
-
 /* A narrow card: letter and steps on top, the diagram underneath. */
 @container (max-width: 520px) {
-  .lesson-top {
-    display: block;
-  }
-
   .lesson-head {
     display: flex;
     align-items: flex-start;
@@ -2827,15 +2790,6 @@ kbd {
     flex-wrap: wrap;
     align-items: center;
     margin-bottom: 6px;
-  }
-
-  .picture-row {
-    margin-top: 14px;
-  }
-
-  .picture-row .diagram-figure {
-    width: min(100%, 300px);
-    margin: 0 auto;
   }
 
   .big-letter.lesson-letter {
@@ -3071,6 +3025,20 @@ kbd {
   }
 }
 
+/* Spell: once a lesson starts, the form shrinks to one line, so the picture and the hint fit on the screen. */
+#panel-spell:has(#spell-lesson:not([hidden])) .spell-form {
+  padding: var(--space-3) var(--space-4);
+}
+
+#panel-spell:has(#spell-lesson:not([hidden])) .spell-form :is(.label, .example-chips, .form-tip) {
+  display: none;
+}
+
+/* Free sign: no picture yet, so no empty box either. */
+.diagram-figure:has(> #free-diagram:empty) {
+  visibility: hidden;
+}
+
 /* Spell: the word appears in signs while you type it. */
 .empty-state.typing {
   flex-direction: column;
@@ -3094,6 +3062,22 @@ kbd {
   .hero-letters {
     gap: var(--space-2);
     padding: var(--space-3) 0;
+  }
+
+  /* The cards go under the text box, so a long name grows downward and the box stays put. */
+  .hero-name {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .hero-name .hero-letters {
+    min-height: 0;
+    margin-top: var(--space-4);
+  }
+
+  .name-form {
+    width: 100%;
+    margin-top: 0;
   }
 
   .hero-card {
@@ -3235,6 +3219,21 @@ kbd {
   margin-top: 0;
 }
 
+/* Spell keeps the letter and its steps above the hint, so they're a little smaller. */
+.lesson-feedback .lesson-head {
+  margin-bottom: var(--space-3);
+}
+
+.lesson-feedback .big-letter.lesson-letter {
+  width: 64px;
+  height: 64px;
+  font-size: var(--step-4);
+}
+
+.lesson-feedback .letter-steps {
+  font-size: var(--step-0);
+}
+
 .lesson-feedback .mixup {
   margin: var(--space-3) 0 0;
 }
@@ -3345,9 +3344,26 @@ kbd {
     display: contents;
   }
 
-  .lesson-feedback :is(.mixup, .stage-box) {
+  .lesson-feedback :is(.mixup, .stage-box, .lesson-head) {
     grid-column: 1 / -1;
     margin: 0;
+  }
+
+  /* Spell: the camera, the letter and its steps, then the drawing next to the hint, like in Learn. */
+  .lesson-feedback .lesson-head {
+    order: -1;
+  }
+
+  #spell-lesson {
+    padding: var(--space-3);
+  }
+
+  #screen-camera:has(#panel-spell:not([hidden]) #spell-lesson:not([hidden])) .camera-note {
+    display: none;
+  }
+
+  #panel-spell:has(#spell-lesson:not([hidden])) .spell-form {
+    order: 1;
   }
 
   .lesson-feedback .feedback-box {

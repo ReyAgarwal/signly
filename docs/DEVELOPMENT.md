@@ -54,6 +54,7 @@ None of the tests in `tests/` need a camera, because the helpers in `tests/helpe
 | `contrast.test.js`, `announce.test.js` | Text is easy to read, and screen readers aren't flooded |
 | `reading.test.js` | Playing a word and checking what you read |
 | `hand-tracking.test.js` | One flipped left/right guess doesn't flip the hand, and a moving hand isn't "still" |
+| `page-ids.test.js` | Every piece of the page our code looks for is really in `index.html` |
 | `offline.test.js` | The offline copy never mixes old and new files, and the download progress is real |
 | `features-reference-learning.test.js` | The feature vector, the real-signer data, the keep-learning safety rules, and the leave-one-person-out test |
 

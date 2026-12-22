@@ -738,9 +738,8 @@ function showAlphabetTab(tab) {
     byId('alphabet-tab-' + name).setAttribute('aria-pressed', String(name === tab));
     byId('alphabet-' + name + '-view').hidden = name !== tab;
   }
-  // Only the chart needs the color key, the print button, and the note about mirror pictures.
+  // Only the chart needs the print button and the note about mirror pictures.
   byId('alphabet-sub').hidden = tab !== 'chart';
-  byId('alphabet-intro').hidden = tab !== 'chart';
   byId('alphabet-print').hidden = tab !== 'chart';
   quiz.hide();
   reading.hide();
