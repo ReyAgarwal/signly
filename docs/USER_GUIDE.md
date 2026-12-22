@@ -38,6 +38,7 @@ Your hands are busy signing, so most things work from the keyboard. You can turn
 |---------|-----|
 | "Camera permission was denied" | Click the camera icon at the right end of Chrome's address bar, choose Allow, then press "Try the camera again." |
 | "The camera is busy" | Close Zoom, Teams, FaceTime, or any other tab using the camera. |
+| "Hand tracking needs WebGL" | In Chrome, open Settings, then System, turn on "Use graphics acceleration when available", and restart Chrome. |
 | "No hand detected" | Hold one hand inside the video, about an arm's length away, with light on your hand rather than behind you. |
 | A letter keeps coming out wrong | Check the diagram and the "Watch out" note. Face the camera, keep your whole hand in view, and use good light. P, X, R, and D are the hardest letters for the coach. |
 | Blank page, or "code didn't load" | You opened the file directly. Run `python3 serve.py` and go to http://localhost:8000. |

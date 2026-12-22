@@ -40,6 +40,32 @@ export function friendlyCameraError(error) {
 }
 
 /**
+ * Turns a hand tracker error into a message a person can act on.
+ * @param {Error} error - The error from createHandTracker.
+ * @returns {string} What went wrong and how to fix it.
+ */
+export function friendlyTrackerError(error) {
+  if (error && error.name === 'NoGraphics') {
+    return 'Hand tracking needs WebGL, and it\'s turned off in this browser. In Chrome, open Settings, choose System, turn on "Use graphics acceleration when available", and restart Chrome.';
+  }
+  return 'The hand tracker could not load. Check your internet connection, then press "Try the camera again". If you\'re running Signly from a folder, make sure "vendor" and "models" are next to index.html.';
+}
+
+/**
+ * Checks for WebGL, the browser feature that lets a page use the graphics card.
+ * MediaPipe needs it even when the regular processor (CPU) does the math. Without it,
+ * MediaPipe seems to load fine and then fails on every picture, so we check first.
+ * @returns {boolean} True if it works.
+ */
+function hasWebGL() {
+  const canvases = [document.createElement('canvas')];
+  if (typeof OffscreenCanvas !== 'undefined') {
+    canvases.push(new OffscreenCanvas(1, 1));
+  }
+  return canvases.some((canvas) => canvas.getContext('webgl2') !== null);
+}
+
+/**
  * Starts the webcam and shows it in a <video> element.
  * @param {HTMLVideoElement} video - Where to show the camera picture.
  * @returns {Promise<MediaStream>} The camera stream once the video is playing.
@@ -100,6 +126,11 @@ export function stopStream(stream) {
  * @returns {Promise<HandLandmarker>} The ready-to-use hand tracker.
  */
 export async function createHandTracker(onProgress = () => {}) {
+  if (!hasWebGL()) {
+    const error = new Error('WebGL is not available.');
+    error.name = 'NoGraphics';
+    throw error;
+  }
   // The "fileset" tells MediaPipe where its WebAssembly engine files live.
   const vision = await FilesetResolver.forVisionTasks(WASM_FOLDER_URL);
   // MediaPipe could download these itself, but then we couldn't show any progress.

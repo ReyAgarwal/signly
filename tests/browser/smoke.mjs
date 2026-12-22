@@ -11,7 +11,8 @@
  *      than the window.
  *   2. The camera and hand tracker start. (Chrome's pretend camera shows a test
  *      pattern, not a hand, so this can't tell whether signs are recognized.)
- *   3. After one visit, the app and the hand tracker still load with the server turned off.
+ *   3. Without WebGL (graphics), the user gets a clear message and other things to do.
+ *   4. After one visit, the app and the hand tracker still load with the server turned off.
  *
  * It needs Chrome and Python 3, and nothing to install. It talks to Chrome through its
  * DevTools connection, by sending messages like { method: 'Page.navigate', ... }.
@@ -79,6 +80,8 @@ function startChrome(profile) {
   }
   const chrome = spawn(path, [
     '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile,
+    // GitHub's computers have no graphics card, so let Chrome draw with the processor instead.
+    '--enable-unsafe-swiftshader',
     '--no-first-run', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   return new Promise((resolve, reject) => {
@@ -186,6 +189,24 @@ async function checkScreens(page, size) {
 }
 
 /**
+ * Pretends the browser has no WebGL, which hand tracking needs.
+ * @param {Object} page - From connect.
+ * @returns {Promise<void>} Done.
+ */
+async function checkNoGraphics(page) {
+  const { identifier } = await page.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: 'HTMLCanvasElement.prototype.getContext = OffscreenCanvas.prototype.getContext = () => null;',
+  });
+  await page.send('Page.navigate', { url: 'about:blank' });
+  await page.send('Page.navigate', { url: SITE + '#learn' });
+  await waitFor(page, "document.getElementById('camera-status').textContent.includes('graphics acceleration')", 'the "no WebGL" message');
+  if (await page.run("document.getElementById('no-camera').hidden")) {
+    problems.push('Without WebGL, the reading practice is not offered');
+  }
+  await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+}
+
+/**
  * Visits once, turns the server off, and checks that everything still loads.
  * @param {Object} page - From connect.
  * @param {Object} server - From startServer.
@@ -238,6 +259,7 @@ try {
   for (const size of SIZES) {
     await checkScreens(page, size);
   }
+  await checkNoGraphics(page);
   await checkOffline(page, server);
 } catch (error) {
   problems.push(error.message);
@@ -250,4 +272,4 @@ if (problems.length > 0) {
   console.log('Smoke test FAILED:\n- ' + [...new Set(problems)].join('\n- '));
   process.exit(1);
 }
-console.log('Smoke test passed: ' + SCREENS.length + ' screens at ' + SIZES.length + ' sizes, the camera, and offline use.');
+console.log('Smoke test passed: ' + SCREENS.length + ' screens at ' + SIZES.length + ' sizes, the camera, no WebGL, and offline use.');

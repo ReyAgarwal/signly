@@ -20,7 +20,7 @@
  * small helper functions, so modes don't each need to know about storage.
  */
 
-import { startCamera, stopCamera, stopStream, createHandTracker, detectHand, friendlyCameraError } from './camera.js';
+import { startCamera, stopCamera, stopStream, createHandTracker, detectHand, friendlyCameraError, friendlyTrackerError } from './camera.js';
 import { normalizeHand, pointsToFeatures, featuresToPoints } from './landmarks.js';
 import { buildKnowledge, classify, evaluateUnseenPeople } from './classifier.js';
 import { buildLetterRanges } from './coaching.js';
@@ -544,10 +544,10 @@ async function ensureCameraRunning() {
   try {
     tracker = await loadTracker();
   } catch (error) {
-    console.error('Hand tracker failed to load:', error);
+    console.warn('Hand tracker failed to load:', error);
     setCameraState('error');
     trackerPromise = null;
-    setCameraStatus('The hand tracker could not load. Make sure the "vendor" and "models" folders are next to index.html and that you opened http://localhost:8000, then reload.', true);
+    setCameraStatus(friendlyTrackerError(error), true);
     return;
   }
   // ...or while the hand tracker was loading.

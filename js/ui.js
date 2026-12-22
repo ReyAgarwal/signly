@@ -21,7 +21,7 @@ export const CAMERA_SCREENS = ['learn', 'spell', 'challenge', 'free'];
 /** The heading shown above the camera for each camera screen. */
 const CAMERA_HEADINGS = {
   learn: { title: 'Learn', sub: 'Copy the drawing, hold the sign steady, and fix what turns red.' },
-  spell: { title: 'Spell', sub: 'Type a word or sentence, and Signly walks you through fingerspelling it, letter by letter.' },
+  spell: { title: 'Spell', sub: 'Type a name, place, or brand, and Signly walks you through it letter by letter.' },
   challenge: { title: 'Challenge', sub: 'Spell as many words as you can before time runs out.' },
   free: { title: 'Free sign', sub: 'Sign anything and see which letter the coach reads, and how sure it is.' },
 };
