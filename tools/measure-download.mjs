@@ -24,6 +24,7 @@ const FILE_GROUPS = {
   'Page, styles, and our code': ['index.html', 'css/style.css', ...listModules()],
   'Fonts': ['fonts/atkinson-hyperlegible-400.woff2', 'fonts/atkinson-hyperlegible-700.woff2', 'fonts/bricolage-grotesque.woff2'],
   'Real signers\' hands': ['data/reference-hands.json'],
+  '3D hands': ['data/hands3d.json', 'data/hands3d.bin'],
   'MediaPipe library': [
     'vendor/mediapipe/vision_bundle.mjs',
     'vendor/mediapipe/wasm/vision_wasm_internal.js',

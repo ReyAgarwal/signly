@@ -27,6 +27,7 @@ import { buildLetterRanges } from './coaching.js';
 import { recognitionNumbers } from './features.js';
 import { HandednessTracker, MotionMeter } from './handTracking.js';
 import { loadReferenceHands } from './reference.js';
+import { loadHands } from './hand3d.js';
 import { shouldLearn, addLearnedSample, countLearned } from './learning.js';
 import { STATIC_LETTERS, LEARNING_ORDER, isMotionLetter } from './letters.js';
 import { addAttempt, makeAttempt, removeLastMiss, practiceStreak, lettersToPractice } from './progress.js';
@@ -1054,6 +1055,7 @@ function setUpOffline() {
 async function start() {
   // The JavaScript is running, so the "code didn't load" warning isn't needed.
   byId('load-warning').remove();
+  loadHands(); // no need to wait: the pictures appear when it's done
   byId('home-status').textContent = 'Loading the real-signer reference...';
 
   const loaded = loadData();

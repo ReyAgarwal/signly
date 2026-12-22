@@ -50,6 +50,18 @@ scored 77%. That last design is what `js/features.js` uses.
 letter. The 3 it doesn't are N, S, and T (fists where the thumb is hidden or squeezed in,
 which the coach also mixes up for real people).
 
+## The 3D hands (`blender/`)
+
+`npm run hands` rebuilds them (about half a minute). It needs [Blender](https://www.blender.org), which is free. We used 5.3.
+
+- `build-hands.mjs` runs the two scripts below.
+- `build_hand.py` sculpts the hand, adds a skeleton, and poses all 26 letters. It saves `signly-hand.blend`.
+- `export_hands.py` saves the shapes to `data/hands3d.bin` and `data/hands3d.json`.
+
+**To fix a pose:** change its recipe in `js/handPoses.js`, then run `npm run hands`, `npm run stamp`, and `npm test`.
+**To change the hand's shape by hand:** edit `signly-hand.blend` in Blender, save it, and run `npm run hands -- --export-only`.
+(A plain `npm run hands` makes a new file and would replace your edits.)
+
 ## Measuring the app
 
 These don't change anything. The first results are in `docs/BASELINE.md`, and the current ones are in `docs/RESULTS.md`.

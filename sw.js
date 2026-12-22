@@ -20,7 +20,7 @@
  */
 
 // Written by tools/stamp-version.mjs. A different version here is how browsers notice an update.
-const VERSION = 'c8e31e1fe4';
+const VERSION = '184550c5cf';
 
 const APP_CACHE = 'signly-app-' + VERSION;
 const TRACKER_CACHE = 'signly-tracker-0.10.35'; // change this if MediaPipe or the model changes
@@ -31,6 +31,8 @@ const OTHER_FILES = [
   'fonts/atkinson-hyperlegible-700.woff2',
   'fonts/bricolage-grotesque.woff2',
   'data/reference-hands.json',
+  'data/hands3d.json',
+  'data/hands3d.bin',
   'vendor/mediapipe/vision_bundle.mjs',
   'icons/favicon.svg',
 ];

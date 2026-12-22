@@ -3,7 +3,10 @@
  * ------------
  * The "recipe" for each letter's diagram: how much each finger bends, where
  * the thumb goes, and how the hand is turned. handModel.js turns a recipe
- * into a 3D hand, and diagram.js draws it.
+ * into 21 joints, and Blender bends our 3D hand to match them.
+ *
+ * After changing a recipe, run  npm run hands  so the 3D hands match it. (A test checks.)
+ * Changing only "view", "note", or "motion" doesn't need that.
  *
  * How to read a recipe:
  *   fingers.index = { spread, flex: [knuckle, middle joint, top joint] }
@@ -16,12 +19,11 @@
  *   thumb = { base, reach: [x, y, z] }: the thumb tip reaches an exact spot
  *   fingers.index.lean = degrees a curled finger is pushed sideways (M, N, and T, where the
  *       thumb wedges between two fingers)
- *   arm = where the arm ends, if the wrist is bent (P)
+ *   arm = where the arm ends, if the wrist is bent (P and Q)
  *   thumb.layer = only for the flat backup drawing: put the thumb in front of / behind the fingers
  *       (or a list of 3, one per thumb bone; 'peek' = tucked under, with only the
  *       end of the tip showing, like M, N, and T)
  *   view = rotations of the whole hand, e.g. [['y', -70]] turns the palm to the side
- *   forearm = false hides the arm (for letters where the bent wrist would make it confusing)
  *   note = a short caption when the drawing isn't the straight-on mirror view,
  *          e.g. "Drawn from the side" (the angle that shows the handshape best)
  *   motion = for J and Z: the path the fingertip draws, as [x, y] steps in picture units,
@@ -79,10 +81,10 @@ function bent(spread, knuckle, middle, top) {
  * folding backward). tests/handModel.test.js checks this for every letter.
  *
  * Where the thumb-tip "reach" numbers come from:
- *   - A, K, W, X: FITTED by tools/fit-diagrams.mjs, which searched for the spot whose
+ *   - A, K, X: FITTED by tools/fit-diagrams.mjs, which searched for the spot whose
  *     distances to the fingertips and knuckles best match the average of the real
  *     signers in data/reference-hands.json.
- *   - E, H, I, M, N, R, S, T, U, V: set by hand from the ASL definition (what the thumb
+ *   - E, H, I, M, N, R, S, T, U, V, W: set by hand from the ASL definition (what the thumb
  *     covers, or where it peeks out). We used to fit most of these too. But where the thumb
  *     crosses other fingers, MediaPipe guesses its depth, so the average thumb went
  *     THROUGH the fingers. The flat drawing hid that, and the 3D one shows it.
@@ -133,9 +135,10 @@ export const LETTER_POSES = {
   },
   E: {
     view: FACING_YOU,
-    fingers: { index: bent(-2, 30, 95, 45), middle: bent(0, 30, 95, 45), ring: bent(2, 30, 95, 45), pinky: bent(4, 30, 95, 45) },
-    // Thumb lies flat across the palm, just under the bent fingertips, which rest on it.
-    thumb: { base: [0.1, 0.55, 1], reach: [0.7, 2.9, 1.9], layer: 'behind' },
+    fingers: { index: bent(-2, 48, 105, 45), middle: bent(0, 40, 105, 45), ring: bent(2, 40, 105, 45), pinky: bent(4, 32, 105, 45) },
+    // Thumb lies across the palm, and the bent fingertips rest on it. (We searched for a pose where
+    // they touch, the thumb bends like a real one, and the coach still sees an E.)
+    thumb: { base: [0.1, 0.8, 0.6], reach: [1.1, 3, 2.1], layer: 'behind' },
   },
   F: {
     view: [['y', 15]],
@@ -208,7 +211,7 @@ export const LETTER_POSES = {
     // finger in 68% of 250 P signs.
     view: [['x', -45], ['y', -90], ['z', 135], ['y', 20]],
     note: 'Thumb is hidden behind the middle finger',
-    arm: [1.3, -4.6, -1.6],
+    arm: [-1.06, -1.77, 4.6],
     fingers: { index: straight(-2), middle: bent(4, 90, 5, 0), ring: curled(3), pinky: curled(6) },
     // The thumb tip presses on the side of the middle finger that faces the index.
     thumb: { base: [-0.06, 0.63, 1.02], touch: { finger: 'middle', at: 0.7, offset: [-0.58, 0, 0] } },
@@ -219,7 +222,7 @@ export const LETTER_POSES = {
     // down just behind it, on the thumb side. Drawn at its true depth: real
     // signers' thumb tips are behind the index in 77% of 257 Q signs.
     view: [['x', 160], ['y', 25]],
-    forearm: false,
+    arm: [0.6, -1.2, 4.7],
     fingers: { index: straight(0), middle: curled(0), ring: curled(3), pinky: curled(6) },
     thumb: { base: [-0.3, 1, 0.75], middle: [0, 1, 0.3], tip: [0.05, 1, 0.1] },
   },

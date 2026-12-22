@@ -3,15 +3,15 @@
  * ----------
  * Draws a handshape diagram for a letter.
  *
- *   1. handModel.js builds the 3D hand for the letter's recipe (handPoses.js).
- *   2. hand3d.js draws it as a smooth, shaded picture on the graphics card.
- *   3. We put that picture in an SVG, and draw any arrows on top.
- *   4. Each finger gets the same color as in the live skeleton, so you can match
+ *   1. hand3d.js draws the letter's 3D hand (made in Blender) from the angle we ask for.
+ *   2. We put that picture in an SVG, and draw any arrows on top.
+ *   3. Each finger gets the same color as in the live skeleton, so you can match
  *      them up. The finger a hint is about turns red.
  *
  * THE BACKUP: some computers can't draw 3D. They get a flat drawing instead:
- *   1. We flatten the hand to 2D by dropping z (z only decides what's in front).
- *   2. Every bone becomes a thick rounded line ("capsule") with a dark outline.
+ *   1. handModel.js works out where the joints go, from the recipe in handPoses.js.
+ *   2. We flatten the hand to 2D by dropping z (z only decides what's in front).
+ *   3. Every bone becomes a thick rounded line ("capsule") with a dark outline.
  *      The palm is a rounded shape. Parts farther away are drawn first, so
  *      closer parts cover them, like layers of paper ("painter's algorithm").
  *
@@ -19,7 +19,7 @@
  */
 
 import { buildHand, applyRotations } from './handModel.js';
-import { draw3dHand } from './hand3d.js';
+import { drawHand, waitForHands } from './hand3d.js';
 import { LETTER_POSES, MOTION_POSES } from './handPoses.js';
 
 /** Colors: light versions of the skeleton's finger colors, so they're easy to match. */
@@ -65,6 +65,9 @@ const SHADE_COLOR = '#64748b';
 
 /** The smallest picture size, so a fist isn't drawn giant next to an open hand. */
 const MIN_VIEW_SIZE = 9.6;
+
+/** Empty space around the hand, including half a finger's thickness (points are in the middle of a finger). */
+const MARGIN = 0.9;
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -153,10 +156,11 @@ function makeNail(start, end, realLength, width, nailFacing, depth) {
  * Turns a posed 3D hand into a list of flat shapes, sorted back-to-front.
  * @param {Object} hand - From buildHand() in handModel.js.
  * @param {{flipX?:boolean, highlightFingers?:string[], arrow?:string|null, thumbLayer?:string,
- *   showForearm?:boolean, motion?:Object}} options
+ *   motion?:Object}} options
  *   arrow = which way to turn the hand, from coaching.js ("turn", or a direction to point),
  *   motion = for J and Z: the movement path to draw as a dashed arrow (see handPoses.js).
- * @returns {{shapes:Array<Object>, viewBox:number[]}} Shapes to draw and the picture frame.
+ * @returns {{shapes:Array<Object>, viewBox:number[], center:number[]}} Shapes to draw, and the
+ *   picture frame (see computeFrame).
  */
 export function buildDiagramShapes(hand, options = {}) {
   const flipX = options.flipX ?? false;
@@ -185,13 +189,11 @@ export function buildDiagramShapes(hand, options = {}) {
     thumbPad: { from: project(points[1], flipX), to: project(points[2], flipX), width: THUMB_PAD_WIDTH },
   });
 
-  // The forearm is always drawn first (behind everything), unless the recipe hides it.
-  if (options.showForearm !== false) {
-    shapes.push({
-      type: 'bone', finger: 'forearm', from: project(points[0], flipX), to: project(hand.forearmEnd, flipX),
-      width: 2.3, depth: -Infinity,
-    });
-  }
+  // The forearm is always drawn first (behind everything).
+  shapes.push({
+    type: 'bone', finger: 'forearm', from: project(points[0], flipX), to: project(hand.forearmEnd, flipX),
+    width: 2.3, depth: -Infinity,
+  });
 
   for (const finger of Object.keys(FIRST_LANDMARK)) {
     const first = FIRST_LANDMARK[finger];
@@ -238,19 +240,16 @@ export function buildDiagramShapes(hand, options = {}) {
   // Painter's algorithm: draw the farthest shapes first.
   shapes.sort((first, second) => first.depth - second.depth);
 
-  const framePoints = points.map((p) => project(p, flipX));
+  // Arrows go on top of everything (so they're added last).
+  const arrows = [];
   if (options.arrow) {
-    const arrowShape = makeCoachArrow(points, options.arrow, flipX);
-    shapes.push(arrowShape);
-    framePoints.push(...arrowShape.points);
+    arrows.push(makeCoachArrow(points, options.arrow, flipX));
   }
   if (options.motion) {
-    // The movement arrow goes on top of everything (so it's added last).
-    const motionShape = makeMotionShape(points, options.motion, flipX);
-    shapes.push(motionShape);
-    framePoints.push(...motionShape.points);
+    arrows.push(makeMotionShape(points, options.motion, flipX));
   }
-  return { shapes, viewBox: computeViewBox(framePoints) };
+  const frame = computeFrame(points, arrows.flatMap((arrow) => arrow.points), flipX);
+  return { shapes: [...shapes, ...arrows], ...frame };
 }
 
 /** Landmark numbers used by the coaching arrows: [knuckle, fingertip]. */
@@ -308,26 +307,26 @@ function makeMotionShape(points, motion, flipX) {
 }
 
 /**
- * Finds a square picture frame that fits the hand, with some margin.
- * @param {number[][]} flatPoints - 2D points of the hand.
- * @returns {number[]} [left, top, width, height] for the SVG viewBox.
+ * Finds a square picture frame for a hand. It's big enough for the hand turned ANY way, so the
+ * hand never jumps, grows, or leaves the picture while you turn it.
+ * @param {number[][]} points - The hand's 3D points, from its normal angle.
+ * @param {number[][]} arrowPoints - 2D points of any arrows.
+ * @param {boolean} flipX - True if the picture is mirrored.
+ * @returns {{viewBox:number[], center:number[]}} [left, top, width, height] for the SVG viewBox,
+ *   and the 3D spot in the middle, which is what the hand turns around.
  */
-function computeViewBox(flatPoints, minSize = MIN_VIEW_SIZE) {
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const [x, y] of flatPoints) {
-    minX = Math.min(minX, x);
-    maxX = Math.max(maxX, x);
-    minY = Math.min(minY, y);
-    maxY = Math.max(maxY, y);
-  }
-  const margin = 1.1;
-  const size = Math.max(minSize, maxX - minX + 2 * margin, maxY - minY + 2 * margin);
-  const centerX = (minX + maxX) / 2;
-  const centerY = (minY + maxY) / 2;
-  return [centerX - size / 2, centerY - size / 2, size, size];
+export function computeFrame(points, arrowPoints, flipX) {
+  const flat = [...points.map((point) => project(point, flipX)), ...arrowPoints];
+  const middle = (values) => (Math.min(...values) + Math.max(...values)) / 2;
+  const span = (values) => Math.max(...values) - Math.min(...values);
+  const [xs, ys] = [0, 1].map((axis) => flat.map((point) => point[axis]));
+  const [x, y] = [middle(xs), middle(ys)];
+  const center = [flipX ? -x : x, -y, middle(points.map((point) => point[2]))];
+
+  // The farthest point from the middle draws a circle as the hand turns. The circle has to fit.
+  const reach = Math.max(...points.map((point) => Math.hypot(...point.map((value, axis) => value - center[axis]))));
+  const size = Math.max(MIN_VIEW_SIZE, 2 * (reach + MARGIN), span(xs) + 2 * MARGIN, span(ys) + 2 * MARGIN);
+  return { viewBox: [x - size / 2, y - size / 2, size, size], center };
 }
 
 // ---------- Making the SVG (browser only) ----------
@@ -512,27 +511,24 @@ const MAX_SAVED_PICTURES = 150;
 /**
  * Makes the 3D picture for a diagram, or reuses a saved one.
  * @param {string} letter - The letter.
- * @param {Object} pose - Its recipe (turned, if the user is dragging it).
+ * @param {Array<[string, number]>} view - How the hand is turned.
  * @param {number[]} viewBox - The picture frame.
- * @param {{flipX?:boolean, highlightFingers?:string[], isTurned:boolean, dragging:boolean}} options
+ * @param {{flipX?:boolean, highlightFingers?:string[]}} options - See renderHandDiagram.
  * @returns {string|null} The picture's address, or null if this browser can't draw 3D.
  */
-function make3dPicture(letter, pose, viewBox, options) {
+function make3dPicture(letter, view, viewBox, options) {
   const red = options.highlightFingers ?? [];
   // An arrow makes the frame bigger, so the frame is part of the name too.
-  const name = [letter, options.flipX ? 'left' : 'right', ...red, ...viewBox].join(' ');
-  if (!options.isTurned && savedPictures.has(name)) {
+  const name = JSON.stringify([letter, view, viewBox, red, options.flipX]);
+  if (savedPictures.has(name)) {
     return savedPictures.get(name);
   }
   const colors = { ...DIAGRAM_COLORS };
   for (const finger of red) {
     colors[finger] = DIAGRAM_COLORS.highlight3d;
   }
-  const picture = draw3dHand(buildHand(pose), {
-    viewBox, colors, ink: DIAGRAM_COLORS.outline, flipX: options.flipX ?? false,
-    hideArm: pose.forearm === false, dragging: options.dragging,
-  });
-  if (picture && !options.isTurned) {
+  const picture = drawHand(letter, { view, viewBox, colors, ink: DIAGRAM_COLORS.outline, flipX: options.flipX ?? false });
+  if (picture) {
     if (savedPictures.size >= MAX_SAVED_PICTURES) {
       savedPictures.clear();
     }
@@ -561,34 +557,30 @@ function poseFor(letter) {
  * @returns {void}
  */
 export function renderHandDiagram(svg, letter, options = {}) {
-  svg.replaceChildren();
-  const basePose = poseFor(letter);
-  if (!basePose) {
+  if (waitForHands(svg, () => renderHandDiagram(svg, letter, options))) {
     return;
   }
-  let pose = basePose;
-  const isTurned = Boolean(options.turn) && (options.turn.yaw !== 0 || options.turn.pitch !== 0);
-  if (isTurned) {
-    // Extra turns are added after the recipe's own view, like turning your head
-    // around a hand model. The movement arrow is hidden while turned (it's drawn flat).
-    // The thumb's front/behind/peek layers were chosen for the normal view, so
-    // once you turn the hand the thumb is drawn at its real depth instead;
-    // otherwise a tucked thumb would show through fingers that should hide it.
-    pose = {
-      ...basePose,
-      view: [...(basePose.view ?? []), ['y', options.turn.yaw], ['x', options.turn.pitch]],
-      arm: basePose.arm && applyRotations(basePose.arm, [['y', options.turn.yaw], ['x', options.turn.pitch]]),
-      motion: undefined,
-      thumb: { ...basePose.thumb, layer: undefined },
-    };
+  svg.replaceChildren();
+  const pose = poseFor(letter);
+  if (!pose) {
+    return;
   }
-  const hand = buildHand(pose);
-  const { shapes, viewBox } = buildDiagramShapes(hand, {
-    ...options,
-    thumbLayer: pose.thumb.layer,
-    showForearm: pose.forearm !== false,
-    motion: pose.motion,
+  let { shapes, viewBox, center } = buildDiagramShapes(buildHand(pose), {
+    ...options, thumbLayer: pose.thumb.layer, motion: pose.motion,
   });
+  let view = pose.view ?? [];
+  const { yaw, pitch } = options.turn ?? { yaw: 0, pitch: 0 };
+  if (yaw !== 0 || pitch !== 0) {
+    // Extra turns are added after the recipe's own view, like walking around a statue. The shape
+    // and the picture's size stay the same. The middle of the hand stays in the middle.
+    const turn = [['y', yaw], ['x', pitch]];
+    view = [...view, ...turn];
+    const [x, y] = project(applyRotations(center, turn), options.flipX);
+    viewBox = [x - viewBox[2] / 2, y - viewBox[3] / 2, viewBox[2], viewBox[3]];
+    // Arrows only make sense from the normal angle, so they're left out here. So is the flat
+    // drawing's thumb order: from another side, its real depth is right.
+    shapes = buildDiagramShapes(buildHand({ ...pose, view }), { ...options, arrow: null }).shapes;
+  }
   svg.setAttribute('viewBox', viewBox.map((n) => n.toFixed(3)).join(' '));
   svg.setAttribute('role', 'img');
   let label = 'Diagram of the handshape for the letter ' + letter;
@@ -596,9 +588,7 @@ export function renderHandDiagram(svg, letter, options = {}) {
     label += ', with an arrow showing the movement';
   }
   svg.setAttribute('aria-label', label);
-  const picture = make3dPicture(letter, pose, viewBox, {
-    ...options, isTurned, dragging: svg.classList.contains('dragging'),
-  });
+  const picture = make3dPicture(letter, view, viewBox, options);
   if (!picture) {
     drawShapes(svg, shapes);
     return;
@@ -651,7 +641,6 @@ export function enableDragToTurn(svg, redraw) {
     }
     dragStart = null;
     svg.classList.remove('dragging');
-    redraw(turn); // the picture is smaller while dragging, so draw a sharp one now
   };
   svg.addEventListener('pointerup', stop);
   svg.addEventListener('pointercancel', stop);

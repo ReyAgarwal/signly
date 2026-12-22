@@ -41,7 +41,7 @@ None of the tests in `tests/` need a camera, because the helpers in `tests/helpe
 | `drill-quiz.test.js` | Practice sets (repeats, never the same letter twice in a row, the summary) and reading quiz questions |
 | `facts-streak.test.js` | Fun facts without repeats, the practice streak, "practice next" suggestions, and the J and Z data |
 | `handModel.test.js` | The 3D diagram hand: bone lengths, rotations, the thumb touching the fingertip in F, O, D, and W, and drawing order |
-| `hand3d.test.js` | No thumb goes through a finger, and each thumb touches what it should |
+| `hand3d.test.js` | The Blender hands match the recipes, no thumb goes through a finger, each thumb touches what it should, and the hand stays in the picture when you turn it |
 | `diagram-accuracy.test.js` | Diagram finger bends match real signers, the coach recognizes at least 21 of the 24 diagrams, and Y's thumb angle matches real signers |
 | `letters.test.js` | Every letter has short steps, the fact-checked details are there, and R crosses the right way |
 | `learn-mode.test.js` | The Learn screen on a pretend page: what gets recorded, and when the hint is neutral, a fix, or correct |
@@ -101,8 +101,8 @@ js/
   learning.js               "Keep learning" safety rules (only learns when real signers agree)
   letters.js                The letters, the steps for each one, and common mix-ups
   handPoses.js              Diagram recipes: finger bends, thumb, and hand angle for each letter
-  handModel.js              Turns a recipe into a 3D hand (21 points) using rotations
-  hand3d.js                 Draws the 3D hand, shaded, on the graphics card
+  handModel.js              Works out where a recipe's 21 joints go, using rotations
+  hand3d.js                 Draws the 3D hands from Blender (data/hands3d.bin) on the graphics card
   diagram.js                Puts the hand in a picture with arrows, and has a flat backup drawing
   draw.js                   Draws the live hand skeleton over the video, with what to fix in red (or an arrow)
   games.js                  Challenge rules: word list, difficulty levels, timer, scoring

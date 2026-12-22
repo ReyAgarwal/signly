@@ -1,7 +1,8 @@
 /**
  * handModel.js
  * ------------
- * A simple 3D "puppet" hand, used to draw the handshape diagrams.
+ * A simple 3D "puppet" hand: it works out where every joint goes for a letter.
+ * tools/blender/ puts the Blender hand's skeleton in exactly these places.
  *
  * Instead of copying pictures from an ASL chart (which could be copyrighted),
  * we describe each letter with a few numbers: how much each finger bends,
@@ -38,6 +39,18 @@ export const BONE_LENGTHS = {
   ring: [2.05, 1.25, 0.88],
   pinky: [1.6, 0.95, 0.78],
 };
+
+/** How thick each finger is (radius) at its knuckle, two joints, and tip. */
+export const FINGER_RADIUS = {
+  thumb: [0.66, 0.54, 0.5, 0.4],
+  index: [0.5, 0.47, 0.43, 0.35],
+  middle: [0.51, 0.48, 0.44, 0.36],
+  ring: [0.49, 0.45, 0.41, 0.34],
+  pinky: [0.43, 0.38, 0.35, 0.29],
+};
+
+/** Where the arm ends if the wrist is straight. */
+const STRAIGHT_ARM = [0.05, -5, 0];
 
 /** First landmark number of each finger (matches MediaPipe's numbering). */
 const FIRST_LANDMARK = { thumb: 1, index: 5, middle: 9, ring: 13, pinky: 17 };
@@ -320,8 +333,8 @@ export function buildHand(pose) {
     landmarks: landmarks.map(turn),
     wristThumbSide: turn(PALM.wristThumbSide),
     wristPinkySide: turn(PALM.wristPinkySide),
-    // Usually the arm continues straight down from the hand. In P the wrist is bent.
-    forearmEnd: pose.arm ?? turn([0.05, -5, 0]),
+    // Usually the arm continues straight down from the hand. In P and Q the wrist is bent.
+    forearmEnd: turn(pose.arm ?? STRAIGHT_ARM),
     palmFacing: turn([0, 0, 1]),
     nailFacing: turnedNails,
   };

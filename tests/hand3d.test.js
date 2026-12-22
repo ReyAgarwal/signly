@@ -9,9 +9,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHand } from '../js/handModel.js';
+import { readFileSync } from 'node:fs';
+import { applyRotations, buildHand, FINGER_RADIUS } from '../js/handModel.js';
+import { computeFrame } from '../js/diagram.js';
 import { LETTER_POSES, MOTION_POSES } from '../js/handPoses.js';
-import { FINGER_RADIUS, draw3dHand } from '../js/hand3d.js';
+import { drawHand, fileLayout } from '../js/hand3d.js';
 
 const POSES = { ...LETTER_POSES, ...MOTION_POSES };
 const FIRST_POINT = { index: 5, middle: 9, ring: 13, pinky: 17 };
@@ -60,7 +62,7 @@ test('no thumb passes through a finger', () => {
 });
 
 test('the thumb really touches the finger it holds or meets', () => {
-  const touches = { D: 'middle', F: 'index', H: 'ring', I: 'middle', K: 'middle', O: 'index', P: 'middle', R: 'ring', S: 'middle', U: 'ring', V: 'ring', W: 'pinky' };
+  const touches = { D: 'middle', E: 'ring', F: 'index', H: 'ring', I: 'middle', K: 'middle', O: 'index', P: 'middle', R: 'ring', S: 'middle', U: 'ring', V: 'ring', W: 'pinky' };
   for (const [letter, finger] of Object.entries(touches)) {
     const overlap = thumbOverlap(buildHand(LETTER_POSES[letter]).landmarks, finger);
     assert.ok(overlap > -0.05, letter + ': the thumb is ' + (-overlap).toFixed(2) + ' away from the ' + finger);
@@ -75,8 +77,55 @@ test('the thumb is in front of the fingers it covers in S, I, U, V, and R', () =
   }
 });
 
-test('without a graphics card, draw3dHand says so, and the flat drawing is used', () => {
-  globalThis.document = { createElement: () => ({ getContext: () => null }) };
-  assert.equal(draw3dHand(buildHand(LETTER_POSES.A), {}), null);
-  delete globalThis.document;
+const about = JSON.parse(readFileSync(new URL('../data/hands3d.json', import.meta.url), 'utf8'));
+const shapes = readFileSync(new URL('../data/hands3d.bin', import.meta.url));
+
+test('the Blender hands match the recipes (if this fails, run: npm run hands)', () => {
+  assert.deepEqual([...about.letters], Object.keys(POSES).sort());
+  for (const [letter, pose] of Object.entries(POSES)) {
+    buildHand({ ...pose, view: [] }).landmarks.forEach((point, number) => {
+      const gap = Math.hypot(...point.map((value, axis) => value - about.joints[letter][number][axis]));
+      assert.ok(gap < 0.02, letter + ': point ' + number + ' is ' + gap.toFixed(2) + ' away from the recipe');
+    });
+  }
+});
+
+test('hands3d.bin is complete, and its skin faces outward', () => {
+  assert.equal(shapes.length, fileLayout(about).end);
+  const { positions } = fileLayout(about);
+  about.letters.split('').forEach((letter, number) => {
+    const point = (corner) => [0, 1, 2].map((axis) => (
+      shapes.readInt16LE(positions + (number * about.points + shapes.readUInt16LE(corner * 2)) * 6 + axis * 2) * about.unit
+    ));
+    // Every triangle and the middle make a small pyramid. If the skin faces outward, they add up
+    // to the hand's volume. If it's inside out, the total is negative.
+    let volume = 0;
+    for (let corner = 0; corner < about.corners; corner += 3) {
+      const [a, b, c] = [point(corner), point(corner + 1), point(corner + 2)];
+      volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+    }
+    assert.ok(volume > 20, letter + ' has a volume of ' + volume.toFixed(1));
+  });
+});
+
+test('turning a hand keeps the picture the same size, with the whole hand inside', () => {
+  for (const [letter, pose] of Object.entries(POSES)) {
+    const { landmarks } = buildHand(pose);
+    const { viewBox, center } = computeFrame(landmarks, [], false);
+    for (let yaw = 0; yaw < 360; yaw += 30) {
+      for (let pitch = -80; pitch <= 80; pitch += 40) {
+        const turn = [['y', yaw], ['x', pitch]];
+        const middle = applyRotations(center, turn);
+        const reach = Math.max(...landmarks.map((point) => {
+          const turned = applyRotations(point, turn);
+          return Math.max(Math.abs(turned[0] - middle[0]), Math.abs(turned[1] - middle[1]));
+        }));
+        assert.ok(reach + 0.45 <= viewBox[2] / 2, letter + ' leaves the picture at ' + yaw + ', ' + pitch);
+      }
+    }
+  }
+});
+
+test('before the hands load, drawHand says so, and the flat drawing is used', () => {
+  assert.equal(drawHand('A', {}), null);
 });

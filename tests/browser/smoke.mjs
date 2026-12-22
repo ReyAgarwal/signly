@@ -11,7 +11,9 @@
  *      than the window.
  *   2. The camera and hand tracker start. (Chrome's pretend camera shows a test
  *      pattern, not a hand, so this can't tell whether signs are recognized.)
- *   3. Without WebGL (graphics), the user gets a clear message and other things to do.
+ *      The Alphabet page shows 26 hands in 3D.
+ *   3. Without WebGL (graphics), the user gets a clear message, flat hand drawings, and other
+ *      things to do.
  *   4. After one visit, the app and the hand tracker still load with the server turned off.
  *
  * It needs Chrome and Python 3, and nothing to install. It talks to Chrome through its
@@ -163,6 +165,9 @@ const APP_STARTED = "!document.getElementById('load-warning') && !!document.quer
 /** True once the camera and hand tracker are both running. */
 const CAMERA_READY = "document.getElementById('video').srcObject !== null && document.getElementById('camera-status').textContent === ''";
 
+/** True once all 26 alphabet pictures are 3D (the flat backup drawing has no <image>). */
+const HANDS_ARE_3D = "document.querySelectorAll('#alphabet-grid svg image').length === 26";
+
 /**
  * Opens every screen at one window size.
  * @param {Object} page - From connect.
@@ -184,6 +189,8 @@ async function checkScreens(page, size) {
       problems.push(name + ' is wider than the window');
     }
   }
+  await page.run("location.hash = 'alphabet'");
+  await waitFor(page, HANDS_ARE_3D, 'the 3D hands');
   await page.run("location.hash = 'learn'");
   await waitFor(page, CAMERA_READY, 'the camera and hand tracker at ' + size.width + 'x' + size.height);
 }
@@ -203,6 +210,7 @@ async function checkNoGraphics(page) {
   if (await page.run("document.getElementById('no-camera').hidden")) {
     problems.push('Without WebGL, the reading practice is not offered');
   }
+  await waitFor(page, "document.querySelector('#learn-diagram line')", 'the flat backup drawing');
   await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
 }
 
@@ -226,6 +234,8 @@ async function checkOffline(page, server) {
   await page.send('Page.navigate', { url: address });
   await waitFor(page, APP_STARTED, 'the app to start with the server off');
   await waitFor(page, CAMERA_READY, 'the hand tracker to start with the server off');
+  await page.run("location.hash = 'alphabet'");
+  await waitFor(page, HANDS_ARE_3D, 'the 3D hands with no internet');
 }
 
 /**

@@ -11,14 +11,14 @@
  * changes, so the browser has to download the new copy.
  *
  * This script:
- *   1. makes a short "fingerprint" (hash) of every JavaScript and CSS file,
+ *   1. makes a short "fingerprint" (hash) of every JavaScript and CSS file, and the 3D hands,
  *   2. writes it into index.html: on the stylesheet, on main.js, and in an
  *      "import map" that tells the browser to add the tag to every module
  *      that main.js imports,
  *   3. writes it into sw.js, which is how browsers with a saved offline copy notice
  *      there's an update.
  *
- * Run it after changing any .js or .css file:   node tools/stamp-version.mjs
+ * Run it after changing any .js or .css file, or the 3D hands:   node tools/stamp-version.mjs
  * (A unit test fails if you forget, so the site can't be published unstamped.)
  */
 
@@ -50,13 +50,13 @@ export function listModules() {
 
 /**
  * Makes the version tag: the first 10 characters of a SHA-1 hash of all the
- * JavaScript and CSS. Same files in, same tag out; any change gives a new tag.
+ * JavaScript, CSS, and 3D hands. Same files in, same tag out; any change gives a new tag.
  * (sw.js contains the tag itself, so that line is left out of its fingerprint.)
  * @returns {string} The tag, e.g. "3f9a1c2b7d".
  */
 export function currentVersion() {
   const hash = createHash('sha1');
-  for (const path of [...listModules(), 'css/style.css']) {
+  for (const path of [...listModules(), 'css/style.css', 'data/hands3d.json', 'data/hands3d.bin']) {
     hash.update(path);
     hash.update(readFileSync(new URL(path, PROJECT)));
   }

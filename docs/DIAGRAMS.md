@@ -2,9 +2,9 @@
 
 How the drawing code works is in [HOW_IT_WORKS.md](HOW_IT_WORKS.md). This is how we know the pictures are right.
 
-**In December 2026 we switched from flat drawings to 3D hands.** That showed mistakes the flat drawings had hidden, mostly thumbs that went
-through fingers (M, N, T) or weren't across the fist (S, I). A program found the closest thumb position that touches the right finger, doesn't go
-through any, and bends like a real thumb. The coach still recognizes 21 of the 24. The story below is how we got the recipes in the first place, so some of it
+**In December 2026 we switched from flat drawings to a 3D hand built in Blender.** That showed mistakes the flat drawings had hidden, mostly thumbs that went
+through fingers (M, N, T) or weren't across the fist (S, I). In E, the index fingertip floated a finger's width above the thumb. A program found the closest thumb position that touches the right finger, doesn't go
+through any, and bends like a real thumb. For E, we also made sure the coach still sees an E: our first try fixed the gap, but the coach thought it was an M. It still recognizes 21 of the 24. The story below is how we got the recipes in the first place, so some of it
 describes the old drawings.
 
 We drew the hand diagrams with our own code instead of copying a chart. To keep them realistic, the base of the thumb is drawn as part of the palm (the fleshy pad below a real thumb), so only the part of the thumb you can actually see sticks out, and nails are drawn as pale tints instead of dark rings. `handPoses.js` describes each letter with a few numbers (how far each finger bends, where the thumb points, how the hand is turned). `handModel.js` builds a 3D hand from those numbers, and `diagram.js` draws it as a right hand the way you'd see it in the mirror video. You can drag a diagram to look at it from another side.

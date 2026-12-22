@@ -9,6 +9,7 @@
     "test": "node --test",
     "smoke": "node tests/browser/smoke.mjs",
     "evaluate": "node tools/evaluate.mjs",
+    "hands": "node tools/blender/build-hands.mjs",
     "stamp": "node tools/stamp-version.mjs",
     "start": "python3 serve.py"
   }

@@ -582,11 +582,11 @@ Up to 5,000 attempts are kept (the oldest are dropped first).
 
 ---
 
-## How the handshape diagrams are drawn (handPoses.js → handModel.js → hand3d.js → diagram.js)
+## How the handshape diagrams are drawn (handPoses.js → handModel.js → Blender → hand3d.js → diagram.js)
 
 The Alphabet, Record, Learn, and Spell screens show a picture of each
 handshape. We didn't copy these from an ASL chart (that could break
-copyright). Instead, the computer **builds a 3D puppet hand and draws it**.
+copyright). Instead, we built **our own 3D hand in Blender**, and it bends into all 26 letters.
 
 ### 1. A recipe for each letter (handPoses.js)
 
@@ -608,7 +608,7 @@ V: {
 `flex` is the bend at each of the finger's 3 joints in degrees, the same
 idea as the finger-bend angles the hints use.
 
-### 2. Building the 3D hand (handModel.js)
+### 2. Where the joints go (handModel.js)
 
 - **Fingers:** start at the knuckle and walk along each bone. Each joint's
   bend **adds** to the ones before it, just like a real finger: if the knuckle
@@ -627,37 +627,45 @@ idea as the finger-bend angles the hints use.
 The result is 21 points in the **same order MediaPipe uses**, so the same
 "which finger is which" code works for both.
 
-### 3. Drawing it in 3D (hand3d.js)
+### 3. The hand itself (tools/blender/)
 
-The hand is made of rounded tubes, one per bone, blended together like clay where they meet. A formula
-says how far any spot in space is from the nearest tube:
+`npm run hands` makes the hand with Blender, a free 3D program. It only runs when we change a hand. The app
+never needs Blender, because it loads the finished shapes.
 
-```
-distance to a tube = distance to the closest point on its center line - its radius
-```
+`build_hand.py` does this:
 
-For every pixel, we shoot a straight line (a "ray") at the hand. If the formula says the hand is 3 units
-away, it's safe to move 3 units. Then we ask again. After a few jumps we're touching the hand, or we've missed
-it. This is called **ray marching**.
+1. **Sculpt.** One open hand is made from tubes and balls. A formula says how far any spot is from the nearest one
+   (`distance to the closest point on its center line - its radius`), and the skin is every spot where the answer is 0. Close
+   shapes blend together like clay. That makes knuckles, finger pads, the webbing between fingers, and the pad under the thumb.
+2. **Skeleton.** 17 bones go inside: three per finger, the hand, and the forearm.
+3. **Weights.** Every point of skin gets a list of how much each bone pulls it. In the middle of a bone, that bone gets 100%.
+   At a joint, two bones share, so the skin bends smoothly instead of folding like paper.
+4. **Pose.** The bones move to where `handModel.js` says, once per letter. Open `signly-hand.blend` in Blender and move along
+   the timeline: frame 1 is A, frame 2 is B, and so on.
 
-When a ray lands, we shade that spot:
+Then `export_hands.py` saves the 26 finished shapes. For each point it also saves how much light gets in there: it looks in 64
+directions and counts how many are blocked by another part of the hand. That's what makes creases dark.
 
-- **Which way does the surface face?** We check the distance a tiny step to each side. It grows fastest
-  straight out from the skin. Spots facing the light are brighter.
-- **Creases:** if stepping away from the skin still leaves us close to something, we're in a crease, so it's darker.
-- **Shadows:** we march from the spot toward the light. If something is in the way, it's in shadow.
+### 4. Drawing it (hand3d.js)
 
-A picture has about 400,000 pixels, so this runs on the graphics card, which works on many pixels at once. That
-code is written in GLSL, the graphics card's language. One hidden canvas draws every hand, because
-browsers only allow about 16 graphics canvases and the Alphabet page has 26 hands. diagram.js puts the picture in an SVG and draws
-any arrows on top.
+Each hand is about 7,000 points joined into triangles. The graphics card runs two small programs, written in its own language (GLSL):
 
-**Why we changed it.** We used to draw flat shapes stacked like paper, and each recipe said whether the thumb went on
-top. That hid mistakes: in S and I the thumb wasn't across the front of the fist, and in M, N, and T it went *through* the
-fingers. In real 3D you can see that, so we fixed the thumbs. `tests/hand3d.test.js` checks that no thumb goes
-through a finger, and that each thumb touches the finger it should.
+- The **vertex shader** runs for each point. It turns the point and finds its place in the picture.
+- The **fragment shader** runs for each pixel. It picks the finger's color and makes it brighter if the skin faces the light.
 
-**The backup drawing (diagram.js).** A computer without a graphics card still gets the flat drawing. It
+The outline is a trick: we draw a slightly bigger, dark hand behind the real one, so only its edge shows.
+
+One hidden canvas draws every hand, because browsers only allow about 16 graphics canvases and the Alphabet page has 26 hands.
+diagram.js puts the picture in an SVG and draws any arrows on top.
+
+**Why Blender?** Our first drawings were flat shapes stacked like paper, and each recipe said whether the thumb went on
+top. When you turned the hand, the stacking changed and the picture zoomed in and out. It also hid mistakes: in S and I the thumb
+wasn't across the fist, in M, N, and T it went *through* the fingers, and in E the fingertips floated above it. Now each letter is
+one solid shape. Turning it only changes where you look from, and the picture stays the same size (`computeFrame` in diagram.js).
+`tests/hand3d.test.js` checks that the Blender hands match the recipes, that no thumb goes through a finger, that each thumb touches the
+finger it should, and that the hand stays in the picture however you turn it.
+
+**The backup drawing (diagram.js).** A browser that can't draw 3D still gets the flat drawing. It
 sorts the shapes from farthest to closest and draws them in that order (the **painter's algorithm**).
 
 ### Choices we made for every picture
@@ -674,7 +682,7 @@ sorts the shapes from farthest to closest and draws them in that order (the **pa
 - **Tucked thumbs (M, N, T):** the thumb is really under the fingers, and its tip pokes out through a gap: between ring
   and pinky for M, middle and ring for N, and index and middle for T. The fingers beside the gap lean apart a little
   (`lean` in the recipe), like when a real thumb pushes between them.
-- **P's wrist is bent** (`arm` in the recipe), because that's how you point the K handshape at the floor.
+- **P's and Q's wrists are bent** (`arm` in the recipe), because that's how you point those handshapes at the floor.
 - **The base of the thumb is part of the palm.** In a real hand, the first thumb bone is inside the palm, so it has
   the palm's color. Only the last two bones are yellow.
 - Colors match the live skeleton (thumb yellow, index green, middle blue,
@@ -684,8 +692,7 @@ sorts the shapes from farthest to closest and draws them in that order (the **pa
   sits under the Learn and Spell diagrams and at the top of the Alphabet page.
   It's filled in from the same colors the diagrams use, so it always matches.
 - **Drag to turn:** in Learn, Spell, and on the Alphabet cards you can drag the
-  diagram to look at the hand from other sides. The picture is drawn smaller while you drag, so it
-  stays smooth, and sharp again when you let go.
+  diagram to look at the hand from other sides.
 - **Thumbs that bend like real thumbs:** the thumb's base direction is chosen
   so its two joints bend the way a real thumb can: the knuckle less than about
   60° (and never more than about 30° backward), the top joint less than 90°.
@@ -695,15 +702,15 @@ sorts the shapes from farthest to closest and draws them in that order (the **pa
   real signers. Dragging adds two extra rotations (left-right and
   up-down) after the recipe's own view; double-click resets.
 
-### 4. Checking the diagrams against real signers (tools/fit-diagrams.mjs)
+### 5. Checking the diagrams against real signers (tools/fit-diagrams.mjs)
 
 A drawing can look nice and still be wrong, so we compared every diagram with
 the average of the real signers:
 
 - **Finger bends:** the first version drew fists much tighter than real people
   make them (253° vs. about 205°) and over-bent the thumb. We loosened them.
-- **Thumb position:** for A, K, W, and X, a program tried thousands of thumb-tip spots and kept the one
-  that best matches the real signers. (W was then moved slightly so it touches the pinky.) Where the thumb crosses
+- **Thumb position:** for A, K, and X, a program tried thousands of thumb-tip spots and kept the one
+  that best matches the real signers. Where the thumb crosses
   other fingers, MediaPipe has to guess its depth, so those letters follow the ASL definition.
 - **Direction:** the real data showed X is turned the same way as C. **P** is
   the K handshape with the wrist bent down: the **middle finger points to the

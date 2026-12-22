@@ -20,3 +20,6 @@ asl-coach-data-*.json
 tools/photos/
 tools/*-wanted.json
 tools/landmarks*.json
+
+# Backup copies Blender makes when you save
+*.blend1
