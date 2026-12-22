@@ -70,3 +70,11 @@ test('pauseGame and resumeGame leave the time left unchanged', () => {
   resumeGame(game, 500000);
   assert.equal(timeLeftMs(game, 510000), 30000);
 });
+
+test('while a game runs, the difficulty and Start are out of the way', (t) => {
+  const { find, pass } = startGame(t);
+  const panel = find('panel-challenge');
+  assert.equal(panel.classList.contains('playing'), true);
+  pass(1500 + 61000);
+  assert.equal(panel.classList.contains('playing'), false, 'they come back when time is up');
+});

@@ -38,8 +38,8 @@ test('Enter on the Alphabet page means "next question" (for the reading quiz)', 
 });
 
 test('number keys and Esc switch screens from anywhere', () => {
-  assert.equal(shortcutFor(press('1'), 'home'), 'go:learn');
-  assert.equal(shortcutFor(press('2'), 'spell'), 'go:alphabet');
+  assert.equal(shortcutFor(press('1'), 'home'), 'go:alphabet');
+  assert.equal(shortcutFor(press('2'), 'spell'), 'go:learn');
   assert.equal(shortcutFor(press('4'), 'home'), 'go:challenge');
   assert.equal(shortcutFor(press('8'), 'home'), null, '8 is no longer a screen');
   assert.equal(shortcutFor(press('Escape'), 'learn'), 'go:home');

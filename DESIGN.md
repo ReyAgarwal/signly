@@ -115,6 +115,9 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
   picture" button takes its place, with the letter's five bars in a big size.
 - **Progress:** a plain summary sentence and the alphabet as the chart (the
   same 24 hands as on Home, click to practice).
+- **Alphabet comes first in the menu,** before Learn: see the shapes, then sign them. Its sticky bar has the
+  letters A to Z (they jump to a card) and the finger color key.
+- **During a Challenge game** the difficulty and Start are hidden, so the word is near the top.
 - **Empty spaces show signs:** Spell shows your word in hand cards while you type it, and
   Challenge spells READY before a game.
 - **Phones:** the camera, the letter with its steps, and a small drawing next to the

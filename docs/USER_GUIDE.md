@@ -7,7 +7,7 @@ Every screen, the keyboard shortcuts, and what to do when something goes wrong.
 | Screen | What it does |
 |--------|--------------|
 | Home | Type your name to see it in signs. Below that: the alphabet you color in as you learn, how a lesson goes, a beginner's intro to ASL, and a list of where to go next (with keyboard keys). |
-| Alphabet | Every letter with a color-coded diagram you can drag to turn, short numbered steps, and a warning about the letter it's most often confused with. You can print the chart. Two more tabs practice reading: a quiz (which letter is this?) and Read words, which spells a word at the speed you choose. |
+| Alphabet | Every letter with a color-coded diagram you can drag to turn, short numbered steps, and a warning about the letter it's most often confused with. The row of letters at the top jumps to a letter. You can print the chart. Two more tabs practice reading: a quiz (which letter is this?) and Read words, which spells a word at the speed you choose. |
 | Learn | One letter at a time with live coaching. Go in order (easiest shapes first, or A to Y), do a 5-minute daily practice picked for you, or build your own practice set. Each letter has three stages: copy it (2 signs with the picture), remember it (3 without), and keep it (right on a later day). Each of the first 5 correct signs colors in one finger. |
 | Spell | Type a name, place, or brand, and Signly walks you through it one letter at a time. J and Z have an experimental movement check. |
 | Challenge | A timed game where you spell words. Easy is 2 to 3 letter words in 90 seconds. Medium is 3 to 4 letters in 60 seconds for double points. Hard is 4 to 6 letters in 45 seconds for triple points, with no picture hints. |

@@ -45,7 +45,8 @@ test('a drill only moves on after a correct sign and summarizes the tries', () =
   skipDrillLetter(drill);
   assert.equal(isDrillDone(drill), true);
   const { rows, needsWork } = summarizeDrill(drill);
-  assert.deepEqual(rows[0], { letter: 'M', tries: 2, correct: 1, status: 'tricky' });
+  assert.deepEqual(rows[0], { letter: 'M', tries: 2, correct: 1, skipped: 0, status: 'tricky' });
+  assert.deepEqual(rows[1], { letter: 'N', tries: 0, correct: 0, skipped: 1, status: 'skipped' }, 'a skip is not a failed try');
   assert.deepEqual(needsWork, ['M', 'N']);
 });
 

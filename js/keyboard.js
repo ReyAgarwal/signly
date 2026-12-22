@@ -24,8 +24,8 @@ import { isStaticLetter, isMotionLetter } from './letters.js';
 
 /** Number keys open these screens, in the same order as the top menu. */
 export const SCREEN_NUMBER_KEYS = {
-  1: 'learn',
-  2: 'alphabet',
+  1: 'alphabet',
+  2: 'learn',
   3: 'spell',
   4: 'challenge',
   5: 'free',

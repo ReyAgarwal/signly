@@ -394,6 +394,22 @@ export function createLearnMode(app) {
   }
 
   /**
+   * Says how one letter went, for the summary.
+   * @param {{tries:number, correct:number, skipped:number, status:string}} row - From summarizeDrill.
+   * @returns {string} For example "2 correct in 3 tries, 1 skipped".
+   */
+  function describeRow(row) {
+    if (row.status === 'not-tried') {
+      return 'Not practiced yet';
+    }
+    if (row.status === 'skipped') {
+      return 'Skipped';
+    }
+    const text = row.correct + ' correct in ' + row.tries + (row.tries === 1 ? ' try' : ' tries');
+    return row.skipped > 0 ? text + ', ' + row.skipped + ' skipped' : text;
+  }
+
+  /**
    * Shows how the practice set went.
    * @returns {void}
    */
@@ -404,12 +420,12 @@ export function createLearnMode(app) {
     showPracticeCard();
     const { rows, needsWork, notTried } = summarizeDrill(drill);
     const perfect = rows.filter((row) => row.status === 'good').length;
-    const tried = rows.length - notTried.length;
+    const tried = rows.filter((row) => row.tries > 0).length;
     let title = perfect + ' of ' + tried + ' letters with no misses.';
     if (perfect === rows.length) {
       title = 'Perfect! Every letter with no misses.';
     } else if (tried === 0) {
-      title = 'You ended the set before any letters came up.';
+      title = rows.some((row) => row.skipped > 0) ? 'You skipped every letter this time.' : 'You ended the set before any letters came up.';
     } else if (notTried.length > 0) {
       title += ' You ended early, so ' + notTried.join(', ') + (notTried.length === 1 ? ' wasn\'t' : ' weren\'t') + ' practiced yet.';
     }
@@ -422,10 +438,7 @@ export function createLearnMode(app) {
     for (const row of rows) {
       const item = makeElement('div', 'summary-row ' + row.status);
       item.append(makeElement('strong', '', row.letter));
-      const detail = row.status === 'not-tried'
-        ? 'Not practiced yet'
-        : row.correct + ' correct in ' + row.tries + (row.tries === 1 ? ' try' : ' tries');
-      item.append(makeElement('span', '', detail));
+      item.append(makeElement('span', '', describeRow(row)));
       container.append(item);
     }
     byId('learn-summary-missed').hidden = needsWork.length === 0;

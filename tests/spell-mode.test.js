@@ -58,3 +58,13 @@ test('Spell attempts are saved as "with the picture"', (t) => {
   assert.deepEqual(app.attempts, [{ letter: 'A', correct: true, mode: 'spell' }]);
   assert.equal(app.helped, true);
 });
+
+test('finishing by skipping every letter is not celebrated', (t) => {
+  const { find } = openSpell(t, 'AB');
+  find('success-text').textContent = '';
+  find('spell-skip').click();
+  find('spell-skip').click();
+  assert.match(find('spell-hint').textContent, /You skipped every letter/);
+  assert.equal(find('spell-hint').className, 'hint');
+  assert.equal(find('success-text').textContent, '', 'no "You spelled it!"');
+});

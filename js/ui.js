@@ -250,7 +250,7 @@ export function showFact(slot, fact) {
 }
 
 /**
- * Fills the Alphabet screen with a card for every letter.
+ * Fills the Alphabet screen with a card for every letter, and the row of letters that jumps to them.
  * @param {HTMLElement} container - The grid element.
  * @param {{study:Object<string,{level:string}>, flipX:boolean, onPick:function(string):void}} options
  *   study = how well each letter is known (from studyAll), flipX = mirror the pictures,
@@ -259,10 +259,15 @@ export function showFact(slot, fact) {
  */
 export function renderAlphabetChart(container, options) {
   container.replaceChildren();
+  byId('alphabet-jump').replaceChildren();
   for (const letter of ALPHABET) {
     const moves = isMotionLetter(letter);
     const card = makeElement('article', moves ? 'alphabet-card motion' : 'alphabet-card');
     card.setAttribute('aria-label', 'The letter ' + letter);
+    const jump = makeElement('button', '', letter);
+    jump.type = 'button';
+    jump.addEventListener('click', () => card.scrollIntoView());
+    byId('alphabet-jump').append(jump);
 
     // Header: the letter, and a note if it moves or is drawn from the side.
     const head = makeElement('div', 'card-head');

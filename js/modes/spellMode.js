@@ -219,8 +219,16 @@ export function createSpellMode(app) {
     byId('spell-current-letter').textContent = '✓';
     byId('spell-step').textContent = 'Finished';
     setMeter(byId('spell-hold-bar'), 0);
-    setHint('Done! You signed ' + signed + ' of ' + steps.length + ' letters. Type a new phrase, or press Start over.', 'good');
-    showSuccessBurst('You spelled it!');
+    const next = ' Type a new phrase, or press Start over.';
+    if (signed === 0) {
+      setHint('You skipped every letter.' + next);
+      return;
+    }
+    setHint('Done! You signed ' + signed + ' of ' + steps.length + ' letters.' + next, 'good');
+    // Only a word with nothing skipped counts as spelled.
+    if (signed === steps.length) {
+      showSuccessBurst('You spelled it!');
+    }
   }
 
   /**

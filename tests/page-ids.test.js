@@ -11,6 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { SCREEN_NUMBER_KEYS } from '../js/keyboard.js';
 import { listModules } from '../tools/stamp-version.mjs';
 
 const PROJECT = new URL('../', import.meta.url);
@@ -36,4 +37,12 @@ test('every id the code looks for is in index.html', () => {
 
 test('no id is used twice', () => {
   assert.deepEqual(pageIds.filter((id, i) => pageIds.indexOf(id) !== i), []);
+});
+
+test('the number keys follow the order of the menu, and of the list on Home', () => {
+  const keys = Object.entries(SCREEN_NUMBER_KEYS).map(([key, screen]) => screen + ' ' + key);
+  const menu = [...html.matchAll(/data-screen="(\w+)" title="Keyboard shortcut: (\d)"/g)].map((match) => match[1] + ' ' + match[2]);
+  assert.deepEqual(menu, keys.slice(0, 6), 'About (7) is not in the menu');
+  const homeList = [...html.matchAll(/class="route" data-screen="(\w+)".*<kbd>(\d)<\/kbd>/g)].map((match) => match[1] + ' ' + match[2]);
+  assert.deepEqual(homeList, keys);
 });

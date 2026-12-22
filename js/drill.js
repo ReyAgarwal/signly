@@ -72,13 +72,13 @@ export function buildDrillQueue(letters, repeats, mixUp, random = Math.random) {
  * @param {number} repeats - Times to practice each letter.
  * @param {boolean} mixUp - Shuffle or not.
  * @param {function(): number} random - Random number source.
- * @returns {{letters:string[], queue:string[], position:number, results:Object<string,{tries:number, correct:number}>}}
+ * @returns {{letters:string[], queue:string[], position:number, results:Object<string,{tries:number, correct:number, skipped:number}>}}
  *   The drill state.
  */
 export function createDrill(letters, repeats, mixUp, random = Math.random) {
   const results = {};
   for (const letter of letters) {
-    results[letter] = { tries: 0, correct: 0 };
+    results[letter] = { tries: 0, correct: 0, skipped: 0 };
   }
   return { letters: [...letters], queue: buildDrillQueue(letters, repeats, mixUp, random), position: 0, results };
 }
@@ -125,14 +125,14 @@ export function undoDrillMiss(drill) {
 }
 
 /**
- * Skips the current letter (counts as a try, not as correct).
+ * Skips the current letter. It isn't a try, because nothing was signed.
  * @param {Object} drill - The drill state (changed in place).
  * @returns {void}
  */
 export function skipDrillLetter(drill) {
   const letter = currentDrillLetter(drill);
   if (letter !== null) {
-    drill.results[letter].tries += 1;
+    drill.results[letter].skipped += 1;
     drill.position += 1;
   }
 }
@@ -150,28 +150,30 @@ export function isDrillDone(drill) {
  * Summarizes a finished (or stopped) drill.
  * Each letter gets a status:
  *   'good'      = every try was correct,
- *   'tricky'    = at least one miss or skip,
+ *   'tricky'    = at least one miss, or skipped some of the time,
+ *   'skipped'   = skipped every time it came up,
  *   'not-tried' = the set was ended before this letter came up.
  * @param {Object} drill - The drill state.
- * @returns {{rows:Array<{letter:string, tries:number, correct:number, status:string}>,
+ * @returns {{rows:Array<{letter:string, tries:number, correct:number, skipped:number, status:string}>,
  *   needsWork:string[], notTried:string[]}}
- *   One row per letter; needsWork = letters to practice again (tricky or not tried yet).
+ *   One row per letter; needsWork = letters to practice again (everything except 'good').
  */
 export function summarizeDrill(drill) {
   const rows = [];
   const needsWork = [];
   const notTried = [];
   for (const letter of drill.letters) {
-    const { tries, correct } = drill.results[letter];
+    const { tries, correct, skipped } = drill.results[letter];
     let status = 'good';
-    if (tries === 0) {
+    if (tries === 0 && skipped > 0) {
+      status = 'skipped';
+    } else if (tries === 0) {
       status = 'not-tried';
       notTried.push(letter);
-    } else if (tries > correct) {
-      // Every extra try (beyond one per correct sign) means a miss or a skip.
+    } else if (tries > correct || skipped > 0) {
       status = 'tricky';
     }
-    rows.push({ letter, tries, correct, status });
+    rows.push({ letter, tries, correct, skipped, status });
     if (status !== 'good') {
       needsWork.push(letter);
     }

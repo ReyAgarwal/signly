@@ -80,7 +80,7 @@ export function createChallengeMode(app) {
   }
 
   /**
-   * Draws the current word as letter boxes: done (green), current (blue), to-do.
+   * Draws the current word as letter boxes: done (green), current (dark outline), to-do.
    * @param {boolean} shakeCurrent - True to shake the current box (wrong letter).
    * @returns {void}
    */
@@ -89,6 +89,8 @@ export function createChallengeMode(app) {
     // Between games, five hand cards spell READY where the word will be.
     const readyCards = byId('challenge-ready');
     readyCards.hidden = game !== null;
+    // While you play, CSS hides the difficulty and Start, so the word moves up.
+    byId('panel-challenge').classList.toggle('playing', game !== null);
     wordBox.hidden = game === null;
     renderWordCards(readyCards, [...'READY'], app.settings.flipDiagrams);
     wordBox.replaceChildren();
@@ -158,7 +160,7 @@ export function createChallengeMode(app) {
     } else if (game.pausedAtMs !== null) {
       getReadyUntilMs = nowMs + GET_READY_MS;
       resumeGame(game, getReadyUntilMs);
-      say('Get ready... sign the blue letter and hold it steady.');
+      say('Get ready... sign the first letter and hold it steady.');
     }
     if (isGameOver(game, nowMs)) {
       endGame();
@@ -192,7 +194,7 @@ export function createChallengeMode(app) {
     startButton.disabled = true;
     skipButton.disabled = false;
     showDifficulty();
-    say('Go! Sign the blue letter and hold it steady.');
+    say('Go! Sign the first letter and hold it steady.');
     renderWord();
     renderScoreboard(performance.now());
   }

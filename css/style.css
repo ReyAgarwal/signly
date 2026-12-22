@@ -485,6 +485,7 @@ main {
   border: 1px solid var(--rule-strong);
   background: var(--paper);
   color: var(--ink);
+  font-size: inherit;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -2277,7 +2278,7 @@ kbd {
 /* ---------- Printing the alphabet chart ---------- */
 
 @media print {
-  .topbar, .banner, .no-print, .page-sub, .note, .site-footer, .fact-card, .alphabet-intro {
+  .topbar, .banner, .no-print, .letter-jump, .page-sub, .note, .site-footer, .fact-card, .alphabet-intro {
     display: none !important;
   }
   body {
@@ -2828,6 +2829,17 @@ kbd {
   .topbar {
     position: static;
   }
+
+  html {
+    scroll-padding-top: 8px;
+  }
+}
+
+/* Tablets: the header has two rows, so everything that sticks below it starts lower. */
+@media (min-width: 641px) and (max-width: 980px) {
+  :root {
+    --header-height: 110px;
+  }
 }
 
 /* ---------- Finger color note under the video ---------- */
@@ -3151,8 +3163,43 @@ kbd {
   background: var(--paper);
 }
 
-.alphabet-legend-bar .label {
-  margin: 0;
+/* A to Z: jumps to a letter's card. The bar stays on screen while you scroll. */
+.letter-jump {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+
+.letter-jump button {
+  flex: 1 0 26px;
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.letter-jump button:hover {
+  background: var(--mirror);
+}
+
+/* Stop below the sticky bar, not behind it. */
+.alphabet-card {
+  scroll-margin-top: 60px;
+}
+
+@media (max-width: 980px) {
+  .alphabet-card {
+    scroll-margin-top: 100px;
+  }
+}
+
+/* Challenge: during a game, only the game is on screen. */
+#panel-challenge.playing :is(.difficulty-card, #challenge-start) {
+  display: none;
 }
 
 .alphabet-legend-bar .finger-legend {
@@ -3352,6 +3399,23 @@ kbd {
   /* Spell: the camera, the letter and its steps, then the drawing next to the hint, like in Learn. */
   .lesson-feedback .lesson-head {
     order: -1;
+  }
+
+  .letter-jump button {
+    flex: 1 0 7%;
+  }
+
+  .alphabet-card {
+    scroll-margin-top: 120px;
+  }
+
+  /* On phones the header scrolls away, so the letter bar can stick to the very top. */
+  .alphabet-legend-bar {
+    top: 0;
+  }
+
+  #screen-camera:has(#panel-challenge.playing) .camera-note {
+    display: none;
   }
 
   #spell-lesson {
