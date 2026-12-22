@@ -2,6 +2,7 @@
   "name": "signly",
   "version": "0.1.0",
   "description": "Signly: an offline browser app that coaches ASL fingerspelling using the webcam.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {

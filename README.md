@@ -71,6 +71,8 @@ We use MediaPipe 0.10.35 on purpose. It's the newest version that doesn't send u
 | [Design](DESIGN.md) | Colors, fonts, and why |
 | [Test plan](docs/TEST_PLAN.md) and [ASL review form](docs/ASL_REVIEW.md) | For testing with real people |
 
-## Credits
+## License and credits
+
+Our code is under the [MIT License](LICENSE), so you can use it if you keep the copyright notice. The parts we didn't make keep their own licenses.
 
 The real signers' hands come from two public datasets (CC BY 4.0), credited in [data/ATTRIBUTION.md](data/ATTRIBUTION.md). MediaPipe is Apache-2.0. The fonts, Atkinson Hyperlegible and Bricolage Grotesque, use the SIL Open Font License.
