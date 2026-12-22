@@ -60,6 +60,19 @@ scored 77%. That last design is what `js/features.js` uses.
 **To change the hand's shape by hand:** edit `signly-hand.blend` in Blender, save it, and run `npm run hands -- --export-only`.
 (A plain `npm run hands` makes a new file and would replace your edits.)
 
+**Older hands, kept as backups.** Each is saved in git as a tag, a name for one exact version of the project:
+
+- `hands-realistic`: the first Blender hands, with nails and soft shading.
+- `hands-flat`: the original flat drawings, from before Blender.
+
+To bring the realistic hands back, run this, then `npm run stamp` and `npm test`:
+
+```
+git checkout hands-realistic -- js/hand3d.js js/handModel.js js/handPoses.js data/hands3d.bin data/hands3d.json tools/blender
+```
+
+To look at the flat drawings, open the `hands-flat` tag on GitHub. Don't copy that whole version back, because it's missing later fixes to the coach.
+
 ## Measuring the app
 
 These don't change anything. The first results are in `docs/BASELINE.md`, and the current ones are in `docs/RESULTS.md`.
