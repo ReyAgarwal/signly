@@ -900,10 +900,10 @@ kbd {
   font-size: var(--step-1);
 }
 
+/* The alphabet as hands to color in (Home and Progress). */
 .letter-map {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin-top: var(--space-3);
 }
 
@@ -911,17 +911,32 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--space-2) var(--space-1);
+  padding: var(--space-2);
   border: 1px solid var(--rule);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
   background: var(--paper);
   color: var(--ink);
   cursor: pointer;
 }
 
+.letter-map-tile .hand-diagram {
+  width: 76px;
+  height: 76px;
+  border: none;
+  background: none;
+  pointer-events: none;
+}
+
+.letter-map-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
 .letter-map-tile strong {
-  font-size: var(--step-2);
-  line-height: 1.1;
+  font-size: var(--step-1);
+  line-height: 1.2;
+  color: var(--ink);
 }
 
 .letter-map-tile span {
@@ -929,10 +944,130 @@ kbd {
   color: var(--ink-3);
 }
 
-.letter-map-tile.level-new { border-style: dashed; }
+.letter-map-tile.level-learning { background: var(--paper); border-color: var(--finger-thumb); }
+.letter-map-tile.level-solid { background: var(--correct-soft); border-color: var(--correct); }
+.letter-map-tile.level-mastered { background: var(--good); border-color: var(--good); }
+.letter-map-tile.level-mastered :is(span, strong) { color: var(--paper); }
 
 .letter-map-tile:hover {
   border-color: var(--ink);
+}
+
+/* Finger bars: the five bars from our logo. A colored bar is one correct sign.
+   Everything is in em, so a bigger font-size makes bigger bars. */
+.finger-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.23em;
+  height: 2em;
+  font-size: 13px;
+}
+
+.finger-bars i {
+  width: 0.62em;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 0.31em;
+  background: var(--paper);
+}
+
+.finger-bars .finger-0 { height: 1em; --color: var(--finger-thumb); }
+.finger-bars .finger-1 { height: 1.7em; --color: var(--finger-index); }
+.finger-bars .finger-2 { height: 2em; --color: var(--finger-middle); }
+.finger-bars .finger-3 { height: 1.75em; --color: var(--finger-ring); }
+.finger-bars .finger-4 { height: 1.3em; --color: var(--finger-pinky); }
+
+.finger-bars i.on {
+  border-color: var(--color);
+  background: var(--color);
+}
+
+/* The three stages of learning a letter. The one you're in has a darker background. */
+.stages {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+}
+
+.stage[aria-current="step"] {
+  background: var(--mirror);
+}
+
+.stage-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.stage-text span,
+.stage-count {
+  font-size: var(--step--1);
+  color: var(--ink-3);
+}
+
+.stage[aria-current="step"] .stage-count {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.stage.done .stage-count {
+  color: var(--correct);
+}
+
+.stage-check {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+  color: var(--ink-3);
+  font-weight: 700;
+}
+
+.stage.done .stage-check {
+  border-color: var(--correct);
+  background: var(--correct);
+  color: var(--paper);
+}
+
+.stages-example {
+  margin: var(--space-4) 0;
+}
+
+.stages-example .stage {
+  padding-left: 0;
+}
+
+/* In Learn, only the stage you're in explains itself, so the lesson still fits on one screen. */
+.stage-box {
+  margin-top: var(--space-3);
+}
+
+.stage-box .stage {
+  padding: 3px var(--space-3);
+}
+
+.stage-box .stage[aria-current="step"] {
+  padding: var(--space-2) var(--space-3);
+}
+
+.stage-box .stage:not([aria-current="step"]) .stage-text span {
+  display: none;
+}
+
+.stage-box .label {
+  margin-bottom: var(--space-1);
 }
 
 /* Only the Challenge scoreboard uses big numbers: it's a real game display. */
@@ -1058,12 +1193,9 @@ kbd {
 
 /* ===================== 5. Screens ===================== */
 
-/* ---------- Home ----------
-   Text on the left, a real example lesson on the right. No gradient, no
-   tilted cards: the lesson itself is the picture. */
+/* ---------- Home ---------- */
 
-/* The hero: a solid ink panel with the letters A, S, L (spelling "ASL")
-   fanned out on the right, left to right. */
+/* The hero: a solid ink panel. On the right, hand cards spell "ASL", or your name while you type it. */
 .home-hero {
   display: grid;
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
@@ -1079,7 +1211,8 @@ kbd {
 .home-intro h1 {
   font-size: clamp(var(--step-3), 3.4vw, var(--step-5));
   line-height: 1.05;
-  max-width: 17ch;
+  max-width: 20ch;
+  text-wrap: balance;
   margin-bottom: var(--space-4);
 }
 
@@ -1115,8 +1248,10 @@ kbd {
   outline-color: var(--paper);
 }
 
+/* Hand cards: a word, one card per letter (Home and Spell). */
 .hero-letters {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: var(--space-4);
@@ -1130,12 +1265,20 @@ kbd {
   border-radius: var(--radius-card);
   background: var(--paper);
   color: var(--ink);
+  animation: deal 0.25s ease-out;
+}
+
+/* A new card slides up into place, like it's being dealt. */
+@keyframes deal {
+  from { opacity: 0; translate: 0 16px; }
 }
 
 /* A slight fan, like cards held in a hand. */
-.hero-card:nth-child(1) { transform: rotate(-6deg) translateY(10px); }
-.hero-card:nth-child(2) { transform: translateY(-14px); }
-.hero-card:nth-child(3) { transform: rotate(6deg) translateY(10px); }
+.hero-card:nth-child(odd) { transform: rotate(-3deg) translateY(4px); }
+.hero-card:nth-child(even) { transform: rotate(2deg) translateY(-4px); }
+.hero-letters:not(.many) .hero-card:nth-child(1) { transform: rotate(-6deg) translateY(10px); }
+.hero-letters:not(.many) .hero-card:nth-child(2) { transform: translateY(-14px); }
+.hero-letters:not(.many) .hero-card:nth-child(3) { transform: rotate(6deg) translateY(10px); }
 
 .hero-card .hand-diagram {
   width: clamp(96px, 10vw, 140px);
@@ -1148,6 +1291,76 @@ kbd {
   font-size: var(--step-3);
   font-weight: 700;
   line-height: 1.1;
+}
+
+/* Longer words: smaller cards, in rows. */
+.hero-letters.many {
+  gap: var(--space-3);
+}
+
+.hero-letters.many .hero-card {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+}
+
+.hero-letters.many .hand-diagram {
+  width: 72px;
+  height: 72px;
+}
+
+.hero-letters.many .hero-card-letter {
+  font-size: var(--step-1);
+}
+
+/* The cards get a fixed space, so typing a long name doesn't make the page jump. */
+.hero-name .hero-letters {
+  min-height: 292px;
+}
+
+.name-form {
+  max-width: 400px;
+  margin: var(--space-4) auto 0;
+}
+
+.name-form label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+
+/* On the dark panel, the second button is an outline, so the white one stays the main choice. */
+.name-form .button {
+  background: transparent;
+  border-color: var(--paper);
+  color: var(--paper);
+}
+
+.name-form .button:hover {
+  background: color-mix(in srgb, var(--paper) 15%, var(--ink));
+}
+
+/* "Color in the alphabet": the stages on the left, every hand on the right. */
+.color-in {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.color-in-text > p {
+  max-width: 40ch;
+}
+
+/* 24 letters fill 3 even rows of 8. */
+.letter-map {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.color-in .letter-map {
+  margin-top: 0;
+}
+
+.color-in .letter-map-tile {
+  padding: var(--space-2) var(--space-1);
 }
 
 .hero-actions {
@@ -1624,6 +1837,11 @@ kbd {
   font-weight: 700;
 }
 
+.success-text .finger-bars {
+  margin-left: var(--space-3);
+  vertical-align: -3px;
+}
+
 @keyframes pop {
   from { transform: scale(0.2); }
   to { transform: scale(1); }
@@ -2047,7 +2265,7 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .success-burst, .success-check, .spell-letter.wrong {
+  .success-burst, .success-check, .spell-letter.wrong, .hero-card {
     animation: none;
   }
   .button {
@@ -2104,12 +2322,28 @@ kbd {
 
 .from-memory > .memory-box {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
+  place-content: center;
   justify-items: center;
-  padding: var(--space-5) var(--space-4);
+  aspect-ratio: 1;
+  padding: var(--space-4);
   border: 1px dashed var(--rule-strong);
   border-radius: var(--radius-card);
   text-align: center;
+}
+
+/* No picture to copy, so the bars you've filled so far take its place. */
+.memory-bars .finger-bars {
+  font-size: 56px;
+}
+
+.challenge-ready {
+  margin: var(--space-4) 0;
+}
+
+/* Between games there's nothing to hold or hint, so Start moves up. */
+.challenge-ready:not([hidden]) ~ :is(.meter, .spell-hint-row) {
+  display: none;
 }
 
 .practice-switch-card {
@@ -2820,6 +3054,37 @@ kbd {
   }
 }
 
+@media (max-width: 900px) {
+  .color-in {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .letter-map {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: var(--space-2);
+  }
+
+  .letter-map-tile .hand-diagram {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* Spell: the word appears in signs while you type it. */
+.empty-state.typing {
+  flex-direction: column;
+}
+
+.empty-state.typing .empty-icon,
+.empty-state:not(.typing) .hero-letters {
+  display: none;
+}
+
+.empty-state .hero-card {
+  border: 1px solid var(--rule);
+}
+
 /* Phones: smaller hand cards so all three letters fit side by side. */
 @media (max-width: 640px) {
   .home-hero {
@@ -3067,7 +3332,22 @@ kbd {
   }
 
   .lesson-main .memory-box {
+    aspect-ratio: auto;
     padding: var(--space-3) var(--space-2);
+  }
+
+  .memory-bars .finger-bars {
+    font-size: 28px;
+  }
+
+  /* The drawing and the hint stay side by side. The rest goes under them, full width. */
+  .lesson-feedback {
+    display: contents;
+  }
+
+  .lesson-feedback :is(.mixup, .stage-box) {
+    grid-column: 1 / -1;
+    margin: 0;
   }
 
   .lesson-feedback .feedback-box {

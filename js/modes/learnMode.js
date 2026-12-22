@@ -4,8 +4,8 @@
  * The Learn screen: practice letters with live coaching. Three ways to practice:
  *
  *   IN ORDER: go through the letters one at a time (Enter = next), easiest shapes
- *     first or A to Y. Turn off "move on" to repeat the same letter as many
- *     times as you like; a counter shows how many times in a row you got it.
+ *     first or A to Y. You stay on a letter until its hand is full (5 correct signs:
+ *     2 with the picture, 3 without), then move on. Turn off "move on" to stay longer.
  *
  *   DAILY PRACTICE: letters picked for you (levels.js): ones due for review, weak
  *     ones, and one new one. It stops after 5 minutes.
@@ -24,12 +24,13 @@ import { STATIC_LETTERS, LETTER_MIXUPS } from '../letters.js';
 import { LetterSmoother } from '../smoothing.js';
 import { createLiveCoach, describeGuess } from '../liveCoach.js';
 import { countsAsMiss } from '../progress.js';
-import { helpFor } from '../levels.js';
+import { helpFor, learnedFingers, stageProgress } from '../levels.js';
 import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
 import {
   createDrill, currentDrillLetter, recordDrillSign, undoDrillMiss, skipDrillLetter, isDrillDone, summarizeDrill,
   DRILL_PRESETS, MIN_REPEATS, MAX_REPEATS,
 } from '../drill.js';
+import { makeLetterBars, renderStages } from '../handCards.js';
 import {
   byId, makeElement, announce, setMeter, renderLetterGrid, showSuccessBurst, renderSteps,
 } from '../ui.js';
@@ -39,6 +40,19 @@ const GET_READY_MS = 1500;
 
 /** Wait this long after a correct sign before moving on (so the success shows). */
 const ADVANCE_DELAY_MS = 1400;
+
+/**
+ * After a correct sign on the same letter, ignore wrong shapes for this long. Your hand passes
+ * through other shapes while it relaxes, and those aren't mistakes.
+ */
+const RELAX_MS = 1500;
+
+/** What to say when a stage is finished, in the same order as STAGES in levels.js. */
+const STAGE_DONE = [
+  (letter) => 'You can copy ' + letter + '! Now from memory.',
+  (letter) => 'The hand is full! You know ' + letter + '.',
+  (letter) => 'You kept ' + letter + '! It\'s mastered.',
+];
 
 /** Daily practice goes around its letters this many times, or until the time is up. */
 const DAILY_ROUNDS = 3;
@@ -56,6 +70,7 @@ export function createLearnMode(app) {
   let targetLetter = app.learningOrder()[0];
   let help = 'picture'; // how much help is showing: 'picture', 'steps', or 'letter'
   let getReadyUntilMs = 0;
+  let relaxUntilMs = 0;
   let advanceTimer = null;
   let waitingToAdvance = false; // true between a correct sign and the next letter
   let shownDiagramKey = '';
@@ -142,8 +157,19 @@ export function createLearnMode(app) {
     byId('learn-steps').hidden = help === 'letter';
     byId('learn-mixup').hidden = help === 'letter';
     byId('learn-memory-text').textContent = help === 'steps'
-      ? 'Try it without the picture. The steps are still there.'
-      : 'You know this one. Sign it from memory.';
+      ? 'Now from memory! Sign ' + targetLetter + ' without the picture.'
+      : 'You know ' + targetLetter + '. Sign it to show you kept it.';
+  }
+
+  /**
+   * Shows how far along this letter is: Copy it, Remember it, Keep it.
+   * @returns {void}
+   */
+  function showStages() {
+    byId('learn-stages-title').textContent = 'Learning ' + targetLetter;
+    const study = app.studyLetters()[targetLetter];
+    renderStages(byId('learn-stages'), study);
+    byId('learn-memory-bars').replaceChildren(makeLetterBars(study));
   }
 
   /**
@@ -237,6 +263,7 @@ export function createLearnMode(app) {
     showPosition();
     showRepeatCounter();
     showLetterGrid();
+    showStages();
     showHelp(helpFor(app.studyLetters()[letter]));
     showDiagram(null);
     showCheckingArea(app.ranges[letter] !== undefined);
@@ -466,9 +493,11 @@ export function createLearnMode(app) {
    */
   function handleLock(lockedLetter, hand, guess) {
     const correct = lockedLetter === targetLetter;
-    if (!correct && !countsAsMiss(guess, hand)) {
+    const isRelaxing = performance.now() < relaxUntilMs;
+    if (!correct && (isRelaxing || !countsAsMiss(guess, hand))) {
       return;
     }
+    const stageBefore = stageProgress(app.studyLetters()[targetLetter]).current;
     app.recordAttempt(targetLetter, correct, 'learn', help === 'picture');
     disputeButton.hidden = correct;
     if (!correct) {
@@ -477,6 +506,7 @@ export function createLearnMode(app) {
       }
       // Stuck? Bring the picture back.
       showHelp('picture');
+      showStages();
       correctInARow = 0;
       showRepeatCounter();
       return;
@@ -485,7 +515,10 @@ export function createLearnMode(app) {
     app.learnFrom(hand, targetLetter, lockedLetter);
     correctInARow += 1;
     showRepeatCounter();
-    showSuccessBurst('You signed ' + targetLetter + '!');
+    const study = app.studyLetters()[targetLetter];
+    const stageNow = stageProgress(study).current;
+    showSuccessBurst(stageNow > stageBefore ? STAGE_DONE[stageNow - 1](targetLetter) : 'You signed ' + targetLetter + '!', makeLetterBars(study));
+    showStages();
     if (drill) {
       recordDrillSign(drill, true);
       showPosition();
@@ -493,11 +526,13 @@ export function createLearnMode(app) {
       return;
     }
     showLetterGrid();
-    if (app.settings.autoAdvance) {
+    const handIsFull = learnedFingers(study).length === 5;
+    if (app.settings.autoAdvance && handIsFull) {
       advanceSoon(() => moveLetter(1));
     } else {
       // Staying on this letter: the next try might need less help.
-      showHelp(helpFor(app.studyLetters()[targetLetter]));
+      relaxUntilMs = performance.now() + RELAX_MS;
+      showHelp(helpFor(study));
     }
   }
 
@@ -509,10 +544,10 @@ export function createLearnMode(app) {
   function showLooksRight(holdProgress) {
     if (holdProgress < 1) {
       setHint('Looks like ' + targetLetter + '! Hold it steady...', 'good');
-    } else if (drill || app.settings.autoAdvance) {
+    } else if (waitingToAdvance) {
       setHint('Correct! Next letter coming up...', 'good');
     } else {
-      setHint('Correct! Relax your hand and sign ' + targetLetter + ' again, or press Enter for the next letter.', 'good');
+      setHint('Correct! Relax your hand, then sign ' + targetLetter + ' again.', 'good');
     }
   }
 

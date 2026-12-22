@@ -30,7 +30,7 @@ import { loadReferenceHands } from './reference.js';
 import { loadHands } from './hand3d.js';
 import { shouldLearn, addLearnedSample, countLearned } from './learning.js';
 import { STATIC_LETTERS, LEARNING_ORDER, isMotionLetter } from './letters.js';
-import { addAttempt, makeAttempt, removeLastMiss, practiceStreak, lettersToPractice } from './progress.js';
+import { addAttempt, makeAttempt, removeLastMiss, practiceStreak, lettersToPractice, statsByLetter } from './progress.js';
 import { studyAll, planDaily } from './levels.js';
 import { FactDeck } from './facts.js';
 import { createQuiz } from './quizScreen.js';
@@ -40,8 +40,9 @@ import {
 } from './storage.js';
 import {
   byId, showScreen, showBanner, hideBanner, setCameraStatus, setLiveLight, renderProgress, renderAlphabetChart,
-  renderAccuracyReport, makeConfirmButton, downloadTextFile, renderHomeArt, renderFingerLegends, showFact, CAMERA_SCREENS,
+  renderAccuracyReport, makeConfirmButton, downloadTextFile, renderLessonPictures, renderFingerLegends, showFact, CAMERA_SCREENS,
 } from './ui.js';
+import { cardLetters, renderLetterMap, renderWordCards } from './handCards.js';
 import { shortcutFor } from './keyboard.js';
 import { drawLiveHand, clearCanvas, matchCanvasToVideo } from './draw.js';
 import { createFreeMode } from './modes/freeMode.js';
@@ -275,12 +276,14 @@ function showHandSwitch() {
  * @returns {void}
  */
 function refreshDiagrams() {
-  const flipX = app.settings.flipDiagrams;
   if (currentScreen === 'home') {
-    renderHomeArt(flipX);
+    renderHomeHands();
   }
   if (currentScreen === 'alphabet') {
     renderAlphabet();
+  }
+  if (currentScreen === 'progress') {
+    showProgress();
   }
   if (modes[currentScreen] && modes[currentScreen].refreshDiagrams) {
     modes[currentScreen].refreshDiagrams();
@@ -665,12 +668,34 @@ function openDailyPractice() {
 }
 
 /**
+ * Shows your name in signs on Home while you type it, or A S L before you type.
+ * @returns {void}
+ */
+function renderNameCards() {
+  const typed = cardLetters(byId('home-name').value);
+  renderWordCards(byId('hero-art'), typed.length > 0 ? typed : ['A', 'S', 'L'], app.settings.flipDiagrams);
+}
+
+/**
+ * Draws every hand on Home: the word cards, the alphabet you color in, and the lesson pictures.
+ * @returns {void}
+ */
+function renderHomeHands() {
+  const flipX = app.settings.flipDiagrams;
+  renderNameCards();
+  renderLetterMap(byId('home-letters'), {
+    study: app.studyLetters(), flipX, onPick: (letter) => openModeWithLetter('learn', letter),
+  });
+  renderLessonPictures(flipX);
+}
+
+/**
  * Updates the status message and the main button on the Home screen. A first visit
  * starts with one letter. After that, the button starts today's practice.
  * @returns {void}
  */
 function renderHome() {
-  renderHomeArt(app.settings.flipDiagrams);
+  renderHomeHands();
   byId('home-start').textContent = app.data.attempts.length === 0 ? 'Sign your first letter' : 'Start today\'s practice';
   const status = byId('home-status');
   if (app.reference.length === 0) {
@@ -733,9 +758,13 @@ function showAlphabetTab(tab) {
 function showProgress() {
   renderProgress(app.data.attempts, app.data.bestScores, {
     streak: practiceStreak(app.data.attempts, Date.now()),
-    study: app.studyLetters(),
     practiceNext: lettersToPractice(app.data.attempts, STATIC_LETTERS, 6),
     onPractice: (letter) => openModeWithLetter('learn', letter),
+  });
+  // The alphabet itself is the chart: every hand, colored in as far as you know it.
+  renderLetterMap(byId('progress-letters'), {
+    study: app.studyLetters(), byLetter: statsByLetter(app.data.attempts), flipX: app.settings.flipDiagrams,
+    onPick: (letter) => openModeWithLetter('learn', letter),
   });
 }
 
@@ -937,6 +966,13 @@ function setUpEventListeners() {
       window.location.hash = 'learn';
     } else {
       openDailyPractice();
+    }
+  });
+  byId('home-name').addEventListener('input', renderNameCards);
+  byId('home-name-form').addEventListener('submit', (event) => {
+    event.preventDefault(); // forms normally reload the page
+    if (cardLetters(byId('home-name').value).length > 0) {
+      openSpellWith(byId('home-name').value);
     }
   });
   for (const button of document.querySelectorAll('[data-screen]')) {

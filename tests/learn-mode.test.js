@@ -9,6 +9,8 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakePage, makeFakeApp, FAKE_HAND } from './helpers/fakePage.js';
+import { studyAll } from '../js/levels.js';
+import { STATIC_LETTERS } from '../js/letters.js';
 import { createLearnMode } from '../js/modes/learnMode.js';
 
 /**
@@ -85,8 +87,8 @@ test('"I think I got it right" appears after a miss and erases it', (t) => {
 });
 
 /** A letter that's solid, and one that's half learned. */
-const SOLID = { level: 'solid', withPicture: 2 };
-const HALF = { level: 'learning', withPicture: 2 };
+const SOLID = { level: 'solid', withPicture: 2, onYourOwn: 3 };
+const HALF = { level: 'learning', withPicture: 2, onYourOwn: 0 };
 
 test('the picture goes away once a letter is partly learned, and comes back after a miss', (t) => {
   const { find, app, learn, sign } = openLearn(t);
@@ -142,4 +144,46 @@ test('daily practice stops after 5 minutes, even if it is not finished', (t) => 
   sign(null, 5 * 60 * 1000);
   sign(find('learn-letter').textContent, 4200);
   assert.equal(find('learn-summary').hidden, false);
+});
+
+/**
+ * Makes the pretend app work out levels from what was really signed, like main.js does.
+ * @param {Object} app - From openLearn.
+ * @returns {Array<Object>} The attempts, filled in as they're recorded.
+ */
+function useRealLevels(app) {
+  const saved = [];
+  app.recordAttempt = (letter, correct, mode, helped) => {
+    saved.push({ letter, correct, mode, helped, time: new Date(2026, 2, 1, 15, saved.length).getTime() });
+  };
+  app.studyLetters = () => studyAll(saved, STATIC_LETTERS);
+  return saved;
+}
+
+test('you stay on a letter until its hand is full: 2 signs with the picture, 3 without', (t) => {
+  const { find, app, sign } = openLearn(t);
+  useRealLevels(app);
+  const figure = find('learn-diagram').parentElement;
+  const pictureShown = [];
+  for (let i = 0; i < 5; i++) {
+    assert.equal(find('learn-letter').textContent, 'A', 'moved on after only ' + i + ' signs');
+    pictureShown.push(!figure.classList.contains('from-memory'));
+    sign('A', 2600);
+    sign(null, 1000); // relax
+  }
+  assert.deepEqual(pictureShown, [true, true, false, false, false]);
+  sign(null, 1500);
+  assert.notEqual(find('learn-letter').textContent, 'A', 'the hand is full, so it moves on');
+});
+
+test('after a correct sign on the same letter, a relaxing hand is not a miss', (t) => {
+  const { find, app, sign } = openLearn(t);
+  const saved = useRealLevels(app);
+  sign('A', 2600);
+  assert.equal(find('learn-letter').textContent, 'A', 'still on the same letter');
+  sign('S', 1000);
+  assert.deepEqual(saved.map((attempt) => attempt.correct), [true]);
+  sign(null, 1000);
+  sign('S', 1500);
+  assert.deepEqual(saved.map((attempt) => attempt.correct), [true, false], 'after that, a wrong sign counts again');
 });

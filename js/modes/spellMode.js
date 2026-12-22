@@ -12,6 +12,7 @@
  *      the fingertip, and you can always press Skip instead.
  */
 
+import { cardLetters, renderWordCards } from '../handCards.js';
 import { LETTER_MIXUPS } from '../letters.js';
 import { parsePhrase } from '../phrase.js';
 import { LetterSmoother } from '../smoothing.js';
@@ -317,6 +318,12 @@ export function createSpellMode(app) {
     }
   });
 
+  // Show the word in signs while it's being typed.
+  input.addEventListener('input', () => {
+    const letters = cardLetters(input.value);
+    byId('spell-empty').classList.toggle('typing', letters.length > 0);
+    renderWordCards(byId('spell-preview'), letters, app.settings.flipDiagrams);
+  });
   byId('spell-form').addEventListener('submit', (event) => {
     // Stop the browser from reloading the page (the default for forms).
     event.preventDefault();

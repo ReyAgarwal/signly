@@ -48,6 +48,16 @@ const BONE_WIDTHS = {
   pinky: [0.8, 0.74, 0.68],
 };
 
+/**
+ * Checks whether a finger isn't colored in yet.
+ * @param {string} finger - For example "index".
+ * @param {{onlyFingers?:string[]}} options - See renderHandDiagram.
+ * @returns {boolean} True to draw it white.
+ */
+function isWhite(finger, options) {
+  return options.onlyFingers !== undefined && !options.onlyFingers.includes(finger);
+}
+
 /** First landmark number of each finger (MediaPipe numbering). */
 const FIRST_LANDMARK = { thumb: 1, index: 5, middle: 9, ring: 13, pinky: 17 };
 
@@ -207,7 +217,7 @@ export function buildDiagramShapes(hand, options = {}) {
       }
       const shape = {
         type: 'bone', finger, from: project(start3d, flipX), to: project(end3d, flipX),
-        width: BONE_WIDTHS[finger][bone], depth, highlighted: highlighted.includes(finger),
+        width: BONE_WIDTHS[finger][bone], depth, highlighted: highlighted.includes(finger), white: isWhite(finger, options),
         shade: ((nearest - averageDepth([start3d, end3d])) / depthRange) * MAX_DEPTH_SHADE,
       };
       shapes.push(shape);
@@ -370,7 +380,7 @@ export function mixColors(first, second, amount) {
  * @returns {void}
  */
 function drawBone(svg, shape) {
-  let fill = mixColors(DIAGRAM_COLORS[shape.finger], SHADE_COLOR, shape.shade ?? 0);
+  let fill = mixColors(DIAGRAM_COLORS[shape.white ? 'palm' : shape.finger], SHADE_COLOR, shape.shade ?? 0);
   let outline = DIAGRAM_COLORS.outline;
   if (shape.highlighted) {
     fill = DIAGRAM_COLORS.highlightFill;
@@ -520,13 +530,18 @@ const MAX_SAVED_PICTURES = 150;
 function make3dPicture(letter, view, viewBox, middle, options) {
   const red = options.highlightFingers ?? [];
   // An arrow makes the frame bigger, so the frame is part of the name too.
-  const name = JSON.stringify([letter, view, viewBox, red, options.flipX]);
+  const name = JSON.stringify([letter, view, viewBox, red, options.onlyFingers, options.flipX]);
   if (savedPictures.has(name)) {
     return savedPictures.get(name);
   }
   const colors = { ...DIAGRAM_COLORS };
   for (const finger of red) {
     colors[finger] = DIAGRAM_COLORS.highlight3d;
+  }
+  for (const finger of Object.keys(BONE_WIDTHS)) {
+    if (isWhite(finger, options)) {
+      colors[finger] = DIAGRAM_COLORS.palm;
+    }
   }
   const picture = drawHand(letter, { view, viewBox, colors, ink: DIAGRAM_COLORS.outline, flipX: options.flipX ?? false, middle });
   if (picture) {
@@ -551,8 +566,10 @@ function poseFor(letter) {
  * Draws (or redraws) the diagram for a letter into an existing <svg>.
  * @param {SVGElement} svg - The SVG element to fill.
  * @param {string} letter - The letter, e.g. "B".
- * @param {{flipX?:boolean, highlightFingers?:string[], arrow?:string|null, turn?:{yaw:number, pitch:number}}} options
- *   flipX = mirror the picture (for left-handed signers),
+ * @param {{flipX?:boolean, highlightFingers?:string[], onlyFingers?:string[], arrow?:string|null,
+ *   turn?:{yaw:number, pitch:number}}} options
+ *   flipX = mirror the picture (for left-handed signers), onlyFingers = the fingers to color in (the
+ *   rest stay white; leave it out to color all five),
  *   highlightFingers = fingers to draw in red, arrow = a coaching arrow (see makeCoachArrow),
  *   turn = extra rotation in degrees when the user drags the picture to look around.
  * @returns {void}
@@ -705,7 +722,7 @@ export function enableDragToTurn(svg, redraw) {
 /**
  * Creates a brand-new SVG diagram for a letter.
  * @param {string} letter - The letter, e.g. "B".
- * @param {{flipX?:boolean, highlightFingers?:string[], className?:string}} options
+ * @param {{flipX?:boolean, highlightFingers?:string[], onlyFingers?:string[], className?:string}} options
  * @returns {SVGElement} The finished picture.
  */
 export function createHandDiagram(letter, options = {}) {

@@ -540,6 +540,16 @@ Copying a picture isn't the same as knowing a letter. So each letter has a level
 | Solid | 3 correct signs **without the picture** |
 | Mastered | Still correct on a **later day** |
 
+**Three stages.** Learn shows these levels as three stages:
+
+1. **Copy it:** 2 correct signs with the picture.
+2. **Remember it:** 3 correct signs without the picture. Now it's solid.
+3. **Keep it:** right again on a later day. Now it's mastered.
+
+The first two stages take 2 + 3 = 5 signs, and a hand has 5 fingers. So every hand starts out white, and each correct
+sign colors in one finger (`learnedFingers`). Learn stays on a letter until its hand is full, then moves on. While
+your hand relaxes between two signs, wrong shapes don't count as misses for 1.5 seconds.
+
 **Help fades.** After 2 correct signs with the picture, the picture goes away and the steps stay. Once
 the letter is solid, the steps go away too. A miss brings the picture back, and two misses in a row
 send the letter back to Learning.

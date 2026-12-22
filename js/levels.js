@@ -9,6 +9,9 @@
  *   solid      signed correctly 3 times WITHOUT looking at the picture
  *   mastered   still correct on a later day
  *
+ * STAGES. A letter takes 2 signs with the picture and 3 without. That's 5 signs, one for each finger,
+ * so the app colors in one finger of the letter's hand for each sign (see learnedFingers).
+ *
  * HELP FADES. Copying a picture isn't the same as remembering. So after 2 correct
  * signs the picture goes away, and once a letter is solid the steps go away too.
  * Miss twice in a row and the letter goes back to "learning," with the picture.
@@ -31,6 +34,16 @@ const PICTURE_TRIES = 2;
 
 /** Correct signs without the picture before a letter is solid. */
 const SOLID_TRIES = 3;
+
+/** The three stages of learning a letter. signs = how many correct signs finish the stage. */
+export const STAGES = [
+  { name: 'Copy it', how: PICTURE_TRIES + ' signs with the picture', signs: PICTURE_TRIES },
+  { name: 'Remember it', how: SOLID_TRIES + ' signs without the picture', signs: SOLID_TRIES },
+  { name: 'Keep it', how: 'Right again on a later day', signs: 1 },
+];
+
+/** The fingers, in the order they get colored in. */
+const FINGER_ORDER = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 
 /** This many misses in a row means the letter was forgotten. */
 const FORGOTTEN_AFTER = 2;
@@ -65,8 +78,9 @@ function daysAfter(day, count) {
  * @param {Array<{correct:boolean, helped?:boolean, time:number}>} attempts - This letter's
  *   attempts, oldest first. helped = the picture was showing (older saves don't say, so
  *   we assume it was).
- * @returns {{level:'new'|'learning'|'solid'|'mastered', withPicture:number, dueDay:string|null}}
- *   withPicture = correct signs with the picture so far, dueDay = when to review it.
+ * @returns {{level:'new'|'learning'|'solid'|'mastered', withPicture:number, onYourOwn:number, dueDay:string|null}}
+ *   withPicture = correct signs with the picture so far, onYourOwn = correct signs without it,
+ *   dueDay = when to review it.
  */
 export function studyLetter(attempts) {
   let withPicture = 0;
@@ -110,7 +124,7 @@ export function studyLetter(attempts) {
   } else if (onYourOwn >= SOLID_TRIES) {
     level = 'solid';
   }
-  return { level, withPicture, dueDay };
+  return { level, withPicture, onYourOwn, dueDay };
 }
 
 /**
@@ -124,6 +138,34 @@ export function studyAll(attempts) {
     byLetter[attempt.letter]?.push(attempt);
   }
   return Object.fromEntries(STATIC_LETTERS.map((letter) => [letter, studyLetter(byLetter[letter])]));
+}
+
+/**
+ * Works out how far along a letter is in the three stages.
+ * @param {{level:string, withPicture:number, onYourOwn:number}} study - From studyLetter.
+ * @returns {{counts:number[], current:number}} counts = correct signs so far in each stage,
+ *   current = the stage you're in (0, 1, or 2), or 3 when all of them are finished.
+ */
+export function stageProgress(study) {
+  // You can also get a letter solid in Challenge, with no picture to copy. Then stage 1 counts as done.
+  const isKnown = study.level === 'solid' || study.level === 'mastered';
+  const counts = [
+    isKnown ? PICTURE_TRIES : Math.min(study.withPicture, PICTURE_TRIES),
+    isKnown ? SOLID_TRIES : Math.min(study.onYourOwn, SOLID_TRIES),
+    study.level === 'mastered' ? 1 : 0,
+  ];
+  const unfinished = counts.findIndex((count, stage) => count < STAGES[stage].signs);
+  return { counts, current: unfinished === -1 ? STAGES.length : unfinished };
+}
+
+/**
+ * Lists the fingers to color in for a letter: one for each correct sign in the first two stages.
+ * @param {{level:string, withPicture:number, onYourOwn:number}} study - From studyLetter.
+ * @returns {string[]} From [] (never signed) to all five fingers (you know it).
+ */
+export function learnedFingers(study) {
+  const { counts } = stageProgress(study);
+  return FINGER_ORDER.slice(0, counts[0] + counts[1]);
 }
 
 /**

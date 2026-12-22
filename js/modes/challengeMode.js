@@ -6,6 +6,7 @@
  * connects those rules to the camera and the web page.
  */
 
+import { renderWordCards } from '../handCards.js';
 import { LETTER_TIPS } from '../letters.js';
 import { LetterSmoother } from '../smoothing.js';
 import { countsAsMiss } from '../progress.js';
@@ -85,6 +86,11 @@ export function createChallengeMode(app) {
    */
   function renderWord(shakeCurrent = false) {
     const wordBox = byId('challenge-word');
+    // Between games, five hand cards spell READY where the word will be.
+    const readyCards = byId('challenge-ready');
+    readyCards.hidden = game !== null;
+    wordBox.hidden = game === null;
+    renderWordCards(readyCards, [...'READY'], app.settings.flipDiagrams);
     wordBox.replaceChildren();
     if (!game) {
       return;
@@ -294,6 +300,7 @@ export function createChallengeMode(app) {
     /** Called when this screen opens. @returns {void} */
     enter() {
       showDifficulty();
+      renderWord();
       renderScoreboard(performance.now());
       if (app.knowledge.samples.length === 0) {
         say('The coach has no reference hands loaded. Reload the page (see the message at the top).', 'bad');
@@ -302,9 +309,9 @@ export function createChallengeMode(app) {
       }
     },
 
-    /** Redraws the picture hint (after the Right / Left hand switch changes). @returns {void} */
+    /** Redraws the hands (after the Right / Left hand switch changes). @returns {void} */
     refreshDiagrams() {
-      showPictureHint(game ? currentTargetLetter(game) : null);
+      renderWord();
     },
 
     /** Called when leaving this screen: the game ends. @returns {void} */

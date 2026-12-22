@@ -7,7 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { studyLetter, helpFor, planDaily, studyAll } from '../js/levels.js';
+import { studyLetter, helpFor, planDaily, studyAll, stageProgress, learnedFingers, STAGES } from '../js/levels.js';
 import { LEARNING_ORDER, STATIC_LETTERS } from '../js/letters.js';
 
 /**
@@ -33,6 +33,35 @@ test('levels go from new to learning to solid to mastered', () => {
   assert.equal(studyLetter(tries('B', 1, 'PPCC')).level, 'learning');
   assert.equal(studyLetter(tries('B', 1, 'PPCCC')).level, 'solid');
   assert.equal(studyLetter([...tries('B', 1, 'CCC'), ...tries('B', 2, 'C')]).level, 'mastered');
+});
+
+test('each correct sign colors in one finger, and a full hand means the letter is solid', () => {
+  const fingers = (results) => learnedFingers(studyLetter(tries('B', 1, results)));
+  assert.deepEqual(fingers(''), []);
+  assert.deepEqual(fingers('P'), ['thumb']);
+  assert.deepEqual(fingers('PP'), ['thumb', 'index']);
+  assert.deepEqual(fingers('PPPP'), ['thumb', 'index'], 'copying more never colors in more');
+  assert.deepEqual(fingers('PPC'), ['thumb', 'index', 'middle']);
+  assert.equal(fingers('PPCCC').length, 5);
+  assert.equal(studyLetter(tries('B', 1, 'PPCCC')).level, 'solid');
+  assert.equal(fingers('CCC').length, 5, 'learned in Challenge, with no picture');
+  assert.deepEqual(fingers('PPCxx'), [], 'two misses in a row start the hand over');
+});
+
+test('the stages go: copy it, remember it, keep it, done', () => {
+  const stage = (attempts) => stageProgress(studyLetter(attempts)).current;
+  assert.equal(STAGES[stage([])].name, 'Copy it');
+  assert.equal(STAGES[stage(tries('B', 1, 'PP'))].name, 'Remember it');
+  assert.equal(STAGES[stage(tries('B', 1, 'PPCCC'))].name, 'Keep it');
+  assert.equal(stage([...tries('B', 1, 'PPCCC'), ...tries('B', 2, 'C')]), STAGES.length);
+});
+
+test('the stage always matches the help that is showing', () => {
+  const helpInStage = ['picture', 'steps', 'letter', 'letter'];
+  for (const results of ['', 'P', 'C', 'PP', 'PPC', 'PPCC', 'PPCCC', 'CCC', 'PPxC', 'PPCxx', 'CP']) {
+    const study = studyLetter(tries('B', 1, results));
+    assert.equal(helpFor(study), helpInStage[stageProgress(study).current], results);
+  }
 });
 
 test('signing with the picture showing never makes a letter solid', () => {

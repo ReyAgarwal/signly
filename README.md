@@ -21,7 +21,7 @@ Then go to http://localhost:8000. Don't double-click `index.html`, because brows
 
 ## What it does
 
-- **Learn:** one letter at a time with live coaching. The picture and steps fade away as you learn a letter.
+- **Learn:** one letter at a time with live coaching. Copy a letter twice, then sign it three times from memory. Each correct sign colors in one finger of its hand.
 - **Daily practice:** 5 minutes of the letters you're due to review, the ones you miss, and a few new ones.
 - **Read:** a quiz and whole words, because reading fingerspelling is a separate skill from signing it.
 - **Spell and Challenge:** sign names and places, or race the clock.

@@ -43,12 +43,13 @@ None of the tests in `tests/` need a camera, because the helpers in `tests/helpe
 | `handModel.test.js` | The 3D diagram hand: bone lengths, rotations, the thumb touching the fingertip in F, O, D, and W, and drawing order |
 | `hand3d.test.js` | The Blender hands match the recipes, no thumb goes through a finger, each thumb touches what it should, fists are closed, the pieces never change shape, and the hand follows your finger and stays in the picture when you turn it |
 | `diagram-accuracy.test.js` | Diagram finger bends match real signers, the coach recognizes all 24 diagrams, and Y's thumb angle matches real signers |
+| `handCards.test.js` | The finger bars, the stage list, and which letters of a typed word become cards |
 | `letters.test.js` | Every letter has short steps, the fact-checked details are there, and R crosses the right way |
-| `learn-mode.test.js` | The Learn screen on a pretend page: what gets recorded, and when the hint is neutral, a fix, or correct |
+| `learn-mode.test.js` | The Learn screen on a pretend page: what gets recorded, staying on a letter until its hand is full, and when the hint is neutral, a fix, or correct |
 | `challenge-mode.test.js` | The Challenge clock: it waits for "get ready", runs without camera pictures, and pauses when the camera is off |
 | `evaluate.test.js` | The counting in the accuracy report (`tools/evaluate.mjs`) |
 | `keyboard-settings.test.js` | Which key does what on each screen, not stealing keys from text boxes, and saving settings |
-| `levels.test.js` | Letter levels, fading help, review dates, and the daily plan |
+| `levels.test.js` | Letter levels, the three stages, fading help, review dates, and the daily plan |
 | `motion.test.js`, `spell-mode.test.js` | The J and Z movement check, using made-up drawings |
 | `contrast.test.js`, `announce.test.js` | Text is easy to read, and screen readers aren't flooded |
 | `reading.test.js` | Playing a word and checking what you read |
@@ -115,6 +116,7 @@ js/
   storage.js                Saving and loading in localStorage, plus JSON export and import
   keyboard.js               Decides what each key press means on each screen
   ui.js                     Page helpers: screens, banners, letter grid, tables, animations
+  handCards.js              The hands you color in, the finger bars, the three stages, and word cards
   modes/learnMode.js        Learn screen
   modes/spellMode.js        Spell screen
   modes/challengeMode.js    Challenge screen

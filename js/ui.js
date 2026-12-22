@@ -2,7 +2,8 @@
  * ui.js
  * -----
  * Helpers for updating the web page: switching screens, showing messages,
- * building the letter picker, meters, tables, and the success animation.
+ * building the letter picker, meters, tables, and the success animation. (The pieces
+ * made of hands and fingers are in handCards.js.)
  *
  * Nothing here does any recognition math. Keeping page code separate from
  * math code means the math files can be tested without a browser.
@@ -20,7 +21,7 @@ export const CAMERA_SCREENS = ['learn', 'spell', 'challenge', 'free'];
 
 /** The heading shown above the camera for each camera screen. */
 const CAMERA_HEADINGS = {
-  learn: { title: 'Learn', sub: 'Copy the drawing, hold the sign steady, and fix what turns red.' },
+  learn: { title: 'Learn', sub: 'Every correct sign colors in one finger. Fill the hand to learn the letter.' },
   spell: { title: 'Spell', sub: 'Type a name, place, or brand, and Signly walks you through it letter by letter.' },
   challenge: { title: 'Challenge', sub: 'Spell as many words as you can before time runs out.' },
   free: { title: 'Free sign', sub: 'Sign anything and see which letter the coach reads, and how sure it is.' },
@@ -228,20 +229,11 @@ export function makeLessonDiagram(letter, options = {}) {
 }
 
 /**
- * Draws the Home page pictures: the letters A, S, L (spelling "ASL") as three
- * hand cards, left to right, plus the two small pictures in "How a lesson
- * goes". Everything is drawn by our own diagram code.
+ * Draws the two small pictures in "How a lesson goes" on Home.
  * @param {boolean} flipX - True to mirror the drawings (left-handed mode).
  * @returns {void}
  */
-export function renderHomeArt(flipX = false) {
-  const hero = byId('hero-art');
-  hero.replaceChildren();
-  for (const letter of ['A', 'S', 'L']) {
-    const card = makeElement('div', 'hero-card');
-    card.append(createHandDiagram(letter, { flipX }), makeElement('span', 'hero-card-letter', letter));
-    hero.append(card);
-  }
+export function renderLessonPictures(flipX = false) {
   byId('how-copy').replaceChildren(createHandDiagram('B', { flipX }));
   byId('how-fix').replaceChildren(createHandDiagram('B', { flipX, highlightFingers: ['ring', 'pinky'] }));
 }
@@ -380,11 +372,12 @@ export function renderVotes(container, votes) {
 /**
  * Plays the big green check animation over the video.
  * @param {string} text - Message under the check, e.g. "You signed B!".
+ * @param {HTMLElement|null} bars - The letter's finger bars (see handCards.js), to show how far along it is.
  * @returns {void}
  */
-export function showSuccessBurst(text) {
+export function showSuccessBurst(text, bars = null) {
   const burst = byId('success-burst');
-  byId('success-text').textContent = text;
+  byId('success-text').replaceChildren(text, ...(bars ? [bars] : []));
   // Hiding and showing again (with a reflow in between) restarts the CSS animation.
   burst.hidden = true;
   void burst.offsetWidth;
@@ -518,33 +511,6 @@ export function progressSentence(overall, streak, bestScores) {
 }
 
 /**
- * Draws the alphabet as a map of how well you know each letter: one tile per
- * letter, shaded by its level (levels.js). Clicking a tile practices that letter.
- * @param {HTMLElement} container - Where to draw the tiles.
- * @param {Object<string, {total:number, correct:number, accuracy:number}>} byLetter - From statsByLetter().
- * @param {Object<string, {level:string}>} study - From studyAll().
- * @param {function(string):void} onPick - Called with a letter when a tile is clicked.
- * @returns {void}
- */
-export function renderLetterMap(container, byLetter, study, onPick) {
-  container.replaceChildren();
-  for (const letter of STATIC_LETTERS) {
-    const stats = byLetter[letter];
-    const level = study[letter].level;
-    const detail = stats ? LEVEL_NAMES[level] + ', ' + stats.correct + ' of ' + stats.total : 'New';
-    const tile = makeElement('button', 'letter-map-tile level-' + level);
-    tile.type = 'button';
-    tile.append(makeElement('strong', '', letter), makeElement('span', '', LEVEL_NAMES[level]));
-    if (stats) {
-      tile.append(makeElement('span', '', stats.correct + ' of ' + stats.total));
-    }
-    tile.setAttribute('aria-label', 'Practice ' + letter + ': ' + detail);
-    tile.addEventListener('click', () => onPick(letter));
-    container.append(tile);
-  }
-}
-
-/**
  * Shows the "practice next" letters as buttons.
  * @param {string[]} letters - Suggested letters (weakest first).
  * @param {Object<string, {accuracy:number}>} byLetter - Stats from statsByLetter().
@@ -572,8 +538,8 @@ function renderPracticeNext(letters, byLetter, onPick) {
  * Fills in the Progress screen.
  * @param {Array<Object>} attempts - Saved attempts.
  * @param {{easy:number, medium:number, hard:number}} bestScores - Best Challenge score per difficulty.
- * @param {{streak:number, study:Object, practiceNext:string[], onPractice:function(string):void}} extras
- *   streak = days in a row, study = from studyAll(), practiceNext = suggested letters, onPractice = opens a letter in Learn.
+ * @param {{streak:number, practiceNext:string[], onPractice:function(string):void}} extras
+ *   streak = days in a row, practiceNext = suggested letters, onPractice = opens a letter in Learn.
  * @returns {void}
  */
 export function renderProgress(attempts, bestScores, extras) {
@@ -581,8 +547,6 @@ export function renderProgress(attempts, bestScores, extras) {
   const byLetter = statsByLetter(attempts);
   byId('progress-summary').textContent = progressSentence(overall, extras.streak, bestScores);
   renderPracticeNext(extras.practiceNext, byLetter, extras.onPractice);
-  // The alphabet itself is the chart: every letter, shaded by how well you know it.
-  renderLetterMap(byId('progress-letters'), byLetter, extras.study, extras.onPractice);
 
   const daysBox = byId('progress-days');
   if (attempts.length === 0) {

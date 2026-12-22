@@ -23,6 +23,9 @@ finger order, are Signly's identity. They appear only where fingers matter:
 - the logo: five bars at the heights of real fingers, thumb to pinky
 - the hold meter: it fills one finger color at a time while you hold a sign
 - the hand diagrams and the live skeleton
+- **your progress:** every hand starts out white, and each correct sign colors in one
+  finger. Learning a letter takes 5 signs, and a hand has 5 fingers. The logo's five
+  bars show the same thing in small spaces (Learn, and the message after a correct sign)
 
 Everything else stays quiet: ink, white, and a cool glass gray. There is no
 other accent color.
@@ -90,27 +93,30 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
   the Alphabet page, sticky under the header).
 - **Learn fits one laptop screen:** camera + letter tile and steps on the left;
   drawing + key, live hint, "watch out", and Previous/Next on the right.
-  The letter grid is below (optional). Home keeps small,
-  plain A, S, L cards; they're a picture, not a lesson.
+  The letter grid is below (optional).
+- **Stages (Learn):** Copy it (2 signs with the picture), Remember it (3 without), Keep
+  it (right on a later day). The one you're in has a gray background and explains itself.
+  The others are one line, so the lesson still fits on one screen.
 - **Alphabet cards** are not buttons (so dragging the hand doesn't open a
   lesson). Each has a header (letter + how it's drawn), the diagram, numbered
   steps, the "watch out" note, and a "Practice A" button (J and Z: "How to
   sign J", which opens Spell).
 - **Home:** a solid ink panel with the intro text and one button on the left,
-  and the letters A, S, L as three hand cards on the right, left to right
-  with a slight fan. (Our team liked this from an earlier version, so we kept
-  it, in ink instead of the old purple gradient.) Then "What you're learning";
-  "How a lesson goes" (numbered, because it really is a sequence); and "Where
-  to go next" as a grouped list with keyboard keys.
+  and hand cards spelling A, S, L on the right with a slight fan. Type your name
+  and the cards spell it. Then "Color in the alphabet" (the three stages and all 24
+  hands); "How a lesson goes" (numbered, because it really is a sequence); "What
+  you're learning"; and "Where to go next" as a grouped list with keyboard keys.
 - **Letter levels** look the same everywhere: yellow = learning (•), light green =
   solid (✓), dark green with white text = mastered (✓✓). The marks and names mean
   color is never the only clue.
 - **From memory:** when Learn hides the picture, a dashed box with a "Show me the
-  picture" button takes its place.
-- **Progress:** a plain summary sentence and the alphabet as the chart (24
-  tiles shaded by level, click to practice).
+  picture" button takes its place, with the letter's five bars in a big size.
+- **Progress:** a plain summary sentence and the alphabet as the chart (the
+  same 24 hands as on Home, click to practice).
+- **Empty spaces show signs:** Spell shows your word in hand cards while you type it, and
+  Challenge spells READY before a game.
 - **Phones:** the camera, the letter with its steps, and a small drawing next to the
-  hint fit on one 390x844 screen, in that order.
+  hint fit on one 390x844 screen, in that order. The stages come after.
 - **First visit:** a one-line tip above the lesson. The full steps open in a dialog
   ("How this works"), so they never push the lesson down.
 - **Fun facts:** a margin note with a thumb-yellow rule, not a card. Only on Home
@@ -128,7 +134,8 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
 ## Motion
 
 One orchestrated moment: when you sign a letter correctly, the hold meter fills
-finger by finger and the green check pops in. Everything else only responds to
+finger by finger and the green check pops in. Hand cards also slide up as you type,
+like cards being dealt. Everything else only responds to
 what you do (hover borders, pressed states). `prefers-reduced-motion` turns
 animations off.
 

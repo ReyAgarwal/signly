@@ -272,11 +272,11 @@ export const LETTER_POSES = {
     thumb: { base: [0.28, 0.89, 0.35], reach: [1, 2.76, 2.22], bend: [-0.04, 0.35, 0.94], layer: 'front' },
   },
   X: {
-    // Seen three-quarters from the side, so you see both the hook of the index
-    // finger and the fist under it. (The thumb rests on the curled fingers.)
-    view: [['y', -60], ['x', 12]],
+    // Turned partly to the side, like in signers' photos, so you see the hook of the index finger,
+    // the fist under it, and the thumb lying across the fist. The hook's tip curls back down.
+    view: [['y', -40], ['x', 12]],
     note: 'Drawn from the side',
-    fingers: { index: bent(-3, 5, 65, 30), middle: curled(0), ring: curled(3), pinky: curled(6) },
+    fingers: { index: bent(-3, 8, 75, 50), middle: curled(0), ring: curled(3), pinky: curled(6) },
     thumb: { base: [-0.1, 0.57, 0.82], reach: [0.19, 2.71, 2.77], bend: [-0.92, -0.06, 0.37] },
   },
   Y: {
