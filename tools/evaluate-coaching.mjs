@@ -23,7 +23,7 @@ import { parseReferenceFile } from '../js/reference.js';
 import { featuresToPoints } from '../js/landmarks.js';
 import { allFingerBends } from '../js/bends.js';
 import { recognitionNumbers } from '../js/features.js';
-import { buildKnowledge, classify } from '../js/classifier.js';
+import { buildKnowledge, classify, MIN_CONFIDENCE } from '../js/classifier.js';
 import { measureHand } from '../js/measure.js';
 import { buildLetterRanges, findCorrection } from '../js/coaching.js';
 
@@ -125,7 +125,9 @@ export function evaluateCoaching() {
       }
       misread.total += 1;
       misread.oldBlamed += oldHint(hand.bends, averages[hand.letter]) ? 1 : 0;
-      misread.newBlamed += findCorrection({ points: hand.points }, hand.letter, guess.letter, ranges) ? 1 : 0;
+      // Like the app (liveCoach.js), don't use a guess that has too few votes.
+      const seen = guess.confidence >= MIN_CONFIDENCE ? guess.letter : null;
+      misread.newBlamed += findCorrection({ points: hand.points }, hand.letter, seen, ranges) ? 1 : 0;
     }
   }
   return { pairs, misread };

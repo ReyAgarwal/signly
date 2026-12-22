@@ -28,9 +28,10 @@ const RANGE_EDGE = 0.1;
 
 /**
  * How far outside the range a measurement must be before we mention it, as a
- * share of the range's width. Someone just past the edge is still signing fine.
+ * share of the range's width. 1 means "off by as much as real signers differ from
+ * each other." With a smaller number, the coach blames more signs that are fine.
  */
-export const MIN_SEVERITY = 0.7;
+export const MIN_SEVERITY = 1;
 
 /** The first check for a letter counts this much more than the last one. */
 const FIRST_CHECK_BONUS = 0.5;

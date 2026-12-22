@@ -404,7 +404,7 @@ severity               = 0.32 / 0.32    = 1.0
 ```
 
 A severity of 1 means "off by as much as real signers differ from each other." We
-stay quiet below 0.7. This is fair because letters where real signers vary a lot
+stay quiet below 1. This is fair because letters where real signers vary a lot
 automatically get wider limits.
 
 ### Choosing the one thing to say
@@ -450,13 +450,13 @@ part it blames. The signer being tested is always left out of the ranges.
 
 | | Old hint (bends only) | New coach |
 |---|---|---|
-| Blames the right part, average of the 15 most common mix-ups | 36% | **85%** |
+| Blames the right part, average of the 15 most common mix-ups | 36% | **84%** |
 | R made as a U | 0% | 90% |
 | A made as a T | 8% | 84% |
-| Blames something when a real signer was right but k-NN misread the sign | 85% | 72% |
+| Blames something when a real signer was right but k-NN misread the sign | 85% | 63% |
 
 **Limits, honestly:** We chose which measurement goes with each pair by looking at this same
-data, so the 85% is a little generous. These are correct signs of other letters, not
+data, so the 84% is a little generous. These are correct signs of other letters, not
 real beginner mistakes. And the last row is still high: when k-NN misreads a good sign,
 the coach often blames something. Testing with real beginners comes next.
 

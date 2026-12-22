@@ -166,6 +166,16 @@ test('outsideRange is 0 inside the range and counts range-widths outside it', ()
   assert.equal(outsideRange(5, range), -0.5);
 });
 
+test('a finger is not blamed for being off by less than real signers differ from each other', () => {
+  const hand = measureHand(diagramHand('B'));
+  // Give every measurement a range the hand is inside, then move one edge past the hand.
+  const pretend = Object.fromEntries(Object.entries(hand).map(([name, value]) => [name, { low: value - 1, middle: value, high: value + 1 }]));
+  const measure = LETTER_CHECKS.B.map((check) => check.measure ?? check).find((name) => name.startsWith('hook_'));
+  const rangeEndingBelow = (widths) => ({ low: hand[measure] - 10 * (widths + 1), middle: 0, high: hand[measure] - 10 * widths });
+  assert.equal(findWorstProblem(hand, 'B', { B: { ...pretend, [measure]: rangeEndingBelow(0.9) } }), null);
+  assert.notEqual(findWorstProblem(hand, 'B', { B: { ...pretend, [measure]: rangeEndingBelow(1.1) } }), null);
+});
+
 test('the worst problem wins, and only one is returned', () => {
   // A B with a slightly bent index and a completely curled pinky.
   const fingers = {
