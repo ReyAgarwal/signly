@@ -16,42 +16,46 @@
   <!-- An empty icon, so the browser doesn't ask the server for favicon.ico (and log a 404). -->
   <link rel="icon" href="data:,">
   <!-- version-stamp: start (made by tools/stamp-version.mjs, do not edit by hand) -->
-  <link rel="stylesheet" href="css/style.css?v=f000bc3cf8">
+  <link rel="stylesheet" href="css/style.css?v=c90e255751">
   <script type="importmap">
   {
     "imports": {
-      "./js/camera.js": "./js/camera.js?v=f000bc3cf8",
-      "./js/classifier.js": "./js/classifier.js?v=f000bc3cf8",
-      "./js/diagram.js": "./js/diagram.js?v=f000bc3cf8",
-      "./js/draw.js": "./js/draw.js?v=f000bc3cf8",
-      "./js/drill.js": "./js/drill.js?v=f000bc3cf8",
-      "./js/facts.js": "./js/facts.js?v=f000bc3cf8",
-      "./js/features.js": "./js/features.js?v=f000bc3cf8",
-      "./js/games.js": "./js/games.js?v=f000bc3cf8",
-      "./js/handModel.js": "./js/handModel.js?v=f000bc3cf8",
-      "./js/handPoses.js": "./js/handPoses.js?v=f000bc3cf8",
-      "./js/hints.js": "./js/hints.js?v=f000bc3cf8",
-      "./js/keyboard.js": "./js/keyboard.js?v=f000bc3cf8",
-      "./js/landmarks.js": "./js/landmarks.js?v=f000bc3cf8",
-      "./js/learning.js": "./js/learning.js?v=f000bc3cf8",
-      "./js/letters.js": "./js/letters.js?v=f000bc3cf8",
-      "./js/main.js": "./js/main.js?v=f000bc3cf8",
-      "./js/modes/challengeMode.js": "./js/modes/challengeMode.js?v=f000bc3cf8",
-      "./js/modes/freeMode.js": "./js/modes/freeMode.js?v=f000bc3cf8",
-      "./js/modes/learnMode.js": "./js/modes/learnMode.js?v=f000bc3cf8",
-      "./js/modes/spellMode.js": "./js/modes/spellMode.js?v=f000bc3cf8",
-      "./js/phrase.js": "./js/phrase.js?v=f000bc3cf8",
-      "./js/progress.js": "./js/progress.js?v=f000bc3cf8",
-      "./js/quiz.js": "./js/quiz.js?v=f000bc3cf8",
-      "./js/quizScreen.js": "./js/quizScreen.js?v=f000bc3cf8",
-      "./js/reference.js": "./js/reference.js?v=f000bc3cf8",
-      "./js/smoothing.js": "./js/smoothing.js?v=f000bc3cf8",
-      "./js/storage.js": "./js/storage.js?v=f000bc3cf8",
-      "./js/ui.js": "./js/ui.js?v=f000bc3cf8"
+      "./js/bends.js": "./js/bends.js?v=c90e255751",
+      "./js/camera.js": "./js/camera.js?v=c90e255751",
+      "./js/classifier.js": "./js/classifier.js?v=c90e255751",
+      "./js/coachRules.js": "./js/coachRules.js?v=c90e255751",
+      "./js/coaching.js": "./js/coaching.js?v=c90e255751",
+      "./js/diagram.js": "./js/diagram.js?v=c90e255751",
+      "./js/draw.js": "./js/draw.js?v=c90e255751",
+      "./js/drill.js": "./js/drill.js?v=c90e255751",
+      "./js/facts.js": "./js/facts.js?v=c90e255751",
+      "./js/features.js": "./js/features.js?v=c90e255751",
+      "./js/games.js": "./js/games.js?v=c90e255751",
+      "./js/handModel.js": "./js/handModel.js?v=c90e255751",
+      "./js/handPoses.js": "./js/handPoses.js?v=c90e255751",
+      "./js/keyboard.js": "./js/keyboard.js?v=c90e255751",
+      "./js/landmarks.js": "./js/landmarks.js?v=c90e255751",
+      "./js/learning.js": "./js/learning.js?v=c90e255751",
+      "./js/letters.js": "./js/letters.js?v=c90e255751",
+      "./js/liveCoach.js": "./js/liveCoach.js?v=c90e255751",
+      "./js/main.js": "./js/main.js?v=c90e255751",
+      "./js/measure.js": "./js/measure.js?v=c90e255751",
+      "./js/modes/challengeMode.js": "./js/modes/challengeMode.js?v=c90e255751",
+      "./js/modes/freeMode.js": "./js/modes/freeMode.js?v=c90e255751",
+      "./js/modes/learnMode.js": "./js/modes/learnMode.js?v=c90e255751",
+      "./js/modes/spellMode.js": "./js/modes/spellMode.js?v=c90e255751",
+      "./js/phrase.js": "./js/phrase.js?v=c90e255751",
+      "./js/progress.js": "./js/progress.js?v=c90e255751",
+      "./js/quiz.js": "./js/quiz.js?v=c90e255751",
+      "./js/quizScreen.js": "./js/quizScreen.js?v=c90e255751",
+      "./js/reference.js": "./js/reference.js?v=c90e255751",
+      "./js/smoothing.js": "./js/smoothing.js?v=c90e255751",
+      "./js/storage.js": "./js/storage.js?v=c90e255751",
+      "./js/ui.js": "./js/ui.js?v=c90e255751"
     }
   }
   </script>
-  <script type="module" src="js/main.js?v=f000bc3cf8"></script>
+  <script type="module" src="js/main.js?v=c90e255751"></script>
   <!-- version-stamp: end -->
 </head>
 <body>
@@ -159,8 +163,8 @@
           </li>
           <li>
             <div id="how-fix" class="how-visual"></div>
-            <h3>Fix the red finger</h3>
-            <p>If one finger is off, it turns red on the drawing and on the video, and a hint says what to change.</p>
+            <h3>Fix one thing at a time</h3>
+            <p>The coach tells you the one thing to change, like "move your thumb to the side of your fist," and shows it in red.</p>
           </li>
           <li>
             <div class="how-visual how-hold">
@@ -302,7 +306,7 @@
           <li><strong>Get in position.</strong> Sit about an arm's length away. Hold your hand up by your shoulder, palm toward the camera.</li>
           <li><strong>Copy the picture.</strong> Follow the numbered steps and the diagram (the color key shows which finger is which).</li>
           <li><strong>Hold still.</strong> The green bar fills while you hold the right sign. A ✓ means you got it.</li>
-          <li><strong>Fix the red finger.</strong> If a finger turns red, the hint above the bar says what to change.</li>
+          <li><strong>Fix what's red.</strong> The hint above the bar says what to change. If your hand points the wrong way, an arrow shows which way to turn it.</li>
         </ol>
         <p class="count-text">Left-handed? Click <strong>Left</strong> at the top: every picture flips.</p>
       </div>
@@ -331,7 +335,7 @@
               <ol id="learn-steps" class="letter-steps"></ol>
             </div>
           </div>
-          <p class="camera-note"><span class="color-dots" aria-hidden="true"><i class="dot-thumb"></i><i class="dot-index"></i><i class="dot-middle"></i><i class="dot-ring"></i><i class="dot-pinky"></i></span> <span>The skeleton on the video uses the same finger colors as the key. A <strong class="text-bad">red</strong> finger is the one to fix.</span></p>
+          <p class="camera-note"><span class="color-dots" aria-hidden="true"><i class="dot-thumb"></i><i class="dot-index"></i><i class="dot-middle"></i><i class="dot-ring"></i><i class="dot-pinky"></i></span> <span>The skeleton on the video uses the same finger colors as the key. <strong class="text-bad">Red</strong> is what to fix.</span></p>
           <p class="camera-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Everything stays on this device. Only 21 hand points are ever saved, never video.</p>
           <aside class="fact-card" data-fact-slot>
         <span class="fact-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"></use></svg></span>

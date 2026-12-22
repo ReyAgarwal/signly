@@ -254,38 +254,3 @@ export function featuresToPoints(features) {
   }
   return points;
 }
-
-/**
- * Averages many hands point-by-point to get one "typical" hand.
- * Used to draw the reference skeleton for a letter.
- * @param {number[][][]} hands - A list of hands, each one 21 points as [x, y, z].
- * @returns {number[][]|null} The average hand, or null if the list is empty.
- */
-export function averagePoints(hands) {
-  if (hands.length === 0) {
-    return null;
-  }
-
-  // Start with 21 points at [0, 0, 0], add up every hand, then divide by
-  // how many hands there were. This works because every hand has already
-  // been normalized, so point #8 always means "index fingertip".
-  const totals = [];
-  for (let i = 0; i < LANDMARK_COUNT; i++) {
-    totals.push([0, 0, 0]);
-  }
-
-  for (const hand of hands) {
-    for (let i = 0; i < LANDMARK_COUNT; i++) {
-      totals[i][0] += hand[i][0];
-      totals[i][1] += hand[i][1];
-      totals[i][2] += hand[i][2];
-    }
-  }
-
-  const count = hands.length;
-  const average = [];
-  for (const total of totals) {
-    average.push([total[0] / count, total[1] / count, total[2] / count]);
-  }
-  return average;
-}

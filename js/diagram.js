@@ -148,14 +148,15 @@ function makeNail(start, end, realLength, width, nailFacing, depth) {
 /**
  * Turns a posed 3D hand into a list of flat shapes, sorted back-to-front.
  * @param {Object} hand - From buildHand() in handModel.js.
- * @param {{flipX?:boolean, highlightFinger?:string|null, thumbLayer?:string, showForearm?:boolean,
- *   motion?:Object}} options
+ * @param {{flipX?:boolean, highlightFingers?:string[], arrow?:string|null, thumbLayer?:string,
+ *   showForearm?:boolean, motion?:Object}} options
+ *   arrow = which way to turn the hand, from coaching.js ("turn", or a direction to point),
  *   motion = for J and Z: the movement path to draw as a dashed arrow (see handPoses.js).
  * @returns {{shapes:Array<Object>, viewBox:number[]}} Shapes to draw and the picture frame.
  */
 export function buildDiagramShapes(hand, options = {}) {
   const flipX = options.flipX ?? false;
-  const highlight = options.highlightFinger ?? null;
+  const highlighted = options.highlightFingers ?? [];
   const points = hand.landmarks;
   const shapes = [];
 
@@ -200,7 +201,7 @@ export function buildDiagramShapes(hand, options = {}) {
       }
       const shape = {
         type: 'bone', finger, from: project(start3d, flipX), to: project(end3d, flipX),
-        width: BONE_WIDTHS[finger][bone], depth, highlighted: finger === highlight,
+        width: BONE_WIDTHS[finger][bone], depth, highlighted: highlighted.includes(finger),
         shade: ((nearest - averageDepth([start3d, end3d])) / depthRange) * MAX_DEPTH_SHADE,
       };
       shapes.push(shape);
@@ -234,6 +235,11 @@ export function buildDiagramShapes(hand, options = {}) {
   shapes.sort((first, second) => first.depth - second.depth);
 
   const framePoints = points.map((p) => project(p, flipX));
+  if (options.arrow) {
+    const arrowShape = makeCoachArrow(points, options.arrow, flipX);
+    shapes.push(arrowShape);
+    framePoints.push(...arrowShape.points);
+  }
   if (options.motion) {
     // The movement arrow goes on top of everything (so it's added last).
     const motionShape = makeMotionShape(points, options.motion, flipX);
@@ -241,6 +247,43 @@ export function buildDiagramShapes(hand, options = {}) {
     framePoints.push(...motionShape.points);
   }
   return { shapes, viewBox: computeViewBox(framePoints) };
+}
+
+/** Landmark numbers used by the coaching arrows: [knuckle, fingertip]. */
+const POINTING_FINGERS = [[5, 8], [9, 12]];
+
+/** How long the coaching arrow is, in picture units (the palm is about 4). */
+const COACH_ARROW_LENGTH = 2.6;
+
+/**
+ * Makes the arrow for a direction mistake. The diagram already shows the right
+ * direction, so the arrow continues out of the finger that sticks out the most,
+ * as if saying "point THIS way." For a palm that's turned wrong, it curves around the wrist.
+ * @param {number[][]} points - The hand's 3D points.
+ * @param {string} arrow - "turn", or "up", "down", or "sideways".
+ * @param {boolean} flipX - True if the picture is mirrored.
+ * @returns {{type:string, points:number[][], curve:boolean, depth:number}} The arrow shape.
+ */
+function makeCoachArrow(points, arrow, flipX) {
+  if (arrow === 'turn') {
+    const [x, y] = project(points[0], flipX);
+    return { type: 'motion', points: [[x - 2, y + 0.6], [x - 1.2, y + 2.2], [x + 1.2, y + 2.2], [x + 2, y + 0.6]], curve: true, depth: Infinity };
+  }
+  let best = { length: 0 };
+  for (const [knuckle, tip] of POINTING_FINGERS) {
+    const from = project(points[knuckle], flipX);
+    const to = project(points[tip], flipX);
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    if (length > best.length) {
+      best = { length, to, direction: [(to[0] - from[0]) / length, (to[1] - from[1]) / length] };
+    }
+  }
+  // Start a little past the fingertip, and go on in the same direction.
+  const along = (distance) => best.to.map((value, axis) => value + best.direction[axis] * (0.9 + distance));
+  return {
+    type: 'motion', curve: false, depth: Infinity,
+    points: [0, 1 / 3, 2 / 3, 1].map((share) => along(share * COACH_ARROW_LENGTH)),
+  };
 }
 
 /**
@@ -401,7 +444,7 @@ function drawNail(svg, shape) {
 }
 
 /**
- * Draws the J / Z movement as a dashed line with an arrowhead.
+ * Draws an arrow: the J / Z movement, or which way to turn the hand.
  * @param {SVGElement} svg - Where to draw.
  * @param {Object} shape - A 'motion' shape.
  * @returns {void}
@@ -437,7 +480,7 @@ function drawMotion(svg, shape) {
 }
 
 /**
- * Draws a list of shapes (palm, bones, nails, motion arrow, name tags) into an <svg>.
+ * Draws a list of shapes (palm, bones, nails, arrows) into an <svg>.
  * @param {SVGElement} svg - Where to draw.
  * @param {Array<Object>} shapes - From buildDiagramShapes().
  * @returns {void}
@@ -469,9 +512,9 @@ function poseFor(letter) {
  * Draws (or redraws) the diagram for a letter into an existing <svg>.
  * @param {SVGElement} svg - The SVG element to fill.
  * @param {string} letter - The letter, e.g. "B".
- * @param {{flipX?:boolean, highlightFinger?:string|null, turn?:{yaw:number, pitch:number}}} options
+ * @param {{flipX?:boolean, highlightFingers?:string[], arrow?:string|null, turn?:{yaw:number, pitch:number}}} options
  *   flipX = mirror the picture (for left-handed signers),
- *   highlightFinger = finger to draw in red,
+ *   highlightFingers = fingers to draw in red, arrow = a coaching arrow (see makeCoachArrow),
  *   turn = extra rotation in degrees when the user drags the picture to look around.
  * @returns {void}
  */
@@ -578,7 +621,7 @@ export function enableDragToTurn(svg, redraw) {
 /**
  * Creates a brand-new SVG diagram for a letter.
  * @param {string} letter - The letter, e.g. "B".
- * @param {{flipX?:boolean, highlightFinger?:string|null, className?:string}} options
+ * @param {{flipX?:boolean, highlightFingers?:string[], className?:string}} options
  * @returns {SVGElement} The finished picture.
  */
 export function createHandDiagram(letter, options = {}) {

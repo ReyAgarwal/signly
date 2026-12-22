@@ -67,9 +67,10 @@ also mixes up for real people).
 
 ## Measuring the app
 
-These three don't change anything. The first results are in `docs/BASELINE.md`.
+These don't change anything. The first results are in `docs/BASELINE.md`.
 
 - `evaluate.mjs`: the full accuracy report, using every hand (`npm run evaluate`).
+- `evaluate-coaching.mjs`: when someone makes the wrong letter, does the coach name the right thing to fix?
 - `measure-download.mjs`: how much a first visit downloads.
 - `benchmark.html`: how fast each step runs on this computer. It needs the camera and one hand in view.
 

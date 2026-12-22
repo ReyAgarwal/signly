@@ -113,7 +113,7 @@ test('the L thumb points sideways and the index points up', () => {
 
 test('buildDiagramShapes sorts shapes back-to-front and marks the highlighted finger', () => {
   const hand = buildHand(LETTER_POSES.B);
-  const { shapes, viewBox } = buildDiagramShapes(hand, { highlightFinger: 'index' });
+  const { shapes, viewBox } = buildDiagramShapes(hand, { highlightFingers: ['index'] });
   for (let i = 1; i < shapes.length; i++) {
     assert.ok(shapes[i].depth >= shapes[i - 1].depth, 'shapes must be in depth order');
   }

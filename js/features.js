@@ -15,7 +15,7 @@
  *   2. DIRECTION (6 numbers): which way the fingers point and which way the
  *      palm faces. H vs U, P vs K, and G vs Q have the SAME shape but point
  *      in different directions, so we need this too.
- *   3. FINGER BENDS (5 numbers): how curled each finger is (from hints.js).
+ *   3. FINGER BENDS (5 numbers): how curled each finger is (from bends.js).
  *   4. THUMB POSITION (10 numbers): how far the thumb tip is from the other
  *      fingers' joints. This is what separates A, S, T, M, N, and E.
  *   5. CROSSING (2 numbers): whether the index and middle fingers cross (R vs U).
@@ -27,7 +27,7 @@
  * Pure math, so it can be unit tested in Node.
  */
 
-import { allFingerBends } from './hints.js';
+import { allFingerBends } from './bends.js';
 
 /** How much each part of the feature vector counts. */
 export const FEATURE_WEIGHTS = {
@@ -59,7 +59,7 @@ function subtract(a, b) {
  * @param {number[]} b - [x, y, z].
  * @returns {number} a · b.
  */
-function dot(a, b) {
+export function dot(a, b) {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 

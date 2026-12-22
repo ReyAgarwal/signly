@@ -45,7 +45,7 @@
     import { loadReferenceHands } from './js/reference.js';
     import { normalizeHand, featuresToPoints } from './js/landmarks.js';
     import { handFeatures } from './js/features.js';
-    import { buildAllTemplates } from './js/hints.js';
+    import { buildLetterRanges } from './js/coaching.js';
     import { classify } from './js/classifier.js';
 
     /** How many pictures to time for each step. */
@@ -212,7 +212,7 @@
       report('  load the real signers\' hands:         ' + Math.round(performance.now() - started) + ' ms');
       started = performance.now();
       const pool = reference.samples.map((s) => ({ letter: s.letter, features: handFeatures(featuresToPoints(s.features)) }));
-      buildAllTemplates(reference.samples);
+      buildLetterRanges(reference.samples);
       report('  work out their features and averages: ' + Math.round(performance.now() - started) + ' ms');
 
       started = performance.now();

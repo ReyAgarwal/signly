@@ -325,12 +325,12 @@ export function createChallengeMode(app) {
      * Called for every video frame.
      * @param {Object|null} hand - The processed hand, or null if none is visible.
      * @param {number} nowMs - performance.now() time of this frame.
-     * @returns {{highlightFinger:null}} No finger highlight in this game.
+     * @returns {null} The game doesn't correct anything.
      */
     onFrame(hand, nowMs) {
       // The clock has its own timer (tickClock). This part only reads signs.
       if (!game || game.pausedAtMs !== null || isGameOver(game, nowMs)) {
-        return { highlightFinger: null };
+        return null;
       }
       // During the get-ready pause we keep clearing the smoother, so nothing can lock in.
       if (nowMs < getReadyUntilMs) {
@@ -341,7 +341,7 @@ export function createChallengeMode(app) {
       if (smooth.lockedLetter) {
         handleLock(smooth.lockedLetter, nowMs, hand);
       }
-      return { highlightFinger: null };
+      return null;
     },
   };
 }

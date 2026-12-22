@@ -122,17 +122,17 @@ export function createFreeMode(app) {
      * Called for every video frame.
      * @param {Object|null} hand - The processed hand, or null if none is visible.
      * @param {number} nowMs - performance.now() time of this frame.
-     * @returns {{highlightFinger:null}} Free Sign doesn't highlight fingers.
+     * @returns {null} Free Sign doesn't correct anything.
      */
     onFrame(hand, nowMs) {
       if (app.pool.length === 0) {
-        return { highlightFinger: null };
+        return null;
       }
 
       const { guess, smooth } = app.recognize(hand, smoother, nowMs);
       if (!hand || !guess) {
         showNothing('Show one hand to the camera.');
-        return { highlightFinger: null };
+        return null;
       }
 
       // Prefer the smoothed (steady) letter. If there isn't one yet, show this
@@ -162,7 +162,7 @@ export function createFreeMode(app) {
         typedText += smooth.lockedLetter;
         showTypedText();
       }
-      return { highlightFinger: null };
+      return null;
     },
   };
 }

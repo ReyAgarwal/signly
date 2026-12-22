@@ -1,0 +1,210 @@
+/**
+ * coaching.test.js
+ * ----------------
+ * Tests the coach's advice: for every common mix-up, a hand making the wrong
+ * letter must get the right correction. The hands come from our own diagrams (or, for
+ * M and N, a typical real signer), and the normal ranges come from the real signers.
+ * Run with: node --test
+ */
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseReferenceFile } from '../js/reference.js';
+import {
+  buildLetterRanges, findCorrection, correctionMessage, outsideRange, findViewProblem, findWorstProblem,
+} from '../js/coaching.js';
+import { MEASURE_INFO, LETTER_CHECKS, PAIR_FIXES } from '../js/coachRules.js';
+import { measureHand } from '../js/measure.js';
+import { STATIC_LETTERS } from '../js/letters.js';
+import { LETTER_POSES } from '../js/handPoses.js';
+import { featuresToPoints } from '../js/landmarks.js';
+import { placeArrow } from '../js/draw.js';
+import { diagramHand, poseToCamera } from './helpers/diagramHand.js';
+
+const file = new URL('../data/reference-hands.json', import.meta.url);
+const samples = parseReferenceFile(JSON.parse(readFileSync(file, 'utf8'))).samples;
+const ranges = buildLetterRanges(samples);
+
+/** In these fists the thumb is hidden or squeezed in, and our drawings can't match what MediaPipe reports. */
+const DRAWN_THUMB_IS_A_GUESS = ['M', 'N'];
+
+/**
+ * Finds the most typical real hand of a letter: the one whose measurements are
+ * closest to the middle of the normal ranges.
+ * @param {string} letter - The letter.
+ * @returns {number[][]} 21 normalized points.
+ */
+function typicalRealHand(letter) {
+  let best = null;
+  let bestScore = Infinity;
+  for (const sample of samples.filter((one) => one.letter === letter)) {
+    const points = featuresToPoints(sample.features);
+    const measures = measureHand(points);
+    let score = 0;
+    for (const [measure, range] of Object.entries(ranges[letter])) {
+      score += Math.abs(measures[measure] - range.middle) / (range.high - range.low);
+    }
+    if (score < bestScore) {
+      bestScore = score;
+      best = points;
+    }
+  }
+  return best;
+}
+
+/**
+ * What the coach says when someone wants one letter but makes another one perfectly.
+ * @param {string} target - The letter they want.
+ * @param {string} made - The letter they make.
+ * @returns {Object|null} The correction.
+ */
+function adviceFor(target, made) {
+  const points = DRAWN_THUMB_IS_A_GUESS.includes(made) ? typicalRealHand(made) : diagramHand(made);
+  return findCorrection({ points }, target, made, ranges);
+}
+
+// [letter wanted, letter made, part to fix, words the advice must include]
+const EXPECTED = [
+  // The 15 most common mix-ups in docs/BASELINE.md:
+  ['P', 'X', 'middle', /straighten your middle finger/i],
+  ['R', 'U', 'crossing', /cross your fingers/i],
+  ['M', 'N', 'ring', /ring finger over your thumb/i],
+  ['Q', 'P', 'direction', /index finger points down/i],
+  ['A', 'T', 'thumb', /side of your fist/i],
+  ['P', 'Q', 'direction', /raise your index finger/i],
+  ['X', 'P', 'middle', /curl your middle finger/i],
+  ['N', 'M', 'ring', /only two fingers/i],
+  ['X', 'D', 'index', /hook/i],
+  ['U', 'R', 'crossing', /uncross/i],
+  ['P', 'D', 'direction', /bend your wrist down/i],
+  ['W', 'B', 'pinky', /fold your pinky down/i],
+  ['D', 'O', 'index', /straighten your index finger/i],
+  ['S', 'N', 'thumb', /across the front/i],
+  ['T', 'N', 'thumb', /between your index and middle/i],
+  // The other direction, and more classic beginner mistakes:
+  ['A', 'S', 'thumb', /from the front of your fist to the side/i],
+  ['S', 'A', 'thumb', /to the front/i],
+  ['T', 'A', 'thumb', /tuck your thumb under your index/i],
+  ['D', 'X', 'index', /straighten your index finger/i],
+  ['B', 'W', 'pinky', /raise your pinky/i],
+  ['O', 'C', 'thumb', /close the gap/i],
+  ['C', 'O', 'thumb', /open a gap/i],
+  ['V', 'U', 'spread', /apart/i],
+  ['U', 'V', 'spread', /together/i],
+  ['H', 'U', 'direction', /sideways, not up/i],
+  ['U', 'H', 'direction', /point up, not sideways/i],
+  ['G', 'H', 'middle', /curl your middle finger/i],
+  ['I', 'Y', 'thumb', /fold your thumb in/i],
+  ['Y', 'I', 'thumb', /out to the side/i],
+  ['K', 'V', 'thumb', /touch your middle finger/i],
+  ['F', 'B', 'thumb', /make a circle/i],
+];
+
+for (const [target, made, part, words] of EXPECTED) {
+  test('wanted ' + target + ', made ' + made + ': the advice is about the ' + part, () => {
+    const correction = adviceFor(target, made);
+    assert.ok(correction, 'the coach said nothing');
+    assert.equal(correction.part, part, correction.message);
+    assert.match(correction.message, words);
+  });
+}
+
+test('a pair fix is not used when that part is already right', () => {
+  // A perfect A that k-NN misreads as S: the thumb is already on the side.
+  const correction = findCorrection({ points: diagramHand('A') }, 'A', 'S', ranges);
+  assert.notEqual(correction?.part, 'thumb');
+});
+
+test('the coach finds a single bent finger without knowing what letter it looks like', () => {
+  const fingers = { ...LETTER_POSES.B.fingers, ring: { spread: 2, flex: [70, 85, 45] } };
+  const correction = findCorrection({ points: diagramHand('B', { fingers }) }, 'B', null, ranges);
+  assert.equal(correction.part, 'ring');
+  assert.deepEqual(correction.fingers, ['ring']);
+});
+
+test('direction mistakes get an arrow and no red finger', () => {
+  const correction = adviceFor('H', 'U');
+  assert.equal(correction.arrow, 'sideways');
+  assert.deepEqual(correction.fingers, []);
+});
+
+test('a palm that is edge-on is corrected before any finger', () => {
+  const correction = findCorrection({ points: diagramHand('A', { view: [['y', -85]] }) }, 'A', null, ranges);
+  assert.equal(correction.part, 'direction');
+  assert.equal(correction.arrow, 'turn');
+});
+
+test('the coach admits it cannot see a tucked thumb, and does not mark it red', () => {
+  const correction = adviceFor('N', 'A');
+  assert.equal(correction.part, 'thumb');
+  assert.equal(correction.sure, false);
+  assert.match(correction.message, /can't see a tucked thumb/);
+  assert.deepEqual(correction.fingers, []);
+});
+
+test('a hand that is cut off or far away gets advice about the picture, not a finger', () => {
+  const landmarks = poseToCamera(LETTER_POSES.B);
+  assert.equal(findViewProblem(landmarks), null);
+  assert.equal(findViewProblem(landmarks.map((p) => ({ ...p, x: p.x + 0.45 }))).problem, 'cut-off');
+  const tiny = landmarks.map((p) => ({ x: 0.5 + p.x * 0.1, y: 0.5 + p.y * 0.1, z: p.z * 0.1 }));
+  assert.equal(findViewProblem(tiny).problem, 'too-far');
+  const correction = findCorrection({ points: diagramHand('S'), landmarks: tiny }, 'A', 'S', ranges);
+  assert.equal(correction.part, 'view');
+});
+
+test('when nothing measurable is wrong, the coach says so instead of guessing', () => {
+  assert.match(correctionMessage(null, 'M', 'N'), /can't tell your M from an N/);
+  assert.match(correctionMessage(null, 'P', 'T'), /from a T/);
+  assert.match(correctionMessage(null, 'M', null), /Close/);
+});
+
+test('outsideRange is 0 inside the range and counts range-widths outside it', () => {
+  const range = { low: 10, middle: 15, high: 20 };
+  assert.equal(outsideRange(12, range), 0);
+  assert.equal(outsideRange(30, range), 1);
+  assert.equal(outsideRange(5, range), -0.5);
+});
+
+test('the worst problem wins, and only one is returned', () => {
+  // A B with a slightly bent index and a completely curled pinky.
+  const fingers = {
+    ...LETTER_POSES.B.fingers, index: { spread: -2, flex: [15, 20, 15] }, pinky: { spread: 5, flex: [75, 85, 45] },
+  };
+  const correction = findWorstProblem(measureHand(diagramHand('B', { fingers })), 'B', ranges);
+  assert.equal(correction.part, 'pinky');
+});
+
+test('every rule uses a real measurement and a letter the coach knows', () => {
+  const measures = Object.keys(measureHand(diagramHand('A')));
+  assert.deepEqual(Object.keys(LETTER_CHECKS).sort(), [...STATIC_LETTERS].sort());
+  for (const checks of Object.values(LETTER_CHECKS)) {
+    for (const check of checks) {
+      assert.ok(MEASURE_INFO[check.measure ?? check], JSON.stringify(check));
+    }
+  }
+  for (const [target, bySeen] of Object.entries(PAIR_FIXES)) {
+    for (const [seen, fixes] of Object.entries(bySeen)) {
+      assert.ok(STATIC_LETTERS.includes(target) && STATIC_LETTERS.includes(seen) && target !== seen, target + seen);
+      for (const fix of fixes) {
+        assert.ok(measures.includes(fix.measure) && MEASURE_INFO[fix.measure], target + seen + ' uses ' + fix.measure);
+        assert.ok(fix.message.length <= 110, target + seen + ': too long to read while signing');
+      }
+    }
+  }
+});
+
+test('the video arrow points up, down, or toward the other hand', () => {
+  const pixels = poseToCamera(LETTER_POSES.B).map((p) => [p.x * 640, p.y * 480]);
+  const picture = { width: 640, height: 480 };
+  const up = placeArrow(pixels, 'up', false, picture);
+  assert.ok(up.to[1] < up.from[1]);
+  assert.ok(placeArrow(pixels, 'sideways', false, picture).to[0] > up.from[0]);
+  assert.ok(placeArrow(pixels, 'sideways', true, picture).to[0] < up.from[0], 'mirrored for a left hand');
+});
+
+test('the video arrow stays inside the picture, even for a hand near the edge', () => {
+  const pixels = poseToCamera(LETTER_POSES.B).map((p) => [p.x * 640 + 280, p.y * 480]);
+  const { to } = placeArrow(pixels, 'sideways', false, { width: 640, height: 480 });
+  assert.ok(to[0] < 640 * 0.9, String(to[0]));
+});

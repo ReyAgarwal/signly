@@ -74,6 +74,8 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
 - **Lesson card (Learn, Spell):** ink letter tile, numbered steps, color-coded
   diagram, red finger + hint, finger-colored hold meter. The hint has three
   looks: ink (neutral: what to do), red (something to fix), green (correct).
+  When the hand points or faces the wrong way, nothing turns red; an indigo
+  arrow on the drawing and the video shows which way to turn it.
 - **Every diagram you learn from works the same way** (Learn, Spell, and the
   Alphabet cards): drag to turn, double-click to reset, and dragging never
   highlights text (`user-select: none`). No name tags on the drawings; one

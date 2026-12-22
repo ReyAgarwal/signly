@@ -27,8 +27,8 @@ Every video frame (about 30 per second) goes through these steps:
  4. Smoothing                  ──►  "B is steady... held 0.5 s... LOCKED IN!"
      │                               (smoothing.js)
      ▼
- 5. Finger hints (Learn mode)  ──►  "Curl your index finger more." (index drawn red)
-                                     (hints.js)
+ 5. Coaching (Learn and Spell) ──►  "Move your thumb to the side." (thumb drawn red)
+                                     (measure.js, coachRules.js, coaching.js)
 ```
 
 We did **not** train a neural network. MediaPipe (made by Google) finds the
@@ -155,7 +155,7 @@ before comparing, we turn the 63 numbers into an **86-number description** (the
 |------|---------|------------------|-----|
 | **Shape** | 63 | Every point measured from the **palm's own point of view**: "how far across the palm, up the palm, and out of the palm" | Tilting your whole hand doesn't change these |
 | **Direction** | 6 | Which way the fingers point and the palm faces | H vs U, P vs K, and G vs Q have the same shape but point different ways |
-| **Bends** | 5 | How curled each finger is (from hints.js), ÷ 100 | Easy-to-compare summary of each finger |
+| **Bends** | 5 | How curled each finger is (from bends.js), ÷ 100 | Easy-to-compare summary of each finger |
 | **Thumb** | 10 | Distance from the thumb tip to other finger joints | A, S, T, M, N, E differ mostly by where the thumb is |
 | **Crossing** | 2 | Is the index tip on the "wrong side" of the middle tip? | R (crossed) vs U (side by side) |
 
@@ -282,9 +282,20 @@ Spell game, nothing can lock for 1.5 seconds. Otherwise the shape you were
 
 ---
 
-## Step 5: Finger hints (hints.js)
+## Step 5: Coaching (measure.js, coachRules.js, coaching.js)
 
-**Goal:** tell the learner *which* finger is wrong, like a tutor would.
+**Goal:** tell the learner the *one thing* that's wrong, like a tutor would.
+
+k-NN can say "that's an S, not an A," but it can't say *why*. So the coach takes
+separate measurements that a person would understand.
+
+| File | Its job |
+|---|---|
+| `bends.js` | Measures how bent a joint is |
+| `measure.js` | Measures everything a tutor would look at (bends, thumb, gaps, crossing, direction) |
+| `coachRules.js` | Tables of advice: what matters for each letter, and the fix for each mix-up |
+| `coaching.js` | Decides which one piece of advice to give |
+| `liveCoach.js` | Keeps the advice steady on screen |
 
 ### Measuring how bent a joint is
 
@@ -320,41 +331,87 @@ Each finger has 3 joints. We add up their bends:
 (The thumb is built differently, so its numbers are different, but bigger
 still means more bent.)
 
-### The template: the "average hand" for each letter
+### The other measurements
 
-For each letter, we take the real signers' hands, compute each one's five
-finger bends, and **average** them. That's the letter's template.
+Everything is measured from the palm's own point of view, in palms (wrist to
+middle knuckle = 1), so tilting your hand or moving closer doesn't change it.
 
-### Choosing the hint
+| Measurement | Example of what it tells us |
+|---|---|
+| Thumb: across, up, front | A has the thumb at the side. S has it across the front. |
+| Thumb to each fingertip | O touches. C leaves a gap. |
+| Gap between neighboring fingers (degrees) | V is spread. U is together. |
+| Crossing | In R, the index and middle tips trade sides. |
+| Which way the fingers point and the palm faces | H points sideways. U points up. |
 
-Compare your live bends with the target letter's template:
+### What's normal? Ranges from the real signers
 
-| Finger | You (making a **V**) | Template for **D** | Difference |
-|--------|---------------------|-------------------|------------|
-| thumb | 118° | 114° | +4° |
-| index | 26° | 29° | −3° |
-| **middle** | **21°** | **202°** | **−181°** ← biggest |
-| ring | 186° | 244° | −58° |
-| pinky | 191° | 248° | −57° |
+People's hands differ, so one fixed limit (we used to use 30° for everything)
+isn't fair. Instead, `buildLetterRanges` measures all the real signers' hands and
+remembers the range for each letter: the 10th percentile, the middle, and the 90th
+percentile. For an A, the thumb tip is between 0.11 and 0.43 palms to the side.
 
-- The finger with the **biggest difference** is the one to fix → **middle**.
-- The difference is **negative** (you're bent *less* than you should be) →
-  "**Curl** your middle finger more." Positive would mean "**Straighten** it."
-- We stay quiet if the biggest difference is under **30°**, because small
-  differences are normal between people.
-- That finger is drawn **red** on both the live skeleton and the reference.
+**How far off is it?** We divide by the range's width:
 
-(These are real numbers from a test run, where the coach was shown a photo of a
-"V" hand while the target letter was "D". It said: "Curl your middle finger more."
-Your numbers will be a little different, because they come from your own samples.)
+```
+your thumb is at -0.21, the range is 0.11 to 0.43
+distance past the edge = 0.11 - (-0.21) = 0.32
+width of the range     = 0.43 - 0.11    = 0.32
+severity               = 0.32 / 0.32    = 1.0
+```
 
-To stop the hint from jumping between fingers every frame, Learn mode uses a
-**majority vote over the last 12 frames' hints**, the same trick as smoothing.
+A severity of 1 means "off by as much as real signers differ from each other." We
+stay quiet below 0.7. This is fair because letters where real signers vary a lot
+automatically get wider limits.
 
-**Limitation:** bend angles don't capture *where the thumb is tucked* (M vs N
-vs T) or *how far apart fingers are spread* (U vs V). If every finger's bend
-is close but the letter is still wrong, the coach says: *"Your finger bends
-look right. Check your thumb position and the angle of your hand."*
+### Choosing the one thing to say
+
+`findCorrection` goes through these in order and stops at the first answer:
+
+1. **Can I see the hand?** If part of it is outside the picture, or it's too far
+   away, say that. Blaming a finger would be a guess.
+2. **Do I know this mix-up?** If you want an A and k-NN sees an S, `PAIR_FIXES`
+   says exactly what to do: "Move your thumb from the front of your fist to the
+   side." First we check that your thumb really is closer to a typical S than to a
+   typical A. If your thumb is already right, we don't blame it.
+3. **Is the palm edge-on** in a letter that should face the camera? Then the
+   fingers hide each other, so fix that before anything else.
+4. **What's furthest out of range?** `LETTER_CHECKS` lists what matters for each
+   letter, most important first. The first check counts 1.5 times as much as a
+   last one would.
+5. **Nothing?** Then say so: "I can't tell your M from an N yet."
+
+In M, N, and T the thumb is hidden, so MediaPipe is guessing where it is. For
+those, the coach says "I can't see a tucked thumb well, so check yours" and
+nothing turns red.
+
+To stop the advice from jumping around, the screen shows whichever advice won a
+**majority vote over the last 12 frames**, the same trick as smoothing.
+
+### Choosing the pair fixes
+
+For each mix-up, we compared the real signers' hands for both letters and looked for
+the measurement that separates them best. For A and S it's how far the thumb is to the
+side: the middle A is at +0.26 and the middle S is at -0.24. For R and U it's
+crossing, not bends. That's why the old bend-only hint could never fix an R.
+
+### Does the advice work?
+
+`node tools/evaluate-coaching.mjs` checks it. A real signer's correct S is what a
+wrong A looks like, so we show the coach real hands of the wrong letter and see which
+part it blames. The signer being tested is always left out of the ranges.
+
+| | Old hint (bends only) | New coach |
+|---|---|---|
+| Blames the right part, average of the 15 most common mix-ups | 36% | **85%** |
+| R made as a U | 0% | 90% |
+| A made as a T | 8% | 84% |
+| Blames something when a real signer was right but k-NN misread the sign | 83% | 68% |
+
+**Limits, honestly:** We chose which measurement goes with each pair by looking at this same
+data, so the 85% is a little generous. These are correct signs of other letters, not
+real beginner mistakes. And the last row is still high: when k-NN misreads a good sign,
+the coach often blames something. Testing with real beginners comes next.
 
 ---
 
@@ -401,8 +458,8 @@ sign when **all three** are true:
 Rule 3 is the safety lock. A sign can only be learned if it already looks like
 the real signers' version, so learning just makes the coach recognize your
 *correct* signing more reliably. Learned samples are capped at 30 per letter
-(the real signers always outnumber them), are never used for the templates
-or finger hints, and can be erased with one button. You can switch learning off
+(the real signers always outnumber them), are never used for
+the coaching ranges, and can be erased with one button. You can switch learning off
 on the Test & Data screen.
 
 ## Progress tracking (progress.js)

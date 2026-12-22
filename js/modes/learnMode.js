@@ -12,13 +12,13 @@
  *     summary and can practice just the tricky ones again (drill.js).
  *
  * For each letter: numbered steps, a color-coded diagram (drag it to turn the 3D
- * hand), live finger hints (the finger to
- * fix turns red), and a success animation when you hold it correctly.
+ * hand), live coaching (what to fix is said in words and shown in red, or with an
+ * arrow), and a success animation when you hold it correctly.
  */
 
 import { STATIC_LETTERS, LETTER_MIXUPS } from '../letters.js';
-import { LetterSmoother, HintSmoother } from '../smoothing.js';
-import { findFingerToFix, hintMessage } from '../hints.js';
+import { LetterSmoother } from '../smoothing.js';
+import { createLiveCoach } from '../liveCoach.js';
 import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
 import {
   createDrill, currentDrillLetter, recordDrillSign, skipDrillLetter, isDrillDone, summarizeDrill,
@@ -41,7 +41,7 @@ const ADVANCE_DELAY_MS = 1400;
  */
 export function createLearnMode(app) {
   const smoother = new LetterSmoother();
-  const hints = new HintSmoother();
+  const coach = createLiveCoach(app);
   let practice = 'alphabet'; // 'alphabet' or 'set'
   let targetLetter = STATIC_LETTERS[0];
   let getReadyUntilMs = 0;
@@ -77,17 +77,19 @@ export function createLearnMode(app) {
 
   /**
    * Draws the diagram, but only if something changed (redrawing every frame is wasteful).
-   * @param {string|null} highlightFinger - Finger to draw in red, or null.
+   * @param {Object|null} correction - What to fix (see coaching.js), or null.
    * @returns {void}
    */
-  function showDiagram(highlightFinger) {
+  function showDiagram(correction) {
     const flipX = app.settings.flipDiagrams;
-    const key = [targetLetter, highlightFinger, flipX, turn.yaw, turn.pitch].join('|');
+    const key = [targetLetter, correction?.fingers, correction?.arrow, flipX, turn.yaw, turn.pitch].join('|');
     if (key === shownDiagramKey) {
       return;
     }
     shownDiagramKey = key;
-    renderHandDiagram(diagram, targetLetter, { flipX, highlightFinger, turn });
+    renderHandDiagram(diagram, targetLetter, {
+      flipX, turn, highlightFingers: correction?.fingers, arrow: correction?.arrow,
+    });
     // Some letters are drawn from the side, because that angle shows the shape best.
     const note = diagramNote(targetLetter);
     diagram.parentElement.querySelector('figcaption').textContent = (note ? note + ' · ' : '') + 'drag to turn it, double-click to reset';
@@ -116,11 +118,10 @@ export function createLearnMode(app) {
 
   /**
    * Shows the live-checking area, or a notice if there's no reference for this letter.
-   * @param {Object|undefined} template - The letter's template, if it has samples.
+   * @param {boolean} hasSamples - True if the coach has real signers' hands for the letter.
    * @returns {void}
    */
-  function showCheckingArea(template) {
-    const hasSamples = Boolean(template);
+  function showCheckingArea(hasSamples) {
     byId('learn-check').hidden = !hasSamples;
     byId('learn-no-samples').hidden = hasSamples;
     if (hasSamples) {
@@ -192,7 +193,7 @@ export function createLearnMode(app) {
     }
     targetLetter = letter;
     smoother.reset();
-    hints.reset();
+    coach.reset();
     setMeter(byId('learn-hold-bar'), 0);
     seeingText.textContent = '';
     // Without this pause, whatever shape the hand is ALREADY holding would
@@ -206,7 +207,7 @@ export function createLearnMode(app) {
     showRepeatCounter();
     showLetterGrid();
     showDiagram(null);
-    showCheckingArea(app.templates[letter]);
+    showCheckingArea(app.ranges[letter] !== undefined);
   }
 
   /**
@@ -528,13 +529,12 @@ export function createLearnMode(app) {
      * Called for every video frame.
      * @param {Object|null} hand - The processed hand, or null if none is visible.
      * @param {number} nowMs - performance.now() time of this frame.
-     * @returns {{highlightFinger:string|null}} The finger to draw in red.
+     * @returns {Object|null} The correction to draw on the video, or null.
      */
     onFrame(hand, nowMs) {
-      const template = app.templates[targetLetter];
       const notPracticing = practice === 'set' && (drill === null || isDrillDone(drill));
-      if (!template || notPracticing || waitingToAdvance) {
-        return { highlightFinger: null };
+      if (!app.ranges[targetLetter] || notPracticing || waitingToAdvance) {
+        return null;
       }
       // During the get-ready pause we keep clearing the smoother, so nothing can lock in.
       if (nowMs < getReadyUntilMs) {
@@ -547,7 +547,7 @@ export function createLearnMode(app) {
         seeingText.textContent = '';
         setHint('Show your hand to the camera.');
         showDiagram(null);
-        return { highlightFinger: null };
+        return null;
       }
 
       seeingText.textContent = 'I see: ' + guess.letter + ' (' + formatPercent(guess.confidence) + ' confident)';
@@ -555,22 +555,20 @@ export function createLearnMode(app) {
         handleLock(smooth.lockedLetter, hand);
       }
 
-      // Signing the right letter? Then no finger hint, just encouragement.
+      // Signing the right letter? Then nothing to fix, just encouragement.
       const looksRight = guess.letter === targetLetter && guess.confidence >= app.minConfidence;
       if (looksRight) {
-        hints.reset();
+        coach.reset();
         showLooksRight(smooth.holdProgress);
         showDiagram(null);
-        return { highlightFinger: null };
+        return null;
       }
 
-      // Otherwise compare finger bends with the template and coach one finger.
-      // The hint smoother stops the hint from jumping between fingers every frame.
-      const fix = hints.update(findFingerToFix(hand.bends, template.bends));
-      setHint(hintMessage(fix), 'fix');
-      const highlightFinger = fix ? fix.finger : null;
-      showDiagram(highlightFinger);
-      return { highlightFinger };
+      // Otherwise say the one thing to fix, and show it on the diagram and the video.
+      const advice = coach.advise(hand, targetLetter, guess);
+      setHint(advice.text, advice.kind);
+      showDiagram(advice.correction);
+      return advice.correction;
     },
   };
 }

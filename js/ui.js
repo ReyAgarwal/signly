@@ -20,7 +20,7 @@ export const CAMERA_SCREENS = ['learn', 'spell', 'challenge', 'free'];
 
 /** The heading shown above the camera for each camera screen. */
 const CAMERA_HEADINGS = {
-  learn: { title: 'Learn', sub: 'Copy the drawing, hold the sign steady, and fix the finger that turns red.' },
+  learn: { title: 'Learn', sub: 'Copy the drawing, hold the sign steady, and fix what turns red.' },
   spell: { title: 'Spell', sub: 'Type a word or sentence, and Signly walks you through fingerspelling it, letter by letter.' },
   challenge: { title: 'Challenge', sub: 'Spell as many words as you can before time runs out.' },
   free: { title: 'Free sign', sub: 'Sign anything and see which letter the coach reads, and how sure it is.' },
@@ -209,7 +209,7 @@ export function renderLetterGrid(container, options) {
  * turn the hand (double-click to reset). The finger colors are explained by
  * the key (see renderFingerLegends).
  * @param {string} letter - The letter.
- * @param {{flipX?:boolean, highlightFinger?:string|null}} options - Mirror it, or draw one finger red.
+ * @param {{flipX?:boolean, highlightFingers?:string[]}} options - Mirror it, or draw some fingers red.
  * @returns {SVGElement} The diagram.
  */
 export function makeLessonDiagram(letter, options = {}) {
@@ -236,7 +236,7 @@ export function renderHomeArt(flipX = false) {
     hero.append(card);
   }
   byId('how-copy').replaceChildren(createHandDiagram('B', { flipX }));
-  byId('how-fix').replaceChildren(createHandDiagram('B', { flipX, highlightFinger: 'ring' }));
+  byId('how-fix').replaceChildren(createHandDiagram('B', { flipX, highlightFingers: ['ring'] }));
 }
 
 /**

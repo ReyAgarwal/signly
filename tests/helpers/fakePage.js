@@ -9,6 +9,19 @@
  * hint say now?" or press a button with click().
  */
 
+import { buildLetterRanges } from '../../js/coaching.js';
+import { pointsToFeatures } from '../../js/landmarks.js';
+import { STATIC_LETTERS } from '../../js/letters.js';
+import { diagramHand } from './diagramHand.js';
+
+/**
+ * Makes coaching ranges from the diagrams alone (much faster than the real data).
+ * @returns {Object} Ranges for every letter.
+ */
+function diagramRanges() {
+  return buildLetterRanges(STATIC_LETTERS.map((letter) => ({ letter, features: pointsToFeatures(diagramHand(letter)) })));
+}
+
 /** A pretend page element that remembers its text, classes, attributes, and children. */
 class FakeElement {
   /** @param {string} tag - The tag name, e.g. "div". */
@@ -105,7 +118,6 @@ export function installFakePage() {
  * @returns {Object} The pretend app. app.attempts lists every recorded attempt.
  */
 export function makeFakeApp(extra = {}) {
-  const bends = { thumb: 60, index: 20, middle: 20, ring: 20, pinky: 20 };
   const app = {
     data: { attempts: [], samples: [], bestScores: { easy: 0, medium: 0, hard: 0 } },
     attempts: [],
@@ -115,7 +127,7 @@ export function makeFakeApp(extra = {}) {
     settings: { autoAdvance: true, flipDiagrams: false, challengeDifficulty: 'medium', spellPictureHints: false, keepLearning: false },
     minConfidence: 0.6,
     pool: [1],
-    templates: Object.fromEntries('ABCDEFGHIKLMNOPQRSTUVWXY'.split('').map((letter) => [letter, { letter, bends }])),
+    ranges: diagramRanges(),
     sampleCounts: () => ({}),
     masteredLetters: () => new Set(),
     weakestLetters: () => [],
@@ -136,5 +148,5 @@ export function makeFakeApp(extra = {}) {
   return app;
 }
 
-/** A pretend processed hand (the modes only need it to exist and have bends). */
-export const FAKE_HAND = { bends: { thumb: 60, index: 20, middle: 20, ring: 20, pinky: 20 }, landmarks: [], points: [] };
+/** A pretend processed hand: the S diagram, as if a real hand were making it. */
+export const FAKE_HAND = { points: diagramHand('S'), landmarks: [] };

@@ -23,7 +23,7 @@
 import { startCamera, stopCamera, stopStream, createHandTracker, detectHand, friendlyCameraError } from './camera.js';
 import { normalizeHand, pointsToFeatures, featuresToPoints, shouldMirror } from './landmarks.js';
 import { classify, evaluateUnseenPeople } from './classifier.js';
-import { allFingerBends, buildAllTemplates } from './hints.js';
+import { buildLetterRanges } from './coaching.js';
 import { handFeatures } from './features.js';
 import { loadReferenceHands } from './reference.js';
 import { shouldLearn, addLearnedSample, countLearned } from './learning.js';
@@ -68,7 +68,7 @@ const app = {
   referencePool: [],
   pool: [],
   trustedPool: [],
-  templates: {},
+  ranges: {}, // the normal range of every measurement, per letter (see coaching.js)
   settings: loadSettings(),
   minConfidence: MIN_CONFIDENCE,
   // Remembers whether the last hand seen was mirrored, so Learn mode can
@@ -135,16 +135,16 @@ function toPoolEntry(sample) {
 }
 
 /**
- * Builds the TRUSTED knowledge: the real signers only. This makes the letter
- * templates (for finger hints) and the trusted k-NN pool. The ~6,000
+ * Builds the TRUSTED knowledge: the real signers only. This makes the normal
+ * range of every measurement (for coaching) and the trusted k-NN pool. The ~6,000
  * reference entries are computed once and reused, because that's the slow part.
  * @returns {void}
  */
 function rebuildTrusted() {
   if (app.referencePool.length !== app.reference.length) {
     app.referencePool = app.reference.map(toPoolEntry);
-    // Templates come only from the real signers, never from what was learned from you.
-    app.templates = buildAllTemplates(app.reference);
+    // The ranges come only from the real signers, never from what was learned from you.
+    app.ranges = buildLetterRanges(app.reference);
   }
   app.trustedPool = app.referencePool;
 }
@@ -365,7 +365,7 @@ function learnFrom(hand, targetLetter, lockedLetter) {
   const now = Date.now();
   const sample = { id: makeSampleId(now), letter: targetLetter, features: hand.features, hand: hand.handedness, time: now, source: 'learned' };
   app.data.samples = addLearnedSample(app.data.samples, sample);
-  // Learned samples never change the trusted templates, so only the quick pool rebuild is needed.
+  // Learned samples never change the trusted ranges, so only the quick pool rebuild is needed.
   rebuildPool();
   persist();
   return true;
@@ -410,19 +410,19 @@ function recognize(hand, smoother, nowMs) {
  * Turns MediaPipe's raw detection into everything the modes need.
  * @param {{landmarks:Array, handedness:string}} detection - From detectHand().
  * @param {HTMLVideoElement} video - The webcam video (for its width/height).
- * @returns {Object} The processed hand: landmarks, points, features, vector, bends, etc.
+ * @returns {Object} The processed hand: landmarks, aspectRatio, points, features, vector.
  */
 function buildHand(detection, video) {
   const aspectRatio = video.videoWidth / video.videoHeight;
   const points = normalizeHand(detection.landmarks, { aspectRatio, handedness: detection.handedness });
   return {
     landmarks: detection.landmarks,
+    aspectRatio: aspectRatio,
     handedness: detection.handedness,
     mirrored: shouldMirror(detection.handedness),
     points: points,
     features: pointsToFeatures(points),
     vector: handFeatures(points),
-    bends: allFingerBends(points),
   };
 }
 
@@ -632,11 +632,11 @@ function frameLoop() {
   }
   updateNoHandMessage(hand !== null, nowMs);
 
-  const drawing = modes[currentScreen].onFrame(hand, nowMs);
+  const correction = modes[currentScreen].onFrame(hand, nowMs);
   const overlay = byId('overlay');
   matchCanvasToVideo(overlay, video);
   if (hand) {
-    drawLiveHand(overlay, hand.landmarks, drawing.highlightFinger);
+    drawLiveHand(overlay, hand.landmarks, correction, app.settings.flipDiagrams);
   } else {
     clearCanvas(overlay);
   }

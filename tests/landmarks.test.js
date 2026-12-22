@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toPoints, centerOnWrist, scaleByPalmSize, palmSize, mirrorX, normalizeHand,
-  pointsToFeatures, featuresToPoints, averagePoints, distance3d,
+  pointsToFeatures, featuresToPoints, distance3d,
 } from '../js/landmarks.js';
 import { makeFakeHand } from './helpers/fakeHand.js';
 
@@ -104,12 +104,4 @@ test('pointsToFeatures makes 63 numbers and featuresToPoints turns them back', (
 
 test('pointsToFeatures rounds to 4 decimal places', () => {
   assert.deepEqual(pointsToFeatures([[0.123456, -1.987654, 2]]), [0.1235, -1.9877, 2]);
-});
-
-test('averagePoints returns the point-by-point average, or null for no hands', () => {
-  const handA = new Array(21).fill(null).map(() => [0, 0, 0]);
-  const handB = new Array(21).fill(null).map(() => [2, 4, -6]);
-  const average = averagePoints([handA, handB]);
-  assert.deepEqual(average[5], [1, 2, -3]);
-  assert.equal(averagePoints([]), null);
 });

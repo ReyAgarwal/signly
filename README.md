@@ -91,13 +91,14 @@ The tests use Node's built-in test runner, so there's nothing to install.
 node --test          # or: npm test
 ```
 
-None of the tests in `tests/` need a camera, because `tests/helpers/fakeHand.js` builds pretend hands with exact finger bends.
+None of the tests in `tests/` need a camera, because the helpers in `tests/helpers/` build pretend hands.
 
 | Test file | What it checks |
 |-----------|----------------|
 | `landmarks.test.js` | Normalization: the wrist moves to the origin, palm size scales to 1, left hands get mirrored, the aspect-ratio fix works, and moving or resizing a hand doesn't change its features |
 | `classifier.test.js` | k-NN distances, nearest neighbors, voting and tie-breaks, confidence, the hold-out split, and the confusion list |
-| `hints.test.js` | Joint and finger bends, letter templates, which finger to fix, and how the hint is worded |
+| `bends.test.js` | Joint and finger bends |
+| `coaching.test.js` | The advice: 31 mix-ups each get the right correction, hands the camera can't see well get different advice, and the coach admits when it isn't sure |
 | `smoothing.test.js` | Majority vote, hold-to-lock timing, one lock per hold, and double letters |
 | `games-progress-storage.test.js` | Challenge scoring and difficulty levels, progress statistics, saving, loading, import, and export |
 | `phrase.test.js` | Turning typed text into letters for Spell |
@@ -125,7 +126,11 @@ js/
   camera.js                 Webcam, MediaPipe Hand Landmarker, and friendly camera errors
   landmarks.js              Normalization: center on the wrist, scale by palm size, mirror left hands
   classifier.js             k-nearest neighbors, plus the accuracy test and confusion matrix
-  hints.js                  Finger angles, letter templates, and "curl your index finger" hints
+  bends.js                  Joint and finger angles
+  measure.js                Everything a tutor would look at: bends, thumb, gaps, crossing, direction
+  coachRules.js             Tables of advice: what matters for each letter, and the fix for each mix-up
+  coaching.js               Picks the one thing to tell the user
+  liveCoach.js              Keeps the advice steady on the Learn and Spell screens
   smoothing.js              Majority vote and hold-for-half-a-second to lock in a letter
   features.js               The 86 numbers k-NN compares (shape, direction, bends, thumb, crossing)
   reference.js              Loads the real-signer data (data/reference-hands.json)
@@ -134,7 +139,7 @@ js/
   handPoses.js              Diagram recipes: finger bends, thumb, and hand angle for each letter
   handModel.js              Turns a recipe into a 3D hand (21 points) using rotations
   diagram.js                Draws the 3D hand as an SVG picture, with finger colors
-  draw.js                   Draws the live hand skeleton over the video, with the red finger
+  draw.js                   Draws the live hand skeleton over the video, with what to fix in red (or an arrow)
   games.js                  Challenge rules: word list, difficulty levels, timer, scoring
   drill.js                  Practice sets: repeated letters, look-alike groups, the summary
   quiz.js                   Reading quiz questions (four choices, mostly look-alikes)
@@ -161,7 +166,7 @@ vendor/mediapipe/           MediaPipe library files (Apache-2.0, unchanged)
 models/                     Hand-tracking model
 ```
 
-If you want to understand how recognition works, read `landmarks.js`, `classifier.js`, `smoothing.js`, and `hints.js` in that order. `docs/HOW_IT_WORKS.md` walks through each one.
+If you want to understand how recognition works, read `landmarks.js`, `classifier.js`, `smoothing.js`, and `coaching.js` in that order. `docs/HOW_IT_WORKS.md` walks through each one.
 
 ## Privacy
 

@@ -137,13 +137,13 @@ export class LetterSmoother {
   }
 }
 
-/** How many recent frames vote on which finger hint to show. */
+/** How many recent frames vote on which correction to show. */
 export const DEFAULT_HINT_WINDOW = 12;
 
 /**
- * Keeps finger hints steady. Each frame might suggest a different finger
- * to fix, so we show whichever suggestion won the most recent frames
- * (the same majority-vote idea as LetterSmoother).
+ * Keeps the coach's advice steady. Each frame might suggest a different fix, so we
+ * show whichever one won the most recent frames (the same majority-vote idea as
+ * LetterSmoother).
  */
 export class HintSmoother {
   /**
@@ -156,29 +156,26 @@ export class HintSmoother {
   }
 
   /**
-   * Forgets all recent hints.
+   * Forgets all recent advice.
    * @returns {void}
    */
   reset() {
-    this.recentHints = [];
+    this.recent = [];
   }
 
   /**
-   * Adds this frame's hint and returns the steady one.
-   * @param {{finger:string, action:string}|null} fix - This frame's suggestion (from findFingerToFix).
-   * @returns {{finger:string, action:string}|null} The suggestion that won the vote.
+   * Adds this frame's correction and returns the steady one.
+   * @param {{message:string}|null} correction - This frame's suggestion (from coaching.js).
+   * @returns {Object|null} The correction that won the vote.
    */
-  update(fix) {
-    // Store each hint as text like "index|curl" so identical hints can be counted.
-    this.recentHints.push(fix ? fix.finger + '|' + fix.action : null);
-    if (this.recentHints.length > this.windowSize) {
-      this.recentHints.shift();
+  update(correction) {
+    this.recent.push(correction);
+    if (this.recent.length > this.windowSize) {
+      this.recent.shift();
     }
-    const winner = majorityVote(this.recentHints).label;
-    if (!winner) {
-      return null;
-    }
-    const [finger, action] = winner.split('|');
-    return { finger, action };
+    // Two corrections are "the same" if they say the same thing.
+    const winner = majorityVote(this.recent.map((one) => one?.message ?? null)).label;
+    // Return the newest one with that message.
+    return this.recent.findLast((one) => (one?.message ?? null) === winner) ?? null;
   }
 }

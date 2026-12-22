@@ -7,15 +7,15 @@
  *   1. phrase.js turns the text into letters ("Hi you" -> H I · Y O U).
  *   2. For each letter, we show its diagram, tip, and "watch out" note.
  *   3. The camera checks your sign (k-NN + smoothing, like Learn mode) and
- *      gives finger hints. Sign it correctly and it moves to the next letter.
+ *      says what to fix. Sign it correctly and it moves to the next letter.
  *   4. J and Z need movement, which the coach can't check yet, so they get
  *      written instructions and you press Skip when you've practiced them.
  */
 
 import { LETTER_MIXUPS } from '../letters.js';
 import { parsePhrase } from '../phrase.js';
-import { LetterSmoother, HintSmoother } from '../smoothing.js';
-import { findFingerToFix, hintMessage } from '../hints.js';
+import { LetterSmoother } from '../smoothing.js';
+import { createLiveCoach } from '../liveCoach.js';
 import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
 import { byId, makeElement, setMeter, showSuccessBurst, formatPercent, renderSteps } from '../ui.js';
 
@@ -35,7 +35,7 @@ const WRONG_MESSAGE_MS = 1500;
  */
 export function createSpellMode(app) {
   const smoother = new LetterSmoother();
-  const hints = new HintSmoother();
+  const coach = createLiveCoach(app);
   let steps = [];
   let progress = []; // one entry per step: 'todo', 'done', or 'skipped'
   let position = 0;
@@ -79,16 +79,19 @@ export function createSpellMode(app) {
 
   /**
    * Draws the diagram for the current letter, only if something changed.
-   * @param {string|null} highlightFinger - Finger to draw in red, or null.
+   * @param {Object|null} correction - What to fix (see coaching.js), or null.
    * @returns {void}
    */
-  function showDiagram(highlightFinger) {
+  function showDiagram(correction) {
     // J and Z have their own diagrams, with an arrow showing the movement.
     const letter = steps[position].letter;
-    const key = [letter, highlightFinger, app.settings.flipDiagrams, turn.yaw, turn.pitch].join('|');
+    const flipX = app.settings.flipDiagrams;
+    const key = [letter, correction?.fingers, correction?.arrow, flipX, turn.yaw, turn.pitch].join('|');
     if (key !== shownDiagramKey) {
       shownDiagramKey = key;
-      renderHandDiagram(diagram, letter, { flipX: app.settings.flipDiagrams, highlightFinger, turn });
+      renderHandDiagram(diagram, letter, {
+        flipX, turn, highlightFingers: correction?.fingers, arrow: correction?.arrow,
+      });
     }
   }
 
@@ -162,7 +165,7 @@ export function createSpellMode(app) {
     // Going back to a letter means practicing it again.
     progress[position] = 'todo';
     smoother.reset();
-    hints.reset();
+    coach.reset();
     // Without this pause, the shape the hand is already holding could lock in right away.
     getReadyUntilMs = performance.now() + GET_READY_MS;
     setMeter(byId('spell-hold-bar'), 0);
@@ -349,16 +352,15 @@ export function createSpellMode(app) {
      * Called for every video frame.
      * @param {Object|null} hand - The processed hand, or null if none is visible.
      * @param {number} nowMs - performance.now() time of this frame.
-     * @returns {{highlightFinger:string|null}} The finger to draw in red.
+     * @returns {Object|null} The correction to draw on the video, or null.
      */
     onFrame(hand, nowMs) {
       if (steps.length === 0 || finished || waitingToAdvance) {
-        return { highlightFinger: null };
+        return null;
       }
       const step = steps[position];
-      const template = app.templates[step.letter];
-      if (step.kind === 'motion' || !template) {
-        return { highlightFinger: null };
+      if (step.kind === 'motion' || !app.ranges[step.letter]) {
+        return null;
       }
 
       // During the get-ready pause we keep clearing the smoother, so nothing can lock in.
@@ -372,7 +374,7 @@ export function createSpellMode(app) {
         seeingText.textContent = '';
         setLiveHint('Show your hand to the camera.', '', nowMs);
         showDiagram(null);
-        return { highlightFinger: null };
+        return null;
       }
       seeingText.textContent = 'I see: ' + guess.letter + ' (' + formatPercent(guess.confidence) + ' confident)';
 
@@ -380,23 +382,22 @@ export function createSpellMode(app) {
         handleLock(smooth.lockedLetter, hand);
         if (waitingToAdvance) {
           showDiagram(null);
-          return { highlightFinger: null };
+          return null;
         }
       }
 
       if (guess.letter === step.letter && guess.confidence >= app.minConfidence) {
-        hints.reset();
+        coach.reset();
         setLiveHint('Looks like ' + step.letter + '! Hold it steady...', 'good', nowMs);
         showDiagram(null);
-        return { highlightFinger: null };
+        return null;
       }
 
-      // Otherwise compare finger bends with the real signers' template and coach one finger.
-      const fix = hints.update(findFingerToFix(hand.bends, template.bends));
-      setLiveHint(hintMessage(fix), 'fix', nowMs);
-      const highlightFinger = fix ? fix.finger : null;
-      showDiagram(highlightFinger);
-      return { highlightFinger };
+      // Otherwise say the one thing to fix, and show it on the diagram and the video.
+      const advice = coach.advise(hand, step.letter, guess);
+      setLiveHint(advice.text, advice.kind, nowMs);
+      showDiagram(advice.correction);
+      return advice.correction;
     },
   };
 }

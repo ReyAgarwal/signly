@@ -20,7 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { parseReferenceFile } from '../js/reference.js';
 import { featuresToPoints, normalizeHand } from '../js/landmarks.js';
-import { allFingerBends } from '../js/hints.js';
+import { allFingerBends } from '../js/bends.js';
 import { handFeatures } from '../js/features.js';
 import { classify } from '../js/classifier.js';
 import { buildHand, buildFinger, buildThumb, PALM, BONE_LENGTHS } from '../js/handModel.js';
