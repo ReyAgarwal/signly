@@ -34,7 +34,7 @@ It grades the 24 letters you hold still. J and Z are drawn in the air, so they h
 1. **MediaPipe** (made by Google) finds 21 points on your hand.
 2. **We turn the points into 86 numbers** that don't depend on where your hand is or how big it is.
 3. **k-nearest neighbors**, which we wrote ourselves, compares those numbers with about 6,000 hands of real people signing. The closest ones vote on the letter.
-4. **The coach** measures your bends, thumb, spacing, and direction, compares them with real signers, and picks the one thing to fix first.
+4. **The coach** measures your bends, thumb, spacing, and direction, compares them with real signers, and shows every finger that's clearly off in red, with the most important fix first.
 
 Signly checks you against real signers, so it can't pick up a wrong handshape from you. It's plain HTML, CSS, and JavaScript, with no frameworks and no build step.
 
@@ -49,7 +49,8 @@ To test it fairly, we hide all of one group's signs, try to recognize them using
 | Confident but wrong | 9.4% |
 | Correct signs it doesn't accept | 28.0% |
 | Random hand poses it accepts as a letter | 11.9% |
-| Names the right thing to fix, for the 15 most common mix-ups | 87% |
+| Names the right thing to fix, for the 15 most common mix-ups | 86% |
+| Marks both fingers, when two are wrong | 78% |
 
 **The limits:** this is one still photo per sign, not live video, and we haven't tested it with real learners yet. The hardest letters are P (46%), R (59%), and X (61%). An ASL teacher hasn't reviewed it yet. `npm run evaluate` reruns the accuracy numbers, and [docs/RESULTS.md](docs/RESULTS.md) has every number, how to check it, and what it doesn't prove.
 

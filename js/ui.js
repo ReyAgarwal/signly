@@ -243,7 +243,7 @@ export function renderHomeArt(flipX = false) {
     hero.append(card);
   }
   byId('how-copy').replaceChildren(createHandDiagram('B', { flipX }));
-  byId('how-fix').replaceChildren(createHandDiagram('B', { flipX, highlightFingers: ['ring'] }));
+  byId('how-fix').replaceChildren(createHandDiagram('B', { flipX, highlightFingers: ['ring', 'pinky'] }));
 }
 
 /**
@@ -323,7 +323,7 @@ export function renderFingerLegends() {
     const entries = LEGEND_FINGERS.map(([finger, name]) => [DIAGRAM_COLORS[finger], name]);
     // Red only means something where the coach checks you (Learn, Spell).
     if (legend.dataset.fingerLegend !== 'fingers-only') {
-      entries.push([DIAGRAM_COLORS.highlight3d, 'Fix this one']);
+      entries.push([DIAGRAM_COLORS.highlight3d, 'Fix this']);
     }
     for (const [color, name] of entries) {
       const item = makeElement('span', 'legend-item');

@@ -327,7 +327,7 @@ Spell game, nothing can lock for 1.5 seconds. Otherwise the shape you were
 
 ## Step 5: Coaching (measure.js, coachRules.js, coaching.js)
 
-**Goal:** tell the learner the *one thing* that's wrong, like a tutor would.
+**Goal:** tell the learner what's wrong, most important first, like a tutor would.
 
 k-NN can say "that's an S, not an A," but it can't say *why*. So the coach takes
 separate measurements that a person would understand.
@@ -337,7 +337,7 @@ separate measurements that a person would understand.
 | `bends.js` | Measures how bent a joint is |
 | `measure.js` | Measures everything a tutor would look at (bends, thumb, gaps, crossing, direction) |
 | `coachRules.js` | Tables of advice: what matters for each letter, and the fix for each mix-up |
-| `coaching.js` | Decides which one piece of advice to give |
+| `coaching.js` | Decides what advice to give |
 | `liveCoach.js` | Keeps the advice steady on screen |
 
 ### Measuring how bent a joint is
@@ -407,7 +407,7 @@ A severity of 1 means "off by as much as real signers differ from each other." W
 stay quiet below 1. This is fair because letters where real signers vary a lot
 automatically get wider limits.
 
-### Choosing the one thing to say
+### Choosing the most important fix
 
 `findCorrection` goes through these in order and stops at the first answer:
 
@@ -435,8 +435,36 @@ In M, N, and T the thumb is hidden, so MediaPipe is guessing where it is. For
 those, the coach says "I can't see a tucked thumb well, so check yours" and
 nothing turns red.
 
-To stop the advice from jumping around, the screen shows whichever advice won a
-**majority vote over the last 0.4 seconds**, the same trick as smoothing.
+### More than one mistake
+
+`findCorrections` starts with the most important fix, then adds every other finger that's
+clearly off. They all turn red together. Its rules:
+
+- **One instruction per finger.** If your index finger is curled, your thumb can't touch its tip either,
+  but straightening the finger often fixes both.
+- **Some fixes come alone:** a hand out of the picture, an open hand where a fist belongs, or a hand
+  pointing the wrong way. The camera sees the fingers badly then, so naming more would be guessing.
+- **Same problem, same sentence:** "Straighten your index and ring fingers."
+- **At most three sentences**, and a finger is only red if a sentence mentions it.
+
+**When the range is too wide to help.** Real signers' pinkies in a V bend anywhere from 48° to 158°. A pinky
+sticking straight up (0°) is only 0.43 widths outside that, so the coach used to say nothing. Now it also asks:
+do real signers *ever* do that? Only 7% hold it straight, so it's wrong. The limit is 1 in 8. The thumb gets the same
+kind of check: out to the side, or in across the palm?
+
+**How we chose, and what it costs.** We took real signers' correct hands and swapped in two wrong fingers, so we
+knew the right answer:
+
+| Limit | Both wrong fingers red | An innocent finger red | Blames a correct sign that k-NN misread |
+|---|---|---|---|
+| 1 in 10 | 74% | 11% | 72% |
+| **1 in 8 (ours)** | **78%** | **12%** | **73%** |
+| 0.15 (about 1 in 7) | 80% | 12% | 73% |
+
+Showing only the top fix, it could never mark both. We stopped at 1 in 8 because a looser limit helps less and less.
+
+To stop the advice from jumping around, each fix needs votes from the **last 0.4 seconds**: half the pictures to
+appear, and a quarter to stay. The gap between those keeps a borderline finger from flickering.
 
 ### Choosing the pair fixes
 
@@ -453,14 +481,15 @@ part it blames. The signer being tested is always left out of the ranges.
 
 | | Old hint (bends only) | New coach |
 |---|---|---|
-| Blames the right part, average of the 15 most common mix-ups | 36% | **87%** |
+| Blames the right part, average of the 15 most common mix-ups | 36% | **86%** |
 | R made as a U | 0% | 90% |
 | A made as a T | 8% | 84% |
-| Blames something when a real signer was right but k-NN misread the sign | 85% | 68% |
-| Has nothing to say about a wrong letter (all 552 combinations) | not measured | 4.9% |
+| Blames something when a real signer was right but k-NN misread the sign | 85% | 73% |
+| Has nothing to say about a wrong letter (all 552 combinations) | not measured | 3.9% |
+| Two wrong fingers: marks both | not measured | 78% |
 
 **Limits, honestly:** We chose which measurement goes with each pair by looking at this same
-data, so the 87% is a little generous. These are correct signs of other letters, not
+data, so the 86% is a little generous. The hands with two mistakes are put together by a program, not signed by a person. These are correct signs of other letters, not
 real beginner mistakes. And the last row is still high: when k-NN misreads a good sign,
 the coach often blames something. Testing with real beginners comes next.
 

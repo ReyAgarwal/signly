@@ -54,7 +54,7 @@ test('before the user does anything, the hint is neutral, not an error', (t) => 
 test('a correction is marked "fix" and a correct sign is marked "good"', (t) => {
   const { find, sign } = openLearn(t);
   sign('S', 500);
-  assert.equal(find('learn-hint').className, 'hint fix');
+  assert.match(find('learn-hint').className, /^hint fix/); // "hint fix list" when there are several fixes
   sign('A', 500);
   assert.equal(find('learn-hint').className, 'hint good');
   sign(null, 300);

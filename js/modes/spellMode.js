@@ -68,7 +68,7 @@ export function createSpellMode(app) {
   /**
    * Shows a message in the hint area.
    * @param {string} text - The message.
-   * @param {''|'fix'|'good'} kind - '' = neutral, 'fix' = something to change (red),
+   * @param {string} kind - '' = neutral, 'fix' = something to change (red), 'fix list' = several things,
    *   'good' = it looks right (green).
    * @returns {void}
    */
@@ -453,7 +453,7 @@ export function createSpellMode(app) {
         return null;
       }
 
-      // Otherwise say the one thing to fix, and show it on the diagram and the video.
+      // Otherwise say what to fix, and show it on the diagram and the video.
       const advice = coach.advise(hand, step.letter, guess, nowMs);
       setLiveHint(advice.text, advice.kind, nowMs);
       showDiagram(advice.correction);

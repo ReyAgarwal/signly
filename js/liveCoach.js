@@ -8,7 +8,7 @@
 import { MIN_CONFIDENCE } from './classifier.js';
 import { MISS_CONFIDENCE } from './progress.js';
 import { HintSmoother } from './smoothing.js';
-import { findCorrection, correctionMessage } from './coaching.js';
+import { findCorrections, keepCompatible, describeCorrections, correctionMessage } from './coaching.js';
 
 /**
  * Describes what the coach sees, for the small line under the hint.
@@ -42,19 +42,22 @@ export function createLiveCoach(app) {
      * @param {string} target - The letter the user is trying to make.
      * @param {{letter:string, confidence:number}} guess - What k-NN sees.
      * @param {number} nowMs - The current time.
-     * @returns {{text:string, kind:''|'fix', correction:Object|null}}
-     *   text = the sentence, kind = how the hint should look, correction = what to draw.
+     * @returns {{text:string, kind:string, correction:Object}}
+     *   text = what to fix (one fix on each line), kind = how the hint should look
+     *   ("fix" = red, "list" = smaller, so several lines fit), correction = what to draw.
      */
     advise(hand, target, guess, nowMs) {
       // A guess with few votes isn't a real sighting of that letter, so don't use it.
       const seen = guess.confidence >= MIN_CONFIDENCE ? guess.letter : null;
-      const correction = steadyHint.update(
-        findCorrection(hand, target, seen, app.ranges, guess.confidence >= MISS_CONFIDENCE), nowMs,
+      const steady = steadyHint.update(
+        findCorrections(hand, target, seen, app.ranges, guess.confidence >= MISS_CONFIDENCE), nowMs,
       );
+      // Fixes from different moments can clash, so check again that they make sense together.
+      const correction = describeCorrections(keepCompatible(steady));
       return {
-        text: correctionMessage(correction, target, seen),
+        text: correctionMessage(correction.sentences, target, seen),
         // Red means "this is wrong." If the coach isn't sure, the hint stays neutral.
-        kind: correction?.sure ? 'fix' : '',
+        kind: (correction.sure ? 'fix' : '') + (correction.sentences.length > 1 ? ' list' : ''),
         correction,
       };
     },

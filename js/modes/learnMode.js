@@ -79,7 +79,7 @@ export function createLearnMode(app) {
   /**
    * Shows a message in the hint area.
    * @param {string} text - The message.
-   * @param {''|'fix'|'good'} kind - '' = neutral, 'fix' = something to change (red),
+   * @param {string} kind - '' = neutral, 'fix' = something to change (red), 'fix list' = several things,
    *   'good' = it looks right (green).
    * @returns {void}
    */
@@ -664,7 +664,7 @@ export function createLearnMode(app) {
         return null;
       }
 
-      // Otherwise say the one thing to fix, and show it on the diagram and the video.
+      // Otherwise say what to fix, and show it on the diagram and the video.
       const advice = coach.advise(hand, targetLetter, guess, nowMs);
       setHint(advice.text, advice.kind);
       showDiagram(advice.correction);

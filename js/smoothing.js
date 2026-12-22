@@ -154,10 +154,15 @@ export class LetterSmoother {
 /** How far back the vote on which correction to show looks, in milliseconds. */
 export const DEFAULT_HINT_WINDOW_MS = 400;
 
+/** A new fix appears when it's in at least this share of the recent frames... */
+const APPEAR_SHARE = 0.5;
+
+/** ...and stays until it's in fewer than this share. The gap stops a borderline finger from flickering. */
+const STAY_SHARE = 0.25;
+
 /**
- * Keeps the coach's advice steady. Each frame might suggest a different fix, so we
- * show whichever one won the last 0.4 seconds (the same majority-vote idea as
- * LetterSmoother).
+ * Keeps the coach's advice steady. Each frame might suggest different fixes, so each fix
+ * needs enough votes from the last 0.4 seconds (the same idea as LetterSmoother).
  */
 export class HintSmoother {
   /**
@@ -175,20 +180,35 @@ export class HintSmoother {
    */
   reset() {
     this.recent = [];
+    /** The messages on screen now, in order. */
+    this.shown = [];
   }
 
   /**
-   * Adds this frame's correction and returns the steady one.
-   * @param {{message:string}|null} correction - This frame's suggestion (from coaching.js).
+   * Adds this frame's corrections and returns the steady ones.
+   * @param {Array<{message:string}>} corrections - This frame's suggestions (from coaching.js), most important first.
    * @param {number} nowMs - The current time.
-   * @returns {Object|null} The correction that won the vote.
+   * @returns {Object[]} The corrections to show. Ones already on screen keep their place, so lines don't swap.
    */
-  update(correction, nowMs) {
-    remember(this.recent, correction, nowMs, this.windowMs);
-    const recent = this.recent.map((one) => one.value);
-    // Two corrections are "the same" if they say the same thing.
-    const winner = majorityVote(recent.map((one) => one?.message ?? null)).label;
-    // Return the newest one with that message.
-    return recent.findLast((one) => (one?.message ?? null) === winner) ?? null;
+  update(corrections, nowMs) {
+    remember(this.recent, corrections, nowMs, this.windowMs);
+    const frames = this.recent.map((one) => one.value);
+    // Two corrections are "the same" if they say the same thing. Keep the newest one with each message.
+    const newest = new Map(frames.flat().map((one) => [one.message, one]));
+    const votes = (message) => frames.filter((frame) => frame.some((one) => one.message === message)).length;
+
+    let steady = [...newest.keys()].filter((message) => (
+      votes(message) / frames.length >= (this.shown.includes(message) ? STAY_SHARE : APPEAR_SHARE)
+    ));
+    if (steady.length === 0) {
+      // The advice keeps changing. Show whichever top fix came up most, unless that's "nothing."
+      const winner = majorityVote(frames.map((frame) => frame[0]?.message ?? null)).label;
+      steady = winner === null ? [] : [winner];
+    }
+
+    const kept = this.shown.filter((message) => steady.includes(message));
+    const added = steady.filter((message) => !kept.includes(message)).sort((first, second) => votes(second) - votes(first));
+    this.shown = [...kept, ...added];
+    return this.shown.map((message) => newest.get(message));
   }
 }

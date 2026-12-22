@@ -18,24 +18,46 @@
 const FINGER_WORDS = { index: 'index finger', middle: 'middle finger', ring: 'ring finger', pinky: 'pinky' };
 
 /**
+ * Names one finger or several, for the middle of a sentence.
+ * @param {string[]} fingers - For example ["index", "ring"].
+ * @returns {string} For example "index finger", or "index, middle, and ring fingers".
+ */
+function nameFingers(fingers) {
+  if (fingers.length === 1) {
+    return FINGER_WORDS[fingers[0]];
+  }
+  const last = fingers.at(-1);
+  const others = fingers.slice(0, -1).join(', ');
+  return others + (fingers.length > 2 ? ', and ' : ' and ') + last + ' fingers';
+}
+
+/** What to say about each bend problem. It works for one finger or several, so they can share a sentence. */
+export const BEND_MESSAGES = {
+  'knuckle-too-straight': (fingers) => 'Fold your ' + nameFingers(fingers) + ' down at the big knuckle.',
+  'knuckle-too-bent': (fingers) => 'Lift your ' + nameFingers(fingers) + ' up at the big knuckle.',
+  'too-straight': (fingers) => 'Curl your ' + nameFingers(fingers) + ' more.',
+  'too-curled': (fingers) => 'Straighten your ' + nameFingers(fingers) + '.',
+};
+
+/**
  * Makes the four messages about one finger's bend.
  * @param {string} finger - "index", "middle", "ring", or "pinky".
  * @returns {Object<string, Object>} Two entries for MEASURE_INFO.
  */
 function bendInfo(finger) {
-  const name = FINGER_WORDS[finger];
+  const say = (problem) => ({ problem, message: BEND_MESSAGES[problem]([finger]) });
   return {
     ['knuckle_' + finger]: {
       part: finger,
       fingers: [finger],
-      low: { problem: 'knuckle-too-straight', message: 'Fold your ' + name + ' down at the big knuckle.' },
-      high: { problem: 'knuckle-too-bent', message: 'Lift your ' + name + ' up at the big knuckle.' },
+      low: say('knuckle-too-straight'),
+      high: say('knuckle-too-bent'),
     },
     ['hook_' + finger]: {
       part: finger,
       fingers: [finger],
-      low: { problem: 'too-straight', message: 'Curl your ' + name + ' more.' },
-      high: { problem: 'too-curled', message: 'Straighten your ' + name + '.' },
+      low: say('too-straight'),
+      high: say('too-curled'),
     },
   };
 }

@@ -12,7 +12,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseReferenceFile } from '../js/reference.js';
 import {
-  buildLetterRanges, findCorrection, correctionMessage, outsideRange, findViewProblem, findWorstProblem,
+  buildLetterRanges, findCorrection, findCorrections, keepCompatible, describeCorrections,
+  correctionMessage, outsideRange, findViewProblem, findProblems,
 } from '../js/coaching.js';
 import { MEASURE_INFO, LETTER_CHECKS, PAIR_FIXES } from '../js/coachRules.js';
 import { measureHand } from '../js/measure.js';
@@ -154,9 +155,9 @@ test('a hand that is cut off or far away gets advice about the picture, not a fi
 });
 
 test('when nothing measurable is wrong, the coach says so instead of guessing', () => {
-  assert.match(correctionMessage(null, 'M', 'N'), /can't tell your M from an N/);
-  assert.match(correctionMessage(null, 'P', 'T'), /from a T/);
-  assert.match(correctionMessage(null, 'M', null), /Close/);
+  assert.match(correctionMessage([], 'M', 'N'), /can't tell your M from an N/);
+  assert.match(correctionMessage([], 'P', 'T'), /from a T/);
+  assert.match(correctionMessage([], 'M', null), /Close/);
 });
 
 test('outsideRange is 0 inside the range and counts range-widths outside it', () => {
@@ -172,8 +173,8 @@ test('a finger is not blamed for being off by less than real signers differ from
   const pretend = Object.fromEntries(Object.entries(hand).map(([name, value]) => [name, { low: value - 1, middle: value, high: value + 1 }]));
   const measure = LETTER_CHECKS.B.map((check) => check.measure ?? check).find((name) => name.startsWith('hook_'));
   const rangeEndingBelow = (widths) => ({ low: hand[measure] - 10 * (widths + 1), middle: 0, high: hand[measure] - 10 * widths });
-  assert.equal(findWorstProblem(hand, 'B', { B: { ...pretend, [measure]: rangeEndingBelow(0.9) } }), null);
-  assert.notEqual(findWorstProblem(hand, 'B', { B: { ...pretend, [measure]: rangeEndingBelow(1.1) } }), null);
+  assert.equal(findProblems(hand, 'B', { B: { ...pretend, [measure]: rangeEndingBelow(0.9) } }).length, 0);
+  assert.equal(findProblems(hand, 'B', { B: { ...pretend, [measure]: rangeEndingBelow(1.1) } }).length, 1);
 });
 
 test('the coach is never mostly silent about a letter it clearly sees is wrong', () => {
@@ -191,13 +192,87 @@ test('the coach is never mostly silent about a letter it clearly sees is wrong',
   assert.deepEqual(silent, []);
 });
 
-test('the worst problem wins, and only one is returned', () => {
+test('the worst problem comes first', () => {
   // A B with a slightly bent index and a completely curled pinky.
   const fingers = {
     ...LETTER_POSES.B.fingers, index: { spread: -2, flex: [15, 20, 15] }, pinky: { spread: 5, flex: [75, 85, 45] },
   };
-  const correction = findWorstProblem(measureHand(diagramHand('B', { fingers })), 'B', ranges);
+  const [correction] = findProblems(measureHand(diagramHand('B', { fingers })), 'B', ranges);
   assert.equal(correction.part, 'pinky');
+});
+
+/** A finger curled into the palm, as in a fist. */
+const CURLED = { spread: 0, flex: [75, 85, 45] };
+
+/**
+ * What the coach shows for a letter when some of the fingers are wrong.
+ * @param {string} letter - The letter wanted.
+ * @param {Object} wrongFingers - The poses to change, e.g. { ring: CURLED }.
+ * @returns {{sentences:string[], fingers:string[], arrow:string|null, sure:boolean}} See describeCorrections.
+ */
+function shownFor(letter, wrongFingers) {
+  const fingers = { ...LETTER_POSES[letter].fingers, ...wrongFingers };
+  return describeCorrections(findCorrections({ points: diagramHand(letter, { fingers }) }, letter, null, ranges));
+}
+
+test('two wrong fingers are both red, and share one sentence', () => {
+  const shown = shownFor('B', { index: CURLED, ring: CURLED });
+  assert.deepEqual([...shown.fingers].sort(), ['index', 'ring']);
+  assert.deepEqual(shown.sentences, ['Straighten your index and ring fingers.']);
+});
+
+test('different mistakes get their own numbered lines, and every red finger is mentioned', () => {
+  // A V with the middle finger curled and the pinky up.
+  const shown = shownFor('V', { middle: CURLED, pinky: { spread: 8, flex: [0, 0, 0] } });
+  assert.deepEqual([...shown.fingers].sort(), ['middle', 'pinky']);
+  assert.equal(shown.sentences.length, 2);
+  for (const finger of shown.fingers) {
+    assert.ok(shown.sentences.some((sentence) => sentence.includes(finger)), finger);
+  }
+  assert.match(correctionMessage(shown.sentences, 'V', null), /^1\. .+\n2\. .+$/);
+});
+
+test('a finger that almost no real signer holds that way is wrong, even where real signers vary a lot', () => {
+  const shown = shownFor('V', { pinky: { spread: 8, flex: [0, 0, 0] } });
+  assert.deepEqual(shown.fingers, ['pinky']);
+  assert.match(shown.sentences[0], /curl your pinky/i);
+});
+
+test('a thumb folded across the palm is wrong in L and Y, along with the fingers', () => {
+  const thumb = LETTER_POSES.B.thumb;
+  for (const letter of ['L', 'Y']) {
+    const points = diagramHand(letter, { fingers: LETTER_POSES.B.fingers, thumb });
+    const shown = describeCorrections(findCorrections({ points }, letter, 'B', ranges, true));
+    assert.ok(shown.fingers.includes('thumb') && shown.fingers.includes('ring'), letter + ': ' + shown.fingers);
+  }
+});
+
+test('a curled index finger is told to straighten, not to point up', () => {
+  const shown = shownFor('U', { index: CURLED, ring: { spread: 3, flex: [0, 0, 0] } });
+  assert.deepEqual([...shown.fingers].sort(), ['index', 'ring']);
+  assert.equal(shown.arrow, null);
+});
+
+test('one wrong finger still turns only that finger red', () => {
+  assert.deepEqual(shownFor('B', { ring: CURLED }).fingers, ['ring']);
+});
+
+test('no finger gets two instructions, and turning the hand always comes on its own', () => {
+  const fix = (part, fingers) => ({ part, fingers, problem: part, message: part, arrow: null, sure: true });
+  const thumbTouch = fix('thumb', ['thumb', 'index']);
+  const index = fix('index', ['index']);
+  const pinky = fix('pinky', ['pinky']);
+  const turn = fix('direction', []);
+  assert.deepEqual(keepCompatible([index, thumbTouch, pinky]), [index, pinky]);
+  assert.deepEqual(keepCompatible([turn, index, pinky]), [turn]);
+  assert.deepEqual(keepCompatible([index, turn, pinky]), [index, pinky]);
+});
+
+test('there are never more than three sentences, and a finger without a sentence is not red', () => {
+  const parts = ['thumb', 'index', 'middle', 'ring'];
+  const shown = describeCorrections(parts.map((part) => ({ part, fingers: [part], problem: part, message: 'Move your ' + part + '.', arrow: null, sure: true })));
+  assert.equal(shown.sentences.length, 3);
+  assert.deepEqual(shown.fingers, ['thumb', 'index', 'middle']);
 });
 
 test('every rule uses a real measurement and a letter the coach knows', () => {

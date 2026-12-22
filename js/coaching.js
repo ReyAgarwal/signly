@@ -1,7 +1,7 @@
 /**
  * coaching.js
  * -----------
- * Decides the ONE thing to tell the user to fix. This is the heart of Signly.
+ * Decides what to tell the user to fix, most important first. This is the heart of Signly.
  *
  * How it works:
  *   1. BEFORE ANYONE SIGNS: measure all ~6,000 real signers' hands (measure.js) and
@@ -17,13 +17,15 @@
  *   5. STILL NOTHING, BUT IT'S CLEARLY ANOTHER LETTER? Compare the hand with a typical hand
  *      of both letters, and name the biggest difference.
  *   6. NOTHING AT ALL? Say so honestly instead of making something up.
+ *   7. IS ANYTHING ELSE WRONG TOO? Steps 2 to 6 find the most important fix. Then add every other
+ *      finger that's clearly outside the real signers' range, so they all turn red together.
  *
  * Pure logic, so it can be unit tested in Node.
  */
 
 import { WRIST, MIDDLE_KNUCKLE, featuresToPoints, distance3d } from './landmarks.js';
-import { measureHand } from './measure.js';
-import { MEASURE_INFO, LETTER_CHECKS, PAIR_FIXES, HIDDEN_THUMB_LETTERS, FIST_LETTERS } from './coachRules.js';
+import { LONG_FINGERS, measureHand } from './measure.js';
+import { BEND_MESSAGES, MEASURE_INFO, LETTER_CHECKS, PAIR_FIXES, HIDDEN_THUMB_LETTERS, FIST_LETTERS } from './coachRules.js';
 
 /** A letter's range goes from the 10th to the 90th percentile, so one odd sample can't stretch it. */
 const RANGE_EDGE = 0.1;
@@ -49,6 +51,19 @@ const FACES_CAMERA = 0.5;
 
 // ---------- Learning the normal ranges from the real signers ----------
 
+/** A finger whose joints bend less than this in total (degrees) counts as straight. */
+const STRAIGHT_FINGER = 60;
+
+/**
+ * Checks whether a finger is (nearly) straight.
+ * @param {Object<string, number>} hand - The user's measurements.
+ * @param {string} finger - For example "index".
+ * @returns {boolean} True if it is.
+ */
+function isStraight(hand, finger) {
+  return hand['knuckle_' + finger] + hand['hook_' + finger] < STRAIGHT_FINGER;
+}
+
 /**
  * Finds the value a certain share of the way through a sorted list.
  * @param {number[]} sorted - Numbers from smallest to largest.
@@ -62,8 +77,9 @@ function valueAt(sorted, share) {
 /**
  * Finds the normal range of every measurement for every letter.
  * @param {Array<{letter:string, features:number[]}>} samples - The real signers' hands.
- * @returns {Object<string, Object<string, {low:number, middle:number, high:number}>>}
+ * @returns {Object<string, Object<string, {low:number, middle:number, high:number, straight?:number}>>}
  *   For example ranges.A.thumbAcross = { low: 0.11, middle: 0.26, high: 0.43 }.
+ *   Each finger's "hook" also gets straight = the share of real signers who hold that finger straight.
  */
 export function buildLetterRanges(samples) {
   const measuresByLetter = {};
@@ -82,6 +98,9 @@ export function buildLetterRanges(samples) {
         middle: valueAt(sorted, 0.5),
         high: valueAt(sorted, 1 - RANGE_EDGE),
       };
+    }
+    for (const finger of LONG_FINGERS) {
+      ranges[letter]['hook_' + finger].straight = hands.filter((hand) => isStraight(hand, finger)).length / hands.length;
     }
   }
   return ranges;
@@ -193,28 +212,19 @@ export function findPairFix(hand, target, seen, ranges) {
   return null;
 }
 
-/** A finger whose joints bend less than this in total (degrees) counts as straight. */
-const STRAIGHT_FINGER = 60;
-
-/**
- * Checks whether a finger is (nearly) straight.
- * @param {Object<string, number>} hand - The user's measurements.
- * @param {string} finger - For example "index".
- * @returns {boolean} True if it is.
- */
-function isStraight(hand, finger) {
-  return hand['knuckle_' + finger] + hand['hook_' + finger] < STRAIGHT_FINGER;
-}
-
 /**
  * Checks whether a measurement makes sense for this hand. A curled finger points back
- * at the palm, so its "gap" to the next finger is nonsense. The curl is the real problem.
+ * at the palm, so its "gap" to the next finger, and which way it points, are nonsense.
+ * The curl is the real problem.
  * @param {Object<string, number>} hand - The user's measurements.
  * @param {string} measure - Which measurement.
  * @returns {boolean} True if it can be trusted.
  */
 function isMeaningful(hand, measure) {
   const { part, fingers } = MEASURE_INFO[measure];
+  if (measure === 'indexUp' || measure === 'middleUp') {
+    return isStraight(hand, measure.replace('Up', ''));
+  }
   if (part !== 'spread' && part !== 'crossing') {
     return true;
   }
@@ -233,44 +243,75 @@ const OPEN_FINGERS_LIMIT = 3;
  * @returns {Object|null} The correction, or null if the letter isn't a fist or the fingers are curled.
  */
 export function findOpenHand(hand, target) {
-  const fingers = ['index', 'middle', 'ring', 'pinky'];
-  const straight = fingers.filter((finger) => isStraight(hand, finger));
+  const straight = LONG_FINGERS.filter((finger) => isStraight(hand, finger));
   if (!FIST_LETTERS.includes(target) || straight.length < OPEN_FINGERS_LIMIT) {
     return null;
   }
   return {
     part: 'fist', problem: 'open-hand', severity: straight.length,
-    message: 'Curl all four fingers down.', fingers, arrow: null, sure: true,
+    message: 'Curl all four fingers down.', fingers: LONG_FINGERS, arrow: null, sure: true,
   };
 }
 
 /**
- * Checks everything that matters for a letter and picks the worst problem.
+ * If fewer than this share (1 in 8) of real signers hold a finger a certain way, that way is wrong.
+ * We compared a few limits (see docs/HOW_IT_WORKS.md, "More than one mistake").
+ */
+const RARE_SHAPE = 0.125;
+
+/**
+ * Checks for a finger that's straight when almost everyone curls it, or curled when almost everyone
+ * holds it straight. For the thumb: out to the side when almost everyone folds it in, or the reverse.
+ * We need this because some ranges are very wide. Real signers' pinkies in a V bend anywhere from
+ * 48 to 158 degrees, so even a pinky sticking straight up is less than one range-width off.
+ * @param {Object<string, number>} hand - The user's measurements.
+ * @param {string} measure - Which measurement.
+ * @param {number} off - From outsideRange (negative = too straight).
+ * @param {{straight?:number}} range - The letter's range for this measurement.
+ * @returns {boolean} True if very few real signers hold this finger that way.
+ */
+function isWrongShape(hand, measure, off, range) {
+  if (measure === 'thumbAcross') {
+    // 0 is right at the index knuckle: more is out to the side, less is in across the palm.
+    // Only 1 in 10 signers are below "low," so if low is above 0, almost everyone's thumb is out.
+    const isOut = hand.thumbAcross > 0;
+    return isOut ? range.high < 0 : range.low > 0;
+  }
+  if (off === 0 || range.straight === undefined) {
+    return false;
+  }
+  const straight = isStraight(hand, MEASURE_INFO[measure].part);
+  return off < 0
+    ? straight && range.straight < RARE_SHAPE
+    : !straight && 1 - range.straight < RARE_SHAPE;
+}
+
+/**
+ * Checks everything that matters for a letter and lists what's wrong.
  * @param {Object<string, number>} hand - The user's measurements.
  * @param {string} target - The letter the user is trying to make.
  * @param {Object} ranges - From buildLetterRanges.
- * @returns {Object|null} The correction, or null if nothing is far enough off.
+ * @returns {Object[]} The corrections, worst first. Empty if nothing is far enough off.
  */
-export function findWorstProblem(hand, target, ranges) {
+export function findProblems(hand, target, ranges) {
   const checks = LETTER_CHECKS[target];
-  let worst = null;
-  let worstScore = 0;
+  const problems = [];
   checks.forEach((entry, position) => {
     const check = typeof entry === 'string' ? { measure: entry } : entry;
-    const off = outsideRange(hand[check.measure], ranges[target][check.measure]);
-    if (Math.abs(off) < MIN_SEVERITY || !isMeaningful(hand, check.measure)) {
+    const range = ranges[target][check.measure];
+    const off = outsideRange(hand[check.measure], range);
+    const isWrong = Math.abs(off) >= MIN_SEVERITY || isWrongShape(hand, check.measure, off, range);
+    if (!isWrong || !isMeaningful(hand, check.measure)) {
       return;
     }
     // Checks near the top of the list matter most, so they count a bit extra.
     const importance = 1 + FIRST_CHECK_BONUS * (1 - position / checks.length);
-    const score = Math.abs(off) * importance;
-    if (score > worstScore) {
-      worstScore = score;
-      const custom = { message: off < 0 ? check.low : check.high, arrow: check.arrow };
-      worst = makeCorrection(target, check.measure, off < 0, custom, Math.abs(off));
-    }
+    const custom = { message: off < 0 ? check.low : check.high, arrow: check.arrow };
+    const correction = makeCorrection(target, check.measure, off < 0, custom, Math.abs(off));
+    problems.push({ correction, score: Math.abs(off) * importance });
   });
-  return worst;
+  problems.sort((first, second) => second.score - first.score);
+  return problems.map((problem) => problem.correction);
 }
 
 /** A difference between two letters must be at least this big to mention (a share of the range's width). */
@@ -326,7 +367,7 @@ function findEdgeOnPalm(hand, target, ranges) {
 }
 
 /**
- * Decides the one thing to tell the user.
+ * Finds the most important thing to fix.
  * @param {{points:number[][], landmarks?:Array<Object>, aspectRatio?:number}} hand
  *   points = normalized points, landmarks = MediaPipe's original points.
  * @param {string} target - The letter the user is trying to make.
@@ -352,20 +393,102 @@ export function findCorrection(hand, target, seen, ranges, isSure = false) {
   return findEdgeOnPalm(measures, target, ranges)
     ?? findOpenHand(measures, target)
     ?? pairFix
-    ?? findWorstProblem(measures, target, ranges)
+    ?? findProblems(measures, target, ranges)[0]
     ?? (isSure ? findMainDifference(measures, target, seen, ranges) : null);
 }
 
+// ---------- Fixing several things at once ----------
+
 /**
- * Writes the sentence the user sees.
- * @param {Object|null} correction - From findCorrection.
+ * Fix these on their own first. If the hand is out of the picture, still open, or pointing the
+ * wrong way, the camera sees the fingers badly, so naming more fingers would be guessing.
+ */
+const FIX_ALONE = ['view', 'fist', 'direction'];
+
+/** Nobody can read more than this many sentences while holding up a hand. */
+const MAX_SENTENCES = 3;
+
+/**
+ * Keeps the corrections that make sense together. Each finger gets only one, because two
+ * instructions for the same finger are confusing (and often the first fix solves both).
+ * @param {Object[]} corrections - Most important first.
+ * @returns {Object[]} The ones to show, in the same order.
+ */
+export function keepCompatible(corrections) {
+  const kept = [];
+  for (const correction of corrections) {
+    const clashes = kept.some((other) => (
+      other.part === correction.part
+      || other.fingers.some((finger) => correction.fingers.includes(finger))
+      || FIX_ALONE.includes(other.part) || FIX_ALONE.includes(correction.part)
+    ));
+    if (!clashes) {
+      kept.push(correction);
+    }
+  }
+  return kept;
+}
+
+/**
+ * Finds everything to tell the user: the most important fix, plus any other finger that's clearly off.
+ * @param {Object} hand - See findCorrection. The other inputs are the same too.
+ * @param {string} target - The letter the user is trying to make.
+ * @param {string|null} seen - The letter the coach sees (null if it isn't sure).
+ * @param {Object} ranges - From buildLetterRanges.
+ * @param {boolean} isSure - True if the coach is very sure about the letter it sees.
+ * @returns {Object[]} The corrections, most important first. Empty if nothing measurable is wrong.
+ */
+export function findCorrections(hand, target, seen, ranges, isSure = false) {
+  const first = findCorrection(hand, target, seen, ranges, isSure);
+  if (!first) {
+    return [];
+  }
+  // Only add what the coach is sure of, so a hidden thumb is never an "also."
+  const others = findProblems(measureHand(hand.points), target, ranges).filter((other) => other.sure);
+  return keepCompatible([first, ...others]);
+}
+
+/**
+ * Turns the corrections into sentences. Fingers with the same problem share one:
+ * "Straighten your index and ring fingers."
+ * @param {Object[]} corrections - From findCorrections.
+ * @returns {{sentences:string[], fingers:string[], arrow:string|null, sure:boolean}}
+ *   fingers = every finger to draw in red. Each one is mentioned in a sentence.
+ */
+export function describeCorrections(corrections) {
+  const groups = [];
+  for (const correction of corrections) {
+    // Only the general bend messages can be shared. A letter's own advice stays as it is.
+    const isBend = BEND_MESSAGES[correction.problem]?.(correction.fingers) === correction.message;
+    const same = isBend && groups.find((group) => group.isBend && group.problem === correction.problem);
+    if (same) {
+      same.fingers = LONG_FINGERS.filter((finger) => [...same.fingers, ...correction.fingers].includes(finger));
+      same.message = BEND_MESSAGES[same.problem](same.fingers);
+    } else if (groups.length < MAX_SENTENCES) {
+      groups.push({ ...correction, isBend });
+    }
+  }
+  return {
+    sentences: groups.map((group) => group.message),
+    fingers: groups.flatMap((group) => group.fingers),
+    arrow: groups.find((group) => group.arrow)?.arrow ?? null,
+    sure: groups.some((group) => group.sure),
+  };
+}
+
+/**
+ * Writes the hint the user sees.
+ * @param {string[]} sentences - From describeCorrections.
  * @param {string} target - The letter the user is trying to make.
  * @param {string|null} seen - The letter the coach sees.
- * @returns {string} The sentence.
+ * @returns {string} One sentence, or a numbered list with one fix on each line.
  */
-export function correctionMessage(correction, target, seen) {
-  if (correction) {
-    return correction.message;
+export function correctionMessage(sentences, target, seen) {
+  if (sentences.length > 1) {
+    return sentences.map((sentence, i) => (i + 1) + '. ' + sentence).join('\n');
+  }
+  if (sentences.length === 1) {
+    return sentences[0];
   }
   if (seen && seen !== target) {
     return 'Close! I can\'t tell your ' + target + ' from ' + withArticle(seen) + ' yet. Compare your hand with the picture, or turn it a little.';

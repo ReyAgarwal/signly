@@ -131,13 +131,25 @@ test('a slow camera locks in at about the same time as a fast one', () => {
   assert.ok(Math.abs(lockTime(33) - lockTime(160)) <= 320, lockTime(33) + ' vs ' + lockTime(160));
 });
 
-test('the hint shown is the one that won the last 0.4 seconds', () => {
+const THUMB = { message: 'Move your thumb.' };
+const RING = { message: 'Curl your ring finger.' };
+
+test('a hint must win enough of the last 0.4 seconds to be shown', () => {
   const smoother = new HintSmoother();
-  const thumb = { message: 'Move your thumb.' };
-  const ring = { message: 'Curl your ring finger.' };
   for (let i = 0; i < 6; i++) {
-    smoother.update(thumb, i * FRAME_MS);
+    smoother.update([THUMB], i * FRAME_MS);
   }
-  assert.equal(smoother.update(ring, 6 * FRAME_MS), thumb, 'one odd frame must not change the hint');
-  assert.equal(smoother.update(ring, 2000), ring, 'old hints are forgotten');
+  assert.deepEqual(smoother.update([RING], 6 * FRAME_MS), [THUMB], 'one odd frame must not change the hint');
+  assert.deepEqual(smoother.update([RING], 2000), [RING], 'old hints are forgotten');
+  assert.deepEqual(smoother.update([], 4000), [], 'nothing to fix, nothing to show');
+});
+
+test('two mistakes are shown together, and a borderline one does not flicker or swap places', () => {
+  const smoother = new HintSmoother();
+  const shown = [];
+  for (let i = 0; i < 40; i++) {
+    // The ring finger is right on the edge: the coach only notices it in every other frame.
+    shown.push(smoother.update(i % 2 === 0 ? [RING, THUMB] : [THUMB], i * FRAME_MS));
+  }
+  assert.ok(shown.every((hints) => hints.length === 2 && hints[0] === RING), 'both stay, in the same order');
 });

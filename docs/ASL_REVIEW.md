@@ -2,7 +2,7 @@
 
 For an ASL teacher or a Deaf signer. It takes about 20 minutes. **Status: no one has reviewed it yet.**
 
-Signly helps beginners practice the ASL alphabet. It grades 24 still letters and names one thing to fix. We aren't fluent signers, so we'd like to know what we got wrong. Please be blunt.
+Signly helps beginners practice the ASL alphabet. It grades 24 still letters and says which fingers to fix. We aren't fluent signers, so we'd like to know what we got wrong. Please be blunt.
 
 Site: https://reyagarwal.github.io/signly/  (The camera is optional. Nothing is recorded.)
 

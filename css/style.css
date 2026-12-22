@@ -634,6 +634,14 @@ main {
   font-weight: 700;
   min-height: 1.4em;
   color: var(--ink);
+  /* When there are several fixes, each one starts on its own line. */
+  white-space: pre-line;
+}
+
+/* Several fixes: smaller, so the list and the hold meter still fit on the screen. */
+.hint.list {
+  font-size: var(--step-1);
+  line-height: 1.35;
 }
 
 /* Red only when there's something to change. */
@@ -3069,6 +3077,10 @@ kbd {
   .lesson-feedback .hint {
     font-size: var(--step-1);
     line-height: 1.25;
+  }
+
+  .lesson-feedback .hint.list {
+    font-size: 1rem;
   }
 
   .quick-start {

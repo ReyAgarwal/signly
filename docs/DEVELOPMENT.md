@@ -88,7 +88,7 @@ js/
   bends.js                  Joint and finger angles
   measure.js                Everything a tutor would look at: bends, thumb, gaps, crossing, direction
   coachRules.js             Tables of advice: what matters for each letter, and the fix for each mix-up
-  coaching.js               Picks the one thing to tell the user
+  coaching.js               Picks what to tell the user, most important first
   liveCoach.js              Keeps the advice steady on the Learn and Spell screens
   levels.js                 How well you know each letter, how much help to show, and the daily plan
   motion.js                 The experimental J and Z check

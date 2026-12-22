@@ -15,6 +15,10 @@
  * And it checks EVERY wrong letter, not only the common mix-ups: how often does the coach have
  * nothing to say about a hand that's clearly wrong?
  *
+ * Last, it checks hands with TWO mistakes. We take a real signer's correct hand and swap two of its
+ * fingers for wrong ones from the same group's B (straight) or S (curled). Then we know exactly which
+ * two fingers are wrong, and can count how often the coach finds them, or blames an innocent finger.
+ *
  * To be fair, the signer being tested is always left out of the coach's data.
  *
  * Run with: node tools/evaluate-coaching.mjs   (about 20 seconds)
@@ -23,12 +27,13 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseReferenceFile } from '../js/reference.js';
-import { featuresToPoints } from '../js/landmarks.js';
+import { featuresToPoints, subtractPoints, FINGERS } from '../js/landmarks.js';
+import { palmFrame, dot } from '../js/palm.js';
 import { allFingerBends } from '../js/bends.js';
 import { recognitionNumbers } from '../js/features.js';
 import { buildKnowledge, classify, MIN_CONFIDENCE } from '../js/classifier.js';
-import { measureHand } from '../js/measure.js';
-import { buildLetterRanges, findCorrection } from '../js/coaching.js';
+import { LONG_FINGERS } from '../js/measure.js';
+import { buildLetterRanges, describeCorrections, findCorrection, findCorrections } from '../js/coaching.js';
 import { MISS_CONFIDENCE } from '../js/progress.js';
 import { STATIC_LETTERS } from '../js/letters.js';
 
@@ -90,10 +95,80 @@ function averageBendsByLetter(hands) {
   return averages;
 }
 
+/** Which fingers each letter holds straight, from how the letters are defined (js/letters.js). The rest are bent. */
+const STRAIGHT_FINGERS = {
+  B: LONG_FINGERS, D: ['index'], F: ['middle', 'ring', 'pinky'], G: ['index'], H: ['index', 'middle'], I: ['pinky'],
+  K: ['index', 'middle'], L: ['index'], P: ['index', 'middle'], Q: ['index'], R: ['index', 'middle'], U: ['index', 'middle'],
+  V: ['index', 'middle'], W: ['index', 'middle', 'ring'], Y: ['pinky'],
+};
+
+/** Test every third hand with two mistakes. That's plenty, and keeps this quick. */
+const TWO_MISTAKES_STEP = 3;
+
+/**
+ * Puts one finger from another hand on a hand. The finger keeps its shape as seen from the palm.
+ * @param {number[][]} points - The hand to change: 21 normalized points.
+ * @param {number[][]} donor - The hand the finger comes from.
+ * @param {string} finger - For example "index".
+ * @returns {number[][]} A new hand.
+ */
+function swapFinger(points, donor, finger) {
+  const from = palmFrame(donor);
+  const to = palmFrame(points);
+  const [knuckle, ...joints] = FINGERS[finger];
+  const changed = points.map((point) => [...point]);
+  for (const joint of joints) {
+    const offset = subtractPoints(donor[joint], donor[knuckle]);
+    changed[joint] = points[knuckle].map((start, axis) => (
+      start + dot(offset, from.across) * to.across[axis] + dot(offset, from.up) * to.up[axis] + dot(offset, from.facing) * to.facing[axis]
+    ));
+  }
+  return changed;
+}
+
+/**
+ * Tests one group's hands with two wrong fingers each.
+ * @param {Object[]} mine - The group's hands.
+ * @param {Object} ranges - The normal ranges, without this group.
+ * @param {Object} knowledge - The k-NN examples, without this group.
+ * @param {Object<string, number>} count - Adds to these: total, both, one, none, innocent, and bothBefore.
+ * @returns {void}
+ */
+function testTwoMistakes(mine, ranges, knowledge, count) {
+  const straightHands = mine.filter((hand) => hand.letter === 'B');
+  const fists = mine.filter((hand) => hand.letter === 'S');
+  mine.forEach((hand, i) => {
+    if (i % TWO_MISTAKES_STEP !== 0 || !ranges[hand.letter]) {
+      return;
+    }
+    // Go through the pairs of fingers in turn, so the result is the same every time.
+    const first = LONG_FINGERS[(i / TWO_MISTAKES_STEP) % 4];
+    const second = LONG_FINGERS[(LONG_FINGERS.indexOf(first) + 1 + (Math.floor(i / (TWO_MISTAKES_STEP * 4)) % 3)) % 4];
+    let points = hand.points;
+    for (const finger of [first, second]) {
+      const donors = STRAIGHT_FINGERS[hand.letter]?.includes(finger) ? fists : straightHands;
+      points = swapFinger(points, donors[i % donors.length].points, finger);
+    }
+    const guess = classify(recognitionNumbers(points), knowledge);
+    if (guess.letter === hand.letter) {
+      return; // the app would call this one correct, so the coach wouldn't speak
+    }
+    const seen = guess.confidence >= MIN_CONFIDENCE ? guess.letter : null;
+    const input = [{ points }, hand.letter, seen, ranges, guess.confidence >= MISS_CONFIDENCE];
+    const found = (fingers) => [first, second].filter((finger) => fingers.includes(finger)).length;
+    const red = describeCorrections(findCorrections(...input)).fingers;
+    count.total += 1;
+    count[['none', 'one', 'both'][found(red)]] += 1;
+    count.innocent += red.length > found(red) ? 1 : 0;
+    count.bothBefore += found(findCorrection(...input)?.fingers ?? []) === 2 ? 1 : 0;
+  });
+}
+
 /**
  * Runs the whole check.
  * @returns {{pairs:Array<Object>, misread:{total:number, oldBlamed:number, newBlamed:number},
- *   silent:Object<string, {total:number, quiet:number}>}} The counts. silent.DM = wanted D, made M.
+ *   silent:Object<string, {total:number, quiet:number}>, twoMistakes:Object<string, number>}}
+ *   The counts. silent.DM = wanted D, made M.
  */
 export function evaluateCoaching() {
   const file = fileURLToPath(new URL('../data/reference-hands.json', import.meta.url));
@@ -105,6 +180,7 @@ export function evaluateCoaching() {
   const pairs = COMMON_MIXUPS.map(([target, seen, parts]) => ({ target, seen, parts, total: 0, oldRight: 0, newRight: 0, quiet: 0, said: {} }));
   const misread = { total: 0, oldBlamed: 0, newBlamed: 0 };
   const silent = {};
+  const twoMistakes = { total: 0, both: 0, one: 0, none: 0, innocent: 0, bothBefore: 0 };
 
   for (const group of new Set(hands.map((hand) => hand.group))) {
     const others = hands.filter((hand) => hand.group !== group);
@@ -112,6 +188,7 @@ export function evaluateCoaching() {
     const averages = averageBendsByLetter(others);
     const knowledge = buildKnowledge(others.map((hand) => ({ letter: hand.letter, group: hand.group, features: hand.numbers })));
     const mine = hands.filter((hand) => hand.group === group);
+    testTwoMistakes(mine, ranges, knowledge, twoMistakes);
 
     for (const pair of pairs) {
       for (const hand of mine.filter((one) => one.letter === pair.seen)) {
@@ -145,7 +222,7 @@ export function evaluateCoaching() {
       misread.newBlamed += findCorrection({ points: hand.points }, hand.letter, seen, ranges, guess.confidence >= MISS_CONFIDENCE) ? 1 : 0;
     }
   }
-  return { pairs, misread, silent };
+  return { pairs, misread, silent, twoMistakes };
 }
 
 /**
@@ -159,7 +236,7 @@ function percent(part, whole) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { pairs, misread, silent } = evaluateCoaching();
+  const { pairs, misread, silent, twoMistakes } = evaluateCoaching();
   console.log('Does the coach blame the right part?  (real hands of the wrong letter, signer left out)\n');
   console.log('Wanted  Seen   Hands   Old hint   New coach   Says nothing');
   for (const pair of pairs) {
@@ -176,4 +253,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log('\nEvery wrong letter (' + all.length + ' combinations): the coach had nothing to say about '
     + (100 * add('quiet') / add('total')).toFixed(1) + '% of the hands. Combinations where it was mostly silent: '
     + all.filter((one) => one.quiet > one.total / 2).length + '.');
+  const share = (key) => percent(twoMistakes[key], twoMistakes.total);
+  console.log('\nTwo wrong fingers (' + twoMistakes.total + ' hands): both red in ' + share('both') + ' (with only the top fix: '
+    + share('bothBefore') + '), one in ' + share('one') + ', neither in ' + share('none') + '. An innocent finger was red in ' + share('innocent') + '.');
 }

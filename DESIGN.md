@@ -76,6 +76,7 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
 - **Lesson card (Learn, Spell):** ink letter tile, numbered steps, color-coded
   diagram, red finger + hint, finger-colored hold meter. The hint has three
   looks: ink (neutral: what to do), red (something to fix), green (correct).
+  Several fixes become a numbered list, at most three lines, in smaller type. Every red finger is named in a line.
   When the hand points or faces the wrong way, nothing turns red; an indigo
   arrow on the drawing and the video shows which way to turn it.
 - **Hands are one 3D model** (built in Blender, `tools/blender/`) with a white palm, a gray sleeve, bold ink lines, and
