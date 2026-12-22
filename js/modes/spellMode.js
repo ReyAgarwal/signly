@@ -19,7 +19,7 @@ import { createLiveCoach, describeGuess } from '../liveCoach.js';
 import { countsAsMiss } from '../progress.js';
 import { MotionTracker } from '../motion.js';
 import { renderHandDiagram, enableDragToTurn, diagramNote } from '../diagram.js';
-import { byId, makeElement, setMeter, showSuccessBurst, renderSteps } from '../ui.js';
+import { byId, makeElement, announce, setMeter, showSuccessBurst, renderSteps } from '../ui.js';
 
 /** After moving to a new letter, give the user this long to change handshape. */
 const GET_READY_MS = 1000;
@@ -75,6 +75,7 @@ export function createSpellMode(app) {
   function setHint(text, kind = '') {
     hintText.textContent = text;
     hintText.className = ('hint ' + kind).trim();
+    announce(text);
   }
 
   /**

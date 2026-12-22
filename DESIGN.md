@@ -36,7 +36,7 @@ other accent color.
 | `--mirror` | `#e9eef1` | Page background (cool, like a mirror) |
 | `--rule` | `#c9d3da` | Borders and dividers |
 | `--correct` | `#1e7b45` | A correct sign, a finished hold |
-| `--fix` | `#c2412d` | The finger to fix, errors |
+| `--fix` | `#bb3d2a` | The finger to fix, errors |
 | `--finger-*` | thumb `#f59e0b`, index `#22c55e`, middle `#38bdf8`, ring `#a78bfa`, pinky `#2dd4bf` | Only where fingers matter |
 
 Lighter shades (`--ink-2`, `--correct-soft`, `--note`, ...) are mixed from
@@ -69,6 +69,8 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
 
 - **Header:** white with a rule under it. Logo, menu (the page you're on is
   bold with an ink bar under it), and the Right / Left switch (selected = ink).
+  Learn comes first. Under 1280px the words go below the icons; they never disappear.
+  About (accuracy, data, settings) is linked from Home and the footer, not the menu.
 - **Buttons:** one primary style (ink), one secondary (white with a border).
   Each screen has at most one primary button. Second choices are text links.
 - **Lesson card (Learn, Spell):** ink letter tile, numbered steps, color-coded
@@ -83,7 +85,7 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
   the Alphabet page, sticky under the header).
 - **Learn fits one laptop screen:** camera + letter tile and steps on the left;
   drawing + key, live hint, "watch out", and Previous/Next on the right.
-  The letter grid and the fun fact are below (optional). Home keeps small,
+  The letter grid is below (optional). Home keeps small,
   plain A, S, L cards; they're a picture, not a lesson.
 - **Alphabet cards** are not buttons (so dragging the hand doesn't open a
   lesson). Each has a header (letter + how it's drawn), the diagram, numbered
@@ -102,8 +104,21 @@ face with a `unicode-range`), because Atkinson's slashed zero made numbers like
   picture" button takes its place.
 - **Progress:** a plain summary sentence and the alphabet as the chart (24
   tiles shaded by level, click to practice).
-- **Fun facts:** a margin note with a thumb-yellow rule, not a card.
+- **Phones:** the camera, the letter with its steps, and a small drawing next to the
+  hint fit on one 390x844 screen, in that order.
+- **First visit:** a one-line tip above the lesson. The full steps open in a dialog
+  ("How this works"), so they never push the lesson down.
+- **Fun facts:** a margin note with a thumb-yellow rule, not a card. Only on Home
+  and after a finished practice set, never during a lesson.
 - **Labels:** sentence case. No all-caps eyebrows.
+
+## Accessibility
+
+- Text has a contrast of at least 4.5 to 1. `tests/contrast.test.js` checks the real colors.
+- Color is never the only clue: a red finger also gets a sentence, and levels have marks.
+- Screen readers hear a hint only if it stays for half a second, not every change.
+- Letter and number shortcuts can be turned off on the About page.
+- No camera? The message links to the reading quiz, Read words, and the alphabet.
 
 ## Motion
 
@@ -120,7 +135,7 @@ animations off.
 | System fonts (system-ui, Roboto, Arial) | Generic; Atkinson Hyperlegible has a real reason to be here |
 | Tracked ALL-CAPS labels above headings ("STUDY", "PRACTICE") | Labels nobody needed |
 | A grid of seven identical icon cards on Home | Looked like every dashboard; a grouped list with keys is faster to scan and fits keyboard use |
-| Big-number stat cards (Progress, Test & data) | Stat strips; a sentence and the alphabet map say more |
+| Big-number stat cards (Progress, About) | Stat strips; a sentence and the alphabet map say more |
 | 🔥 and other emoji | Decoration that doesn't teach anything |
 | Hover-lift and soft shadows on every card | Only live things are raised now |
 | Gradient blobs behind the hero | Decoration that says nothing about signing |

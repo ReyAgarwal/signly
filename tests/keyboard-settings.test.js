@@ -38,8 +38,8 @@ test('Enter on the Alphabet page means "next question" (for the reading quiz)', 
 });
 
 test('number keys and Esc switch screens from anywhere', () => {
-  assert.equal(shortcutFor(press('1'), 'home'), 'go:alphabet');
-  assert.equal(shortcutFor(press('2'), 'spell'), 'go:learn');
+  assert.equal(shortcutFor(press('1'), 'home'), 'go:learn');
+  assert.equal(shortcutFor(press('2'), 'spell'), 'go:alphabet');
   assert.equal(shortcutFor(press('4'), 'home'), 'go:challenge');
   assert.equal(shortcutFor(press('8'), 'home'), null, '8 is no longer a screen');
   assert.equal(shortcutFor(press('Escape'), 'learn'), 'go:home');
@@ -106,4 +106,14 @@ test('settings from older versions (photos, chart) are ignored', () => {
   assert.equal('photos' in settings, false);
   assert.equal('chart' in settings, false);
   assert.equal('showPhotos' in settings, false);
+});
+
+test('letter and number shortcuts can be turned off, but Enter, arrows, and Escape still work', () => {
+  const off = false;
+  assert.equal(shortcutFor(press('1'), 'home', off), null);
+  assert.equal(shortcutFor(press('b'), 'learn', off), null);
+  assert.equal(shortcutFor(press('/'), 'spell', off), null);
+  assert.equal(shortcutFor(press('Enter'), 'learn', off), 'next-letter');
+  assert.equal(shortcutFor(press('ArrowLeft'), 'learn', off), 'previous-letter');
+  assert.equal(shortcutFor(press('Escape'), 'learn', off), 'go:home');
 });

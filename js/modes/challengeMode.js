@@ -65,7 +65,7 @@ export function createChallengeMode(app) {
    */
   function showDifficulty() {
     for (const button of difficultyButtons) {
-      button.setAttribute('aria-checked', String(button.dataset.difficulty === app.settings.challengeDifficulty));
+      button.setAttribute('aria-pressed', String(button.dataset.difficulty === app.settings.challengeDifficulty));
       // You can't change difficulty in the middle of a game.
       button.disabled = game !== null;
     }

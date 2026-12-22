@@ -27,7 +27,7 @@ export function friendlyCameraError(error) {
     return 'Camera permission was denied. Click the camera icon at the right end of the address bar, choose "Allow", then press "Try the camera again".';
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-    return 'No camera was found. Plug one in (or open the laptop lid), then press "Try the camera again".';
+    return 'No camera was found. Plug one in, or check that it isn\'t covered or turned off, then press "Try the camera again".';
   }
   if (name === 'NotReadableError' || name === 'AbortError') {
     return 'The camera is busy. Close other apps that might be using it (Zoom, Teams, FaceTime, another browser tab), then press "Try the camera again".';

@@ -131,6 +131,7 @@ export function makeFakeApp(extra = {}) {
     ranges: diagramRanges(),
     study: {}, // set app.study.A = { level: 'solid', ... } to change what's known
     studyLetters: () => Object.fromEntries(STATIC_LETTERS.map((letter) => [letter, app.study[letter] ?? { level: 'new', withPicture: 0 }])),
+    showSummaryFact() {},
     learningOrder: () => STATIC_LETTERS,
     planDaily: () => ({ letters: ['B', 'L'], due: ['B'], weak: [], fresh: ['L'] }),
     weakestLetters: () => [],

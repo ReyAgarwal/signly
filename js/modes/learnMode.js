@@ -31,7 +31,7 @@ import {
   DRILL_PRESETS, MIN_REPEATS, MAX_REPEATS,
 } from '../drill.js';
 import {
-  byId, makeElement, setMeter, renderLetterGrid, showSuccessBurst, renderSteps,
+  byId, makeElement, announce, setMeter, renderLetterGrid, showSuccessBurst, renderSteps,
 } from '../ui.js';
 
 /** After picking a letter, give the user this long to get their hand ready. */
@@ -86,6 +86,7 @@ export function createLearnMode(app) {
   function setHint(text, kind = '') {
     hintText.textContent = text;
     hintText.className = ('hint ' + kind).trim();
+    announce(text);
   }
 
   // ---------- Drawing the current letter ----------
@@ -269,7 +270,7 @@ export function createLearnMode(app) {
    */
   function showPracticeCard() {
     for (const button of byId('learn-practice-switch').querySelectorAll('button')) {
-      button.setAttribute('aria-checked', String(button.dataset.practice === practice));
+      button.setAttribute('aria-pressed', String(button.dataset.practice === practice));
     }
     const inSet = practice !== 'order';
     const finished = inSet && drill !== null && isDrillDone(drill);
@@ -401,6 +402,7 @@ export function createLearnMode(app) {
       container.append(item);
     }
     byId('learn-summary-missed').hidden = needsWork.length === 0;
+    app.showSummaryFact();
     byId('learn-position').textContent = 'Finished';
     setHint('Finished! Your results are above.', 'good');
     if (perfect > 0) {

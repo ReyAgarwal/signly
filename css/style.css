@@ -53,7 +53,7 @@
   --mirror: #e9eef1;   /* page background: cool, like glass */
   --rule: #c9d3da;     /* borders and dividers */
   --correct: #1e7b45;  /* a correct sign, a finished hold */
-  --fix: #c2412d;      /* the finger to fix, errors */
+  --fix: #bb3d2a;      /* the finger to fix, errors */
 
   /* The five finger colors: the same ones the live skeleton uses (draw.js).
      They're the app's identity, so they only appear where fingers matter:
@@ -329,16 +329,6 @@ button, label.button, input {
   background: var(--line-strong);
 }
 
-/* On narrower laptops, show icons only (the active screen keeps its label). */
-@media (max-width: 1360px) {
-  .nav button span {
-    display: none;
-  }
-  .nav button[aria-current="page"] span {
-    display: inline;
-  }
-}
-
 main {
   max-width: 1320px;
   margin: 0 auto;
@@ -476,7 +466,7 @@ main {
   cursor: pointer;
 }
 
-.hand-switch button[aria-checked="true"] {
+.hand-switch button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
 }
@@ -812,13 +802,13 @@ kbd {
   border-color: var(--ink);
 }
 
-.segmented button[aria-checked="true"] {
+.segmented button[aria-pressed="true"] {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--paper);
 }
 
-.segmented button[aria-checked="true"] small {
+.segmented button[aria-pressed="true"] small {
   color: var(--rule);
 }
 
@@ -828,7 +818,7 @@ kbd {
 }
 
 /* During a game the choices are locked, but the one you picked stays solid. */
-.segmented button[aria-checked="true"]:disabled {
+.segmented button[aria-pressed="true"]:disabled {
   opacity: 1;
 }
 
@@ -1505,7 +1495,7 @@ kbd {
 
 @media (max-width: 980px) {
   .camera-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2313,7 +2303,7 @@ kbd {
   cursor: pointer;
 }
 
-.tabs button[aria-selected="true"] {
+.tabs button[aria-pressed="true"] {
   background: var(--surface);
   color: var(--brand-strong);
   box-shadow: var(--shadow-sm);
@@ -2677,26 +2667,60 @@ kbd {
 
 /* ---------- Quick start (first visit to a camera screen) ---------- */
 
+/* First visit: a one-line tip above the lesson. */
 .quick-start {
-  margin-bottom: var(--space-4);
-  border-left: 4px solid var(--ink);
-}
-
-.quick-start-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--ink);
+  border-radius: var(--radius-card);
+  background: var(--paper);
 }
 
-.quick-start .card-title {
+.quick-start[hidden] {
+  display: none;
+}
+
+.quick-start p {
   margin: 0;
+}
+
+.quick-start .button {
+  flex-shrink: 0;
+}
+
+.help-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: var(--space-5);
+  overflow: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.help-dialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+
+#camera-retry {
+  margin-top: var(--space-3);
+}
+
+.no-camera {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
 }
 
 .quick-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 10px 22px;
+  gap: var(--space-3);
   margin: 12px 0;
   padding-left: 0;
   line-height: 1.4;
@@ -2735,18 +2759,14 @@ kbd {
   align-items: center;
 }
 
-/* ---------- Menu: show the words under the icons on laptop screens ---------- */
+/* ---------- Menu: on narrower screens, the words go under the icons ---------- */
 
-@media (min-width: 1101px) and (max-width: 1360px) {
+@media (max-width: 1280px) {
   .nav button {
     flex-direction: column;
     gap: 2px;
     padding: 5px 9px;
-    font-size: 0.72rem;
-  }
-
-  .nav button span {
-    display: inline;
+    font-size: 0.78rem;
   }
 }
 
@@ -2782,8 +2802,13 @@ kbd {
     display: none;
   }
 
+  /* All six fit across a phone. */
   .nav button {
-    padding: var(--space-2);
+    flex: 1;
+    min-height: 48px;
+    padding: 5px 2px;
+    font-size: 0.74rem;
+    white-space: nowrap;
   }
 }
 
@@ -2956,4 +2981,103 @@ kbd {
 
 .coach-card .keyboard-hint {
   margin-top: var(--space-3);
+}
+
+/* ===================== Phones: the whole lesson on one screen =====================
+   The two columns turn into one list, so we can choose the order: the camera, the
+   letter with its steps, then a small drawing next to the hint. Everything
+   else (what to practice, the letter grid) comes after. */
+
+@media (max-width: 640px) {
+  #screen-camera .page-head.compact {
+    flex-direction: row;
+    margin: 0 0 var(--space-3);
+  }
+
+  #screen-camera .page-sub {
+    display: none;
+  }
+
+  .camera-frame {
+    width: min(100%, 290px);
+    min-height: 0;
+    margin: 0 auto;
+  }
+
+  #screen-camera:has(#panel-learn:not([hidden])) .camera-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  #screen-camera:has(#panel-learn:not([hidden])) :is(.camera-column, .panel-column, #panel-learn) {
+    display: contents;
+  }
+
+  #screen-camera:has(#panel-learn:not([hidden])) :is(.camera-note, .practice-switch-card, #learn-alphabet-card) {
+    order: 1;
+  }
+
+  #screen-camera:has(#learn-coach-card[hidden]) .practice-switch-card {
+    order: 0;
+  }
+
+  .big-letter-row {
+    flex-wrap: wrap;
+  }
+
+  .lesson-side {
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3);
+  }
+
+  .lesson-side .big-letter.lesson-letter {
+    width: 56px;
+    height: 56px;
+    font-size: var(--step-3);
+  }
+
+  .lesson-side .letter-steps {
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+
+  #learn-coach-card {
+    margin: 0;
+    padding: var(--space-3);
+  }
+
+  .lesson-main {
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .lesson-main :is(.finger-legend, figcaption) {
+    display: none;
+  }
+
+  .lesson-main .memory-box {
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .lesson-feedback .feedback-box {
+    padding: var(--space-3);
+  }
+
+  .lesson-feedback .hint {
+    font-size: var(--step-1);
+    line-height: 1.25;
+  }
+
+  .quick-start {
+    padding: 6px 6px 6px var(--space-3);
+    font-size: 0.92rem;
+    line-height: 1.3;
+  }
+
+  #screen-camera .page-head.compact h1 {
+    margin: 0;
+  }
 }

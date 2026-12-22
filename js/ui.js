@@ -60,6 +60,28 @@ export function makeElement(tag, className = '', text = '') {
   return element;
 }
 
+/** A message must stay this long before it's read aloud. */
+const ANNOUNCE_AFTER_MS = 500;
+let newestMessage = '';
+
+/**
+ * Tells screen reader users what the hint says. The hint can change many times a
+ * second, so only a message that's still showing after half a second is read aloud.
+ * @param {string} text - The message. Safe to call for every camera picture.
+ * @returns {void}
+ */
+export function announce(text) {
+  if (text === newestMessage) {
+    return;
+  }
+  newestMessage = text;
+  setTimeout(() => {
+    if (newestMessage === text) {
+      byId('announcer').textContent = text;
+    }
+  }, ANNOUNCE_AFTER_MS);
+}
+
 /**
  * Turns a fraction into a percent label.
  * @param {number} fraction - 0 to 1.

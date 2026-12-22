@@ -8,7 +8,7 @@
  *   3. Starts the webcam and hand tracker when a camera screen opens.
  *   4. Runs the "frame loop": for every new video frame, find the hand,
  *      normalize it, hand it to the active mode, and draw the skeleton.
- *   5. Wires up the Alphabet, Progress, and Test & Data screens.
+ *   5. Wires up the Alphabet, Progress, and About screens.
  *   6. Sends keyboard shortcuts (keyboard.js) to the right place.
  *
  * Where the coach's knowledge comes from (the "pool" k-NN searches):
@@ -79,6 +79,7 @@ const app = {
   setBestScore: setBestScore,
   recognize: recognize,
   studyLetters: () => studyAll(app.data.attempts),
+  showSummaryFact: () => showNextFact('summary-fact'),
   planDaily: () => planDaily(app.data.attempts, learningOrder(), Date.now()),
   learningOrder: learningOrder,
   weakestLetters: listWeakestLetters,
@@ -264,7 +265,7 @@ function setHand(hand) {
 function showHandSwitch() {
   const current = app.settings.flipDiagrams ? 'left' : 'right';
   for (const button of document.querySelectorAll('.hand-switch button[data-hand]')) {
-    button.setAttribute('aria-checked', String(button.dataset.hand === current));
+    button.setAttribute('aria-pressed', String(button.dataset.hand === current));
   }
 }
 
@@ -286,18 +287,13 @@ function refreshDiagrams() {
 }
 
 /**
- * Puts a fresh fun fact into every "Did you know?" card on the visible screen.
- * @param {string} screenName - The screen that just opened.
+ * Shows a new fun fact. There are two places for one: Home, and the summary after a
+ * practice set. Never in the middle of a lesson.
+ * @param {'home-fact'|'summary-fact'} id - Which place.
  * @returns {void}
  */
-function showFactsFor(screenName) {
-  const sectionId = CAMERA_SCREENS.includes(screenName) ? 'screen-camera' : 'screen-' + screenName;
-  for (const slot of byId(sectionId).querySelectorAll('[data-fact-slot]')) {
-    // On the Alphabet, start with the left-handed fact (it explains the hand switch).
-    const fact = screenName === 'alphabet' && !slot.dataset.shown ? facts.find('Left-handed signers') : facts.next();
-    slot.dataset.shown = 'yes';
-    showFact(slot, fact);
-  }
+function showNextFact(id) {
+  showFact(byId(id), facts.next());
 }
 
 /**
@@ -452,6 +448,9 @@ function loadTracker() {
 function setCameraState(state) {
   cameraState = state;
   setLiveLight(state === 'ready');
+  // No camera? Offer what works without one.
+  byId('no-camera').hidden = state !== 'error';
+  byId('camera-retry').hidden = state !== 'error';
 }
 
 /**
@@ -473,7 +472,6 @@ function onCameraLost() {
   turnCameraOff();
   setCameraState('error');
   setCameraStatus('The camera stopped. Check that it\'s plugged in, then press "Try the camera again".', true);
-  byId('camera-retry').hidden = false;
 }
 
 /**
@@ -515,7 +513,6 @@ async function ensureCameraRunning() {
   setCameraState('starting');
   cameraRequest += 1;
   const request = cameraRequest;
-  byId('camera-retry').hidden = true;
   setCameraStatus('Starting the camera... If Chrome asks for permission, click "Allow".');
 
   let stream = null;
@@ -525,7 +522,6 @@ async function ensureCameraRunning() {
     if (request === cameraRequest) {
       setCameraState('error');
       setCameraStatus(friendlyCameraError(error), true);
-      byId('camera-retry').hidden = false;
     }
     return;
   }
@@ -543,7 +539,6 @@ async function ensureCameraRunning() {
     setCameraState('error');
     trackerPromise = null;
     setCameraStatus('The hand tracker could not load. Make sure the "vendor" and "models" folders are next to index.html and that you opened http://localhost:8000, then reload.', true);
-    byId('camera-retry').hidden = false;
     return;
   }
   // ...or while the hand tracker was loading.
@@ -705,7 +700,7 @@ function renderAlphabet() {
  */
 function showAlphabetTab(tab) {
   for (const name of ['chart', 'quiz', 'reading']) {
-    byId('alphabet-tab-' + name).setAttribute('aria-selected', String(name === tab));
+    byId('alphabet-tab-' + name).setAttribute('aria-pressed', String(name === tab));
     byId('alphabet-' + name + '-view').hidden = name !== tab;
   }
   // Only the chart needs the color key, the print button, and the note about mirror pictures.
@@ -735,7 +730,7 @@ function showProgress() {
 }
 
 /**
- * Updates the "what the coach knows" summary on the Test & Data screen.
+ * Updates the "what the coach knows" summary on the About screen.
  * @returns {void}
  */
 function renderDataSummary() {
@@ -743,6 +738,7 @@ function renderDataSummary() {
   byId('knowledge-reference').textContent = app.reference.length.toLocaleString();
   byId('knowledge-learned').textContent = String(learned);
   byId('keep-learning').checked = app.settings.keepLearning;
+  byId('character-keys').checked = app.settings.characterKeys;
   byId('data-summary').textContent = 'Saved in this browser: ' + learned + ' learned samples and '
     + app.data.attempts.length + ' practice attempts.';
 }
@@ -773,10 +769,11 @@ function goTo(screenName) {
   }
   if (screenName === 'home') {
     renderHome();
+    showNextFact('home-fact');
   }
   if (screenName === 'alphabet') {
     renderAlphabet();
-    if (byId('alphabet-tab-reading').getAttribute('aria-selected') === 'true') {
+    if (byId('alphabet-tab-reading').getAttribute('aria-pressed') === 'true') {
       reading.show();
     }
   }
@@ -786,7 +783,6 @@ function goTo(screenName) {
   if (screenName === 'data') {
     renderDataSummary();
   }
-  showFactsFor(screenName);
 }
 
 /**
@@ -801,7 +797,7 @@ function screenFromAddress() {
   return validScreens.includes(name) ? name : 'home';
 }
 
-// ---------- Test & Data screen ----------
+// ---------- About screen ----------
 
 /**
  * Runs the "hide one group at a time" accuracy test and shows the results.
@@ -885,7 +881,10 @@ async function importData(event) {
  * @returns {void}
  */
 function onKeyDown(event) {
-  const action = shortcutFor(event, currentScreen);
+  if (byId('help-dialog').open) {
+    return; // let the dialog handle its own keys (Esc closes it)
+  }
+  const action = shortcutFor(event, currentScreen, app.settings.characterKeys);
   if (!action) {
     return;
   }
@@ -958,17 +957,25 @@ function setUpEventListeners() {
     slot.querySelector('.fact-next').addEventListener('click', () => showFact(slot, facts.next()));
   }
   byId('camera-retry').addEventListener('click', ensureCameraRunning);
+  for (const button of byId('no-camera').querySelectorAll('[data-alphabet-tab]')) {
+    button.addEventListener('click', () => {
+      showAlphabetTab(button.dataset.alphabetTab);
+      window.location.hash = 'alphabet';
+    });
+  }
   byId('accuracy-run').addEventListener('click', runAccuracyTest);
   byId('export-button').addEventListener('click', exportData);
   byId('import-file').addEventListener('change', importData);
-  byId('quick-start-open').addEventListener('click', () => {
-    byId('quick-start').hidden = !byId('quick-start').hidden;
-  });
+  byId('quick-start-open').addEventListener('click', () => byId('help-dialog').showModal());
+  byId('help-close').addEventListener('click', () => byId('help-dialog').close());
   byId('quick-start-close').addEventListener('click', () => {
     byId('quick-start').hidden = true;
     setSetting('quickStartSeen', true);
   });
 
+  byId('character-keys').addEventListener('change', () => {
+    setSetting('characterKeys', byId('character-keys').checked);
+  });
   byId('keep-learning').addEventListener('change', () => {
     setSetting('keepLearning', byId('keep-learning').checked);
     renderDataSummary();

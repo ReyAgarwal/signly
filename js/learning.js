@@ -20,7 +20,7 @@
  *
  * Learned samples are also capped (30 per letter, oldest replaced first), so
  * the real signers always outnumber them. They can be erased any time on
- * the Test & Data screen.
+ * the About page.
  *
  * Pure logic (no web page code), so it can be unit tested.
  */

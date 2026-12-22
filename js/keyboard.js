@@ -4,13 +4,16 @@
  * Keyboard shortcuts, so you can practice without reaching for the mouse
  * (your hands are busy signing!).
  *
- *   Anywhere:     1-7 = open a screen (menu order), Esc = Home
+ *   Anywhere:     1-6 = open a screen (menu order), 7 = About, Esc = Home
  *   Alphabet:     type a letter = practice it in Learn (J and Z open Spell);
  *                 in the reading quiz, type a letter = answer, Enter = next question
  *   Learn:        Enter or → = next letter, ← = previous letter, type a letter = pick it
  *   Spell:        / = type a new phrase, → = skip this letter, ← = go back a letter
  *   Challenge:    Enter = start / play again, → = skip word
  *   Free Sign:    Space = add a space, Backspace = delete, Delete = clear
+ *
+ * Letter, number, and symbol shortcuts can be turned off on the About page. People who
+ * control the computer by voice, or whose hands shake, can press those by accident.
  *
  * shortcutFor() only DECIDES what a key means (it returns an "action" name).
  * main.js and the modes actually DO the action. Keeping them apart makes this
@@ -21,8 +24,8 @@ import { isStaticLetter, isMotionLetter } from './letters.js';
 
 /** Number keys open these screens, in the same order as the top menu. */
 export const SCREEN_NUMBER_KEYS = {
-  1: 'alphabet',
-  2: 'learn',
+  1: 'learn',
+  2: 'alphabet',
   3: 'spell',
   4: 'challenge',
   5: 'free',
@@ -73,14 +76,19 @@ function isClickableTarget(target) {
  * @param {{key:string, ctrlKey?:boolean, metaKey?:boolean, altKey?:boolean, target?:Object}} keyEvent
  *   The keyboard event (or a plain object shaped like one, in tests).
  * @param {string} screen - The screen that's open, e.g. "learn".
+ * @param {boolean} characterKeys - False turns off letters, numbers, and symbols.
  * @returns {string|null} An action like "next-letter", "go:learn", "pick:B", or null for "ignore".
  */
-export function shortcutFor(keyEvent, screen) {
+export function shortcutFor(keyEvent, screen, characterKeys = true) {
   // Leave browser shortcuts (Ctrl+R, Cmd+C, ...) and typing in boxes alone.
   if (keyEvent.ctrlKey || keyEvent.metaKey || keyEvent.altKey || isTypingTarget(keyEvent.target)) {
     return null;
   }
   const key = keyEvent.key;
+  // Keys that type something have a one-character name ("b", "1", "/"). Others don't ("Enter").
+  if (!characterKeys && key.length === 1 && key !== ' ') {
+    return null;
+  }
 
   // If a button has focus, Enter and Space already press it. Doing our own
   // action too would make one key press count twice.

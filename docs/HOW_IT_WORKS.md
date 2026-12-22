@@ -563,7 +563,7 @@ the real signers' version, so learning just makes the coach recognize your
 *correct* signing more reliably. Learned samples are capped at 30 per letter
 (the real signers always outnumber them), are never used for
 the coaching ranges, and can be erased with one button. You can switch learning off
-on the Test & Data screen.
+on the About page.
 
 ## Progress tracking (progress.js)
 

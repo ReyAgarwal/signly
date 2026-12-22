@@ -23,19 +23,19 @@ Our event theme is about improving how people learn and practice skills. A good 
 | Challenge | A timed game where you spell words. Easy is 2 to 3 letter words in 90 seconds. Medium is 3 to 4 letters in 60 seconds for double points. Hard is 4 to 6 letters in 45 seconds for triple points, with no picture hints. |
 | Free Sign | Sign anything. It shows the letter it thinks you made, how sure it is, and the votes behind that guess, and it types out any letter you hold steady. |
 | Progress | A one-sentence summary, which letters to work on next, every letter's level (new, learning, solid, or mastered), and your accuracy by day. |
-| Test & Data | The accuracy test described below, the "keep learning" switch, export and import for moving your progress to another computer, and the dataset credits. |
+| About | The accuracy test described below, the "keep learning" switch, export and import for moving your progress to another computer, and the dataset credits. |
 
 Every page has a Right / Left switch at the top. It flips every picture for left-handed signers, since signing with your left hand is correct ASL. Pictures show the hand the way you'll see it in your own camera, which works like a mirror. The two reading tabs show it the way it looks when someone signs to you.
 
-The first time you open a page that uses the camera, a Quick start card explains where to sit, what the green bar means, and what a red finger means. The "How this works" button brings it back.
+The first time you open a page that uses the camera, a one-line tip says what to do. "How this works" has the full steps.
 
 ### Keyboard shortcuts
 
-Your hands are busy signing, so most things work from the keyboard.
+Your hands are busy signing, so most things work from the keyboard. You can turn off the letter and number keys on the About page.
 
 | Where | Keys |
 |-------|------|
-| Anywhere | `1`–`7` open a screen, in the same order as the menu · `Esc` goes Home |
+| Anywhere | `1`–`6` open a screen, in the same order as the menu · `7` opens About · `Esc` goes Home |
 | Alphabet | Type a letter to practice it in Learn (J and Z open Spell). In the reading quiz, type a letter to answer and press `Enter` for the next question. |
 | Learn | `Enter` or `→` for the next letter (in a practice set, this skips) · `←` for the previous letter · type a letter to jump to it |
 | Spell | `/` to type a new phrase · `→` to skip a letter · `←` to go back one |
@@ -84,7 +84,7 @@ Don't double-click `index.html`. Browsers block the camera and JavaScript module
 
 `python3 -m http.server 8000` also works on most computers. We use `serve.py` because it fixes a Windows problem where `.js` files get sent with the wrong type and Chrome refuses to run them.
 
-Everything the app needs is in this folder, including the MediaPipe library (`vendor/mediapipe/`) and the hand-tracking model (`models/hand_landmarker.task`). Before competition, turn off Wi-Fi and go through every mode once to be sure. To back up your progress, use Export on the Test & Data page.
+Everything the app needs is in this folder, including the MediaPipe library (`vendor/mediapipe/`) and the hand-tracking model (`models/hand_landmarker.task`). Before competition, turn off Wi-Fi and go through every mode once to be sure. To back up your progress, use Export on the About page page.
 
 ## After changing code
 
@@ -120,6 +120,7 @@ None of the tests in `tests/` need a camera, because the helpers in `tests/helpe
 | `keyboard-settings.test.js` | Which key does what on each screen, not stealing keys from text boxes, and saving settings |
 | `levels.test.js` | Letter levels, fading help, review dates, and the daily plan |
 | `motion.test.js`, `spell-mode.test.js` | The J and Z movement check, using made-up drawings |
+| `contrast.test.js`, `announce.test.js` | Text is easy to read, and screen readers aren't flooded |
 | `reading.test.js` | Playing a word and checking what you read |
 | `hand-tracking.test.js` | One flipped left/right guess doesn't flip the hand, and a moving hand isn't "still" |
 | `features-reference-learning.test.js` | The feature vector, the real-signer data, the keep-learning safety rules, and the leave-one-person-out test |
@@ -186,7 +187,7 @@ If you want to understand how recognition works, read `landmarks.js`, `classifie
 
 ## Privacy
 
-The webcam video is processed in your browser. It's never saved or sent anywhere. When the coach learns from one of your correct signs, it keeps 63 numbers (21 hand points, each with an x, y, and z), not a picture. Everything is stored in this browser's localStorage, and the "Delete learned samples and progress" button on the Test & Data page erases it. The real-signer data is only numbers, and the app contains no photos of anyone.
+The webcam video is processed in your browser. It's never saved or sent anywhere. When the coach learns from one of your correct signs, it keeps 63 numbers (21 hand points, each with an x, y, and z), not a picture. Everything is stored in this browser's localStorage, and the "Delete learned samples and progress" button on the About page page erases it. The real-signer data is only numbers, and the app contains no photos of anyone.
 
 We use MediaPipe 0.10.35 on purpose. It's the newest version that doesn't send usage metrics to Google; version 1.x and later do. `vendor/mediapipe/README.md` has the details.
 

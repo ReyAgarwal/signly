@@ -288,6 +288,7 @@ export const DEFAULT_SETTINGS = {
   spellPictureHints: true,
   quickStartSeen: false,
   letterOrder: 'easy',
+  characterKeys: true,
 };
 
 /** Settings that must be one of a fixed list of values. */
@@ -300,7 +301,7 @@ const ALLOWED_VALUES = {
  * Loads settings, filling in defaults for anything missing or broken.
  * @param {Storage|null} storage - Where to load from (defaults to the browser's localStorage).
  * @returns {{challengeDifficulty:string, keepLearning:boolean, flipDiagrams:boolean, autoAdvance:boolean,
- *   spellPictureHints:boolean, quickStartSeen:boolean, letterOrder:string}} The settings.
+ *   spellPictureHints:boolean, quickStartSeen:boolean, letterOrder:string, characterKeys:boolean}} The settings.
  */
 export function loadSettings(storage = getBrowserStorage()) {
   const settings = { ...DEFAULT_SETTINGS };
