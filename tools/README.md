@@ -50,10 +50,10 @@ scored 77%. That last design is what `js/features.js` uses.
 
 ## The 3D hands (`blender/`)
 
-`npm run hands` rebuilds them (about half a minute). It needs [Blender](https://www.blender.org), which is free. We used 5.3.
+`npm run hands` rebuilds them (a few seconds). It needs [Blender](https://www.blender.org), which is free. We used 5.3.
 
 - `build-hands.mjs` runs the two scripts below.
-- `build_hand.py` sculpts the hand, adds a skeleton, and poses all 26 letters. It saves `signly-hand.blend`.
+- `build_hand.py` makes the hand's pieces, adds a skeleton, and poses all 26 letters. It saves `signly-hand.blend`.
 - `export_hands.py` saves the shapes to `data/hands3d.bin` and `data/hands3d.json`.
 
 **To fix a pose:** change its recipe in `js/handPoses.js`, then run `npm run hands`, `npm run stamp`, and `npm test`.
@@ -62,13 +62,14 @@ scored 77%. That last design is what `js/features.js` uses.
 
 **Older hands, kept as backups.** Each is saved in git as a tag, a name for one exact version of the project:
 
-- `hands-realistic`: the first Blender hands, with nails and soft shading.
+- `hands-realistic`: the first Blender hands, with soft shading.
+- `hands-smooth`: the second ones, a cartoon with one smooth skin.
 - `hands-flat`: the original flat drawings, from before Blender.
 
 To bring the realistic hands back, run this, then `npm run stamp` and `npm test`:
 
 ```
-git checkout hands-realistic -- js/hand3d.js js/handModel.js js/handPoses.js data/hands3d.bin data/hands3d.json tools/blender
+git checkout hands-realistic -- js/hand3d.js js/handModel.js js/handPoses.js tests/hand3d.test.js data/hands3d.bin data/hands3d.json tools/blender
 ```
 
 To look at the flat drawings, open the `hands-flat` tag on GitHub. Don't copy that whole version back, because it's missing later fixes to the coach.

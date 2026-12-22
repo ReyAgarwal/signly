@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyRotations, buildHand, FINGER_RADIUS } from '../js/handModel.js';
-import { computeFrame } from '../js/diagram.js';
+import { computeFrame, enableDragToTurn } from '../js/diagram.js';
 import { LETTER_POSES, MOTION_POSES } from '../js/handPoses.js';
 import { drawHand, fileLayout } from '../js/hand3d.js';
 
@@ -144,6 +144,48 @@ test('hands3d.bin is complete, and its skin faces outward', () => {
     }
     assert.ok(volume > 20, letter + ' has a volume of ' + volume.toFixed(1));
   });
+});
+
+test('every piece of the hand is solid: it has the same shape in every letter', () => {
+  const { facts, positions } = fileLayout(about);
+  const spot = (letter, point) => [0, 1, 2].map((axis) => (
+    shapes.readInt16LE(positions + (letter * about.points + point) * 6 + axis * 2) * about.unit
+  ));
+  const pieceOf = (point) => shapes.readUInt8(facts + point * 4);
+  // Two points on the same piece must stay equally far apart, however the hand is posed.
+  for (let point = 0; point + 40 < about.points; point += 40) {
+    if (pieceOf(point) !== pieceOf(point + 40) || pieceOf(point) === 1) {
+      continue; // piece 1 is the palm and the base of the thumb, which do move apart
+    }
+    const distances = about.letters.split('').map((_, letter) => {
+      const other = spot(letter, point + 40);
+      return Math.hypot(...spot(letter, point).map((value, axis) => value - other[axis]));
+    });
+    assert.ok(Math.max(...distances) - Math.min(...distances) < 0.01, 'piece ' + pieceOf(point) + ' changes shape');
+  }
+});
+
+test('the front of the hand follows your finger when you drag', () => {
+  const listeners = {};
+  const svg = { // just enough of an <svg> to drag
+    addEventListener: (name, listener) => { listeners[name] = listener; },
+    setPointerCapture: () => {},
+    classList: { add: () => {}, remove: () => {} },
+  };
+  let turn = null;
+  enableDragToTurn(svg, (newTurn) => { turn = { ...newTurn }; });
+  const drag = (x, y) => {
+    listeners.pointerdown({ clientX: 100, clientY: 100, pointerId: 1, preventDefault: () => {} });
+    listeners.pointermove({ clientX: 100 + x, clientY: 100 + y });
+    listeners.pointerup({});
+    const front = applyRotations([0, 0, 1], [['y', turn.yaw], ['x', turn.pitch]]);
+    listeners.dblclick({ preventDefault: () => {} });
+    return front;
+  };
+  globalThis.window = { getSelection: () => null };
+  assert.ok(drag(40, 0)[0] > 0.1, 'dragging right should move the front to the right');
+  assert.ok(drag(0, -40)[1] > 0.1, 'dragging up should move the front up');
+  assert.ok(drag(0, 40)[1] < -0.1, 'dragging down should move the front down');
 });
 
 test('turning a hand keeps the picture the same size, with the whole hand inside', () => {

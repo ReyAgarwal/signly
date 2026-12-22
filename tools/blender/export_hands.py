@@ -9,9 +9,8 @@ It writes two files:
                      the joints ended up, so a test can compare them with the recipes
   data/hands3d.bin   the shapes, as plain numbers packed one after another:
     1. the triangles: 3 point numbers each. They're the same for every letter.
-    2. facts about each point: finger, how far past the color line, how far past the wrist
+    2. facts about each point: which piece it's on, which color, and if it's part of a nail
     3. for each letter, where every point is: x, y, z
-    4. for each letter, which way the skin faces at every point, and how much light gets in there
 
 js/hand3d.js sends the .bin file to the graphics card exactly as it is.
 """
@@ -22,19 +21,10 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 
 DATA_FOLDER = sys.argv[sys.argv.index('--') + 1]
 # Positions are saved as whole numbers of this size, because they take half the space.
 UNIT = 0.0005
-# How far below the wrist joint the forearm's color starts.
-WRIST_LINE = 0.5
-# To see how much light reaches a point, we look in this many directions...
-LIGHT_RAYS = 64
-# ...and count something as blocking the light if it's closer than this.
-LIGHT_REACH = 2.2
-
 JOINT_BONES = [f'{finger}{number}' for finger in ('thumb', 'index', 'middle', 'ring', 'pinky') for number in (1, 2, 3)]
 
 
@@ -43,32 +33,6 @@ def read_fact(mesh, name):
     values = np.empty(len(mesh.vertices), np.float32)
     mesh.attributes[name].data.foreach_get('value', values)
     return values
-
-
-def ray_directions():
-    """Directions spread evenly over half a ball (around z). The spiral is how sunflowers place seeds."""
-    number = np.arange(LIGHT_RAYS) + 0.5
-    height = np.sqrt(1 - number / LIGHT_RAYS)  # more rays go straight out, where light matters most
-    around = number * np.pi * (3 - np.sqrt(5))
-    flat = np.sqrt(1 - height ** 2)
-    return np.stack([flat * np.cos(around), flat * np.sin(around), height], -1)
-
-
-def light_at(points, normals, faces):
-    """How open each point is to light: 1 = nothing in the way, 0 = deep in a crease."""
-    tree = BVHTree.FromPolygons(points.tolist(), faces)
-    rays = ray_directions()
-    light = np.empty(len(points))
-    for i, (point, normal) in enumerate(zip(points, normals)):
-        # Aim the half ball the way the skin faces.
-        turn = Vector((0, 0, 1)).rotation_difference(Vector(normal)).to_matrix()
-        start = Vector(point + normal * 0.02)
-        light[i] = np.mean([
-            1 if distance is None else distance / LIGHT_REACH
-            for ray in rays @ np.array(turn).T
-            for distance in [tree.ray_cast(start, Vector(ray), LIGHT_REACH)[3]]
-        ])
-    return light
 
 
 def joint_positions(skeleton):
@@ -87,32 +51,24 @@ def main():
     scene = bpy.context.scene
     hand, skeleton = bpy.data.objects['Hand'], bpy.data.objects['Skeleton']
     mesh = hand.data
-    faces = [tuple(face.vertices) for face in mesh.polygons]
-    # Graphics cards only draw triangles, so cut each four-sided face in two.
-    triangles = [corner for a, b, c, d in faces for corner in (a, b, c, a, c, d)]
-
+    triangles = [corner for face in mesh.polygons for corner in face.vertices]
     facts = np.stack([
-        read_fact(mesh, 'finger'),
-        np.clip(read_fact(mesh, 'past_color_line') + 0.5, 0, 1) * 255,  # 127 is exactly on the line
-        np.clip(read_fact(mesh, 'down_the_arm') - WRIST_LINE + 0.5, 0, 1) * 255,
+        read_fact(mesh, 'number'), read_fact(mesh, 'color'), read_fact(mesh, 'is_nail'),
         np.zeros(len(mesh.vertices)),  # unused: the graphics card reads these in groups of four
     ], -1)
 
-    positions, skins, joints = [], [], {}
+    positions, joints = [], {}
     for marker in sorted(scene.timeline_markers, key=lambda marker: marker.frame):
         scene.frame_set(marker.frame)
         posed = hand.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
         points = np.array([vertex.co for vertex in posed.vertices])
-        normals = np.array([vertex.normal for vertex in posed.vertices])
-        light = light_at(points, normals, faces)
         positions.append(np.round(points / UNIT).astype('<i2'))
-        skins.append(np.round(np.c_[normals, light] * 127).astype('i1'))
         joints[marker.name] = joint_positions(skeleton)
 
     with open(os.path.join(DATA_FOLDER, 'hands3d.bin'), 'wb') as file:
         file.write(np.array(triangles, '<u2').tobytes())
-        file.write(np.round(facts).astype('u1').tobytes())
-        for block in positions + skins:
+        file.write(facts.astype('u1').tobytes())
+        for block in positions:
             file.write(block.tobytes())
         size = file.tell()
     about = {'letters': ''.join(joints), 'points': len(mesh.vertices), 'corners': len(triangles), 'unit': UNIT, 'joints': joints}

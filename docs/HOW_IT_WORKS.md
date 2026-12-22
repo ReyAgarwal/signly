@@ -634,34 +634,33 @@ never needs Blender, because it loads the finished shapes.
 
 `build_hand.py` does this:
 
-1. **Sculpt.** One open hand is made from tubes. A formula says how far any spot is from the nearest one
-   (`distance to the closest point on its center line - its radius`), and the skin is every spot where the answer is 0. Close
-   shapes blend together like clay. We kept it simple on purpose: round fingers, a smooth palm, no nails or wrinkles. Our first
-   version was more realistic, and it looked creepy.
+1. **Pieces.** The hand is made of solid pieces, like a wooden puppet: one per finger bone, the palm, and a sleeve. Each
+   one is made the same way: put a few balls in place, then wrap them tightly, like shrink-wrap (a **convex hull**). Two balls make
+   a finger bone. Six make the palm. Each fingertip also gets a small round nail.
 2. **Skeleton.** 17 bones go inside: three per finger, the hand, and the forearm.
-3. **Weights.** Every point of skin gets a list of how much each bone pulls it. In the middle of a bone, that bone gets 100%.
-   At a joint, two bones share, so the skin bends smoothly instead of folding like paper.
+3. **Attach.** Each piece follows exactly one bone, so nothing ever stretches or bends out of shape.
 4. **Pose.** The bones move to where `handModel.js` says, once per letter. Open `signly-hand.blend` in Blender and move along
    the timeline: frame 1 is A, frame 2 is B, and so on.
 
-Then `export_hands.py` saves the 26 finished shapes. For each point it also saves how much light gets in there: it looks in 64
-directions and counts how many are blocked by another part of the hand. Deep creases get the darker color.
+Then `export_hands.py` saves the 26 finished shapes.
 
 ### 4. Drawing it (hand3d.js)
 
-Each hand is about 6,400 points joined into triangles. The graphics card draws it like a cartoon, in two steps, using small
+Each hand is about 8,700 points joined into triangles. The graphics card draws it like a cartoon, in two steps, using small
 programs written in its own language (GLSL).
 
 **Step 1: paint.** Color the hand, on a hidden picture twice as big as the real one:
 
 - The **vertex shader** runs for each point. It turns the point and finds its place in the picture.
-- The **fragment shader** runs for each pixel. It picks the finger's color, or a darker version if the skin faces away from
-  the light. There's nothing in between, which is what makes it look like a cartoon. It also writes down which finger the
-  pixel shows and how close it is.
+- The **fragment shader** runs for each pixel. It fills in the piece's color, a little grayer if it's farther away. It also
+  writes down which piece the pixel shows.
 
-**Step 2: ink.** For every pixel, look at the notes for the pixels around it. If they show a different finger, or something much
-closer or farther away, this is an edge, so make it dark. Because the lines come from the real shape, they're right from every angle.
-Then the picture is shrunk to half its size, which makes the lines smooth.
+**Step 2: ink.** For every pixel, look at the notes for the pixels around it. If any show a different piece, this is an edge, so make
+it dark. Then the picture is shrunk to half its size, which makes the lines smooth.
+
+**Why solid pieces?** We tried two versions with one stretchy skin first. The realistic one looked creepy. The cartoon one still
+did, a little, and small lines popped in and out as you turned it, because the program had to guess where a smooth surface
+needed a line. With solid pieces there's nothing to guess: a line goes wherever two pieces meet.
 
 One hidden canvas draws every hand, because browsers only allow about 16 graphics canvases and the Alphabet page has 26 hands.
 diagram.js puts the picture in an SVG and draws any arrows on top.

@@ -3,15 +3,14 @@
  * ---------
  * Draws the 3D hands we made in Blender.
  *
- * The hard work happens before the app runs: tools/blender/ sculpts one hand, bends it into
+ * The hard work happens before the app runs: tools/blender/ builds one hand, poses it for
  * all 26 letters, and saves the finished shapes in data/hands3d.bin. (hands3d.json says what's in it.)
  * Nothing about a shape is worked out here, so turning a hand can't change it.
  * Turning only changes where you're looking from.
  *
- * A shape is about 6,400 points joined into triangles. We draw it like a cartoon, in two steps:
- *   1. PAINT the hand in flat colors. Also note which finger every pixel shows, and how close it is.
- *   2. INK it: draw a dark line wherever two neighboring pixels show different fingers, or
- *      where one is well in front of the other.
+ * The hand is made of solid pieces, like a wooden puppet. We draw it like a cartoon, in two steps:
+ *   1. PAINT the pieces in flat colors, and note which piece every pixel shows.
+ *   2. INK it: draw a dark line wherever two neighboring pixels show different pieces.
  *
  * The graphics card does the drawing with small programs in its own language, GLSL. A VERTEX
  * shader runs once per point, to find its place in the picture. A FRAGMENT shader runs once
@@ -31,30 +30,29 @@ const PAINT_SCALE = 2;
 /** Half the thickness of the dark lines, in hand units (a finger is about 0.9 wide). */
 const LINE = 0.07;
 
-/** The order the colors are sent in. Numbers 1 to 5 match the finger numbers in hands3d.bin. */
+/** The order the colors are sent in. The colors in hands3d.bin are places in this list. */
 const PARTS = ['palm', 'thumb', 'index', 'middle', 'ring', 'pinky', 'forearm'];
 
-// STEP 1: PAINT. Colors the hand, and also notes which part each pixel shows and how close it is.
+// STEP 1: PAINT. Colors the hand, and also notes which piece each pixel shows.
 
 const PAINT_VERTEX_SHADER = `#version 300 es
 in vec3 position;      // where this point is on the hand
-in vec4 skin;          // xyz = which way the skin faces here, w = how much light gets in
-in vec3 facts;         // finger number, how far past the color line, how far past the wrist
+in vec3 facts;         // which piece it's on, which color, and is it part of a nail
 uniform mat3 turn;     // turns the hand
 uniform float unit;    // positions are whole numbers of this size
 uniform float mirror;  // -1 flips the picture for a left hand
 uniform vec4 frame;    // left, top, width, and height of the picture
-out vec3 facing;
-out vec3 look;         // light, color line, wrist line
-out float close;       // bigger = closer to you
-flat out int finger;
+uniform float middle;  // how close the middle of the hand is
+uniform vec3 colors[7];  // palm, thumb to pinky, forearm
+out float behind;      // how far behind the middle of the hand this is
+flat out vec3 color;
+flat out float piece;
 
 void main() {
-  facing = turn * skin.xyz * vec3(mirror, 1.0, 1.0);
-  look = vec3(skin.w, facts.yz / 255.0);
-  finger = int(facts.x);
   vec3 spot = turn * position * unit;
-  close = spot.z / 32.0 + 0.5;
+  behind = middle - spot.z;
+  piece = facts.x;
+  color = mix(colors[int(facts.y)], vec3(1.0), 0.6 * facts.z);  // nails are paler
   // How far across and down the picture this is, from 0 to 1.
   vec2 share = (vec2(spot.x * mirror, -spot.y) - frame.xy) / frame.zw;
   // The graphics card wants -1 to 1, with y going up. z decides what's in front.
@@ -63,26 +61,18 @@ void main() {
 
 const PAINT_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
-in vec3 facing;
-in vec3 look;
-in float close;
-flat in int finger;
-uniform vec3 colors[7];  // palm, thumb to pinky, forearm
+in float behind;
+flat in vec3 color;
+flat in float piece;
 layout(location = 0) out vec4 paint;
-layout(location = 1) out vec4 notes;  // part number, closeness (a big and a small digit), how much it faces you
+layout(location = 1) out vec4 note;
 
-const vec3 LIGHT = vec3(-0.43, 0.62, 0.66);  // the light is up, to the left, and in front
-const vec3 SHADE = vec3(0.39, 0.45, 0.55);   // the gray that's mixed in where it's darker
+const vec3 SHADE = vec3(0.39, 0.45, 0.55);
 
 void main() {
-  int part = look.y > 0.5 ? finger : look.z > 0.5 ? 6 : 0;
-  vec3 color = colors[part];
-  // Cartoon shading: every spot is either lit or in shade, with nothing in between. It's in
-  // shade if it faces away from the light, or if it's in a crease where little light gets in.
-  bool isShaded = dot(normalize(facing), LIGHT) < -0.3 || look.x < 0.25;
-  paint = vec4(isShaded ? mix(color, SHADE, 0.2) : color, 1.0);
-  float steps = close * 255.0;
-  notes = vec4(float(part + 1) / 255.0, floor(steps) / 255.0, fract(steps), max(normalize(facing).z, 0.0));
+  // Parts farther away are a little grayer, so you can tell what's behind.
+  paint = vec4(mix(color, SHADE, 0.2 * clamp(behind / 3.0, 0.0, 1.0)), 1.0);
+  note = vec4(piece / 255.0, 0.0, 0.0, 1.0);
 }`;
 
 // STEP 2: INK. Copies the painting to the picture, and draws the lines a cartoonist would.
@@ -100,36 +90,18 @@ uniform vec3 ink;
 uniform float reach;  // half the line's thickness, in painting pixels
 out vec4 result;
 
-float closeness(vec4 note) {
-  return (note.g * 255.0 + note.b) / 255.0 * 32.0;
-}
-
-// Do these two spots show parts that need a line between them?
-bool isBorder(vec4 here, vec4 there) {
-  int a = int(here.r * 255.0 + 0.5), b = int(there.r * 255.0 + 0.5);  // 0 = background, 1 = palm
-  bool fingerMeetsPalm = min(a, b) == 1 && max(a, b) < 7;  // it grows out of it, so no line
-  return a != b && !fingerMeetsPalm;
-}
-
 void main() {
   ivec2 last = textureSize(notebook, 0) - 1;
   vec4 total = vec4(0.0);
   for (int n = 0; n < ${PAINT_SCALE * PAINT_SCALE}; n++) {
     ivec2 spot = ivec2(gl_FragCoord.xy) * ${PAINT_SCALE} + ivec2(n % ${PAINT_SCALE}, n / ${PAINT_SCALE});
-    vec4 here = texelFetch(notebook, spot, 0);
+    float here = texelFetch(notebook, spot, 0).r;
     bool line = false;
-    // Look in 12 directions, near and far, and also at the spot on the opposite side.
-    for (int k = 0; k < 24 && !line; k++) {
-      float angle = float(k) * 0.5236;
-      ivec2 step = ivec2(round(vec2(cos(angle), sin(angle)) * reach * (k < 12 ? 1.0 : 0.5)));
-      vec4 there = texelFetch(notebook, clamp(spot + step, ivec2(0), last), 0);
-      vec4 opposite = texelFetch(notebook, clamp(spot - step, ivec2(0), last), 0);
-      // On a smooth surface, even a slanted one, "here" is halfway between the other two.
-      // If it's far from halfway, something is in front of something else.
-      float jump = closeness(there) + closeness(opposite) - 2.0 * closeness(here);
-      // Skin seen almost edge-on gets farther away quickly, so there it takes a bigger jump.
-      float facing = max(max(here.a, 0.15), max(there.a, opposite.a));
-      line = isBorder(here, there) || abs(jump) > 0.3 / facing;
+    // Look in 16 directions, near and far. Is there a different piece (or the background)?
+    for (int k = 0; k < 32 && !line; k++) {
+      float angle = float(k) * 0.3927;
+      ivec2 step = ivec2(round(vec2(cos(angle), sin(angle)) * reach * (k < 16 ? 1.0 : 0.5)));
+      line = texelFetch(notebook, clamp(spot + step, ivec2(0), last), 0).r != here;
     }
     total += line ? vec4(ink, 1.0) : texelFetch(painting, spot, 0);
   }
@@ -180,13 +152,12 @@ export function waitForHands(picture, draw) {
 /**
  * Finds where each part of hands3d.bin starts. (export_hands.py explains the order.)
  * @param {{letters:string, points:number, corners:number}} about - From hands3d.json.
- * @returns {{facts:number, positions:number, skins:number, end:number}} Places in the file, in bytes.
+ * @returns {{facts:number, positions:number, end:number}} Places in the file, in bytes.
  */
 export function fileLayout({ letters, points, corners }) {
   const facts = corners * 2; // a point number takes 2 bytes
   const positions = facts + points * 4;
-  const skins = positions + letters.length * points * 6;
-  return { facts, positions, skins, end: skins + letters.length * points * 4 };
+  return { facts, positions, end: positions + letters.length * points * 6 };
 }
 
 /**
@@ -266,17 +237,16 @@ function setUpStudio(about, shapes) {
  */
 function chooseLetter(letter) {
   const { gl, about, paint } = studio;
-  const { facts, positions, skins } = fileLayout(about);
+  const { facts, positions } = fileLayout(about);
   const number = about.letters.indexOf(letter);
-  // spacing = bytes from one point to the next (0 = packed with no gaps)
-  const read = (name, count, type, isShare, start, spacing = 0) => {
+  // spacing = bytes from one point to the next
+  const read = (name, count, type, start, spacing) => {
     const slot = gl.getAttribLocation(paint.program, name);
     gl.enableVertexAttribArray(slot);
-    gl.vertexAttribPointer(slot, count, type, isShare, spacing, start);
+    gl.vertexAttribPointer(slot, count, type, false, spacing, start);
   };
-  read('facts', 3, gl.UNSIGNED_BYTE, false, facts, 4);
-  read('position', 3, gl.SHORT, false, positions + number * about.points * 6);
-  read('skin', 4, gl.BYTE, true, skins + number * about.points * 4);
+  read('facts', 3, gl.UNSIGNED_BYTE, facts, 4);
+  read('position', 3, gl.SHORT, positions + number * about.points * 6, 6);
 }
 
 /**
@@ -292,9 +262,10 @@ function toRgb(hex) {
  * Draws a letter's hand and returns it as a picture.
  * @param {string} letter - The letter.
  * @param {{view:Array<[string, number]>, viewBox:number[], colors:Object<string, string>,
- *   ink:string, flipX:boolean}} options
+ *   ink:string, flipX:boolean, middle:number}} options
  *   view = how to turn the hand (like in handPoses.js), viewBox = left, top, width, and height
- *   of the picture in hand units, colors = one for each of PARTS, ink = the color of the lines.
+ *   of the picture in hand units, colors = one for each of PARTS, ink = the color of the lines,
+ *   middle = how close the middle of the hand is (z).
  * @returns {string|null} The picture as a "data:" address, or null if 3D isn't available.
  */
 export function drawHand(letter, options) {
@@ -324,6 +295,7 @@ function paintHand(letter, options) {
   const turn = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].flatMap((direction) => applyRotations(direction, options.view));
   gl.uniformMatrix3fv(place('turn'), false, new Float32Array(turn));
   gl.uniform1f(place('unit'), about.unit);
+  gl.uniform1f(place('middle'), options.middle);
   gl.uniform1f(place('mirror'), options.flipX ? -1 : 1);
   gl.uniform4fv(place('frame'), new Float32Array(options.viewBox));
   gl.uniform3fv(place('colors'), new Float32Array(PARTS.flatMap((part) => toRgb(options.colors[part]))));

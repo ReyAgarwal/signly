@@ -4,7 +4,7 @@
  * Makes the 3D hands with Blender (free, from blender.org). Run it with:  npm run hands
  *
  *   1. Writes every letter's recipe (js/handPoses.js) to a temporary file Blender can read.
- *   2. build_hand.py sculpts one hand, puts a skeleton in it, and poses it for all 26 letters.
+ *   2. build_hand.py makes the pieces of a hand, attaches them to a skeleton, and poses it for all 26 letters.
  *      The result is signly-hand.blend, which you can open in Blender.
  *   3. export_hands.py saves the 26 posed shapes to data/, where the app loads them.
  *

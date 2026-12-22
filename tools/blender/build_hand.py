@@ -1,15 +1,15 @@
 """
 build_hand.py
 -------------
-Builds Signly's hand in Blender: one solid hand, with a skeleton inside, posed for every letter.
+Builds Signly's hand in Blender: a cartoon hand made of solid pieces, posed for every letter.
 Don't run this file yourself. Run  npm run hands  (see build-hands.mjs).
 
 The steps, in the order main() does them:
-  1. SCULPT a simple cartoon hand from tubes that melt together like clay.
-     It's sculpted open, with the fingers spread, so no two fingers touch.
-  2. Put a SKELETON inside: three bones per finger, plus the hand and the forearm.
-  3. Decide how much each bone pulls each point of the skin (its WEIGHTS). Skin near the middle
-     of a bone follows only that bone. Skin at a joint follows both, so it bends smoothly.
+  1. Make the PIECES: one for each finger bone, the palm, and the sleeve. Every piece is
+     made the same way: put some balls in place, then wrap them tightly, like shrink-wrap.
+  2. Make a SKELETON: three bones per finger, plus the hand and the forearm.
+  3. Attach each piece to ONE bone, like a wooden puppet. Nothing stretches, so a piece looks
+     the same in every letter and from every side.
   4. POSE the skeleton for each letter. Frame 1 of the timeline is A, frame 2 is B, and so on.
 
 Directions: x = toward the pinky, y = toward the fingertips, z = the way the palm faces.
@@ -19,9 +19,9 @@ This is a right hand seen in a mirror, the same as in js/handModel.js.
 import json
 import sys
 
+import bmesh
 import bpy
 import numpy as np
-import openvdb
 from mathutils import Matrix, Vector
 
 RECIPES_FILE, BLEND_FILE = sys.argv[sys.argv.index('--') + 1:]
@@ -34,20 +34,26 @@ RADIUS = RECIPES['radius']
 KNUCKLES = {finger: np.array(RECIPES['palm']['knuckles'][finger], float) for finger in FINGERS}
 THUMB_BASE = np.array(RECIPES['palm']['thumbBase'], float)
 
-# How far apart the fingers are (in degrees) while the hand is being sculpted.
-SCULPT_SPREAD = {'index': -18, 'middle': -6, 'ring': 6, 'pinky': 19}
-# Which way the three thumb bones point while the hand is being sculpted.
-SCULPT_THUMB = [(-0.70, 0.62, 0.42), (-0.62, 0.78, 0.30), (-0.52, 0.86, 0.20)]
+# How far apart the fingers are (in degrees) while the hand is being built.
+BUILD_SPREAD = {'index': -18, 'middle': -6, 'ring': 6, 'pinky': 19}
+# Which way the three thumb bones point while the hand is being built.
+BUILD_THUMB = [(-0.70, 0.62, 0.42), (-0.62, 0.78, 0.30), (-0.52, 0.86, 0.20)]
 # Which way a relaxed thumbnail faces: away from the fingers.
 THUMBNAIL = np.array([-0.55, -0.55, -0.35])
 
-# The distance between neighboring points on the skin. Smaller = smoother, but a bigger download.
-DETAIL = 0.15
-# The box the hand fits in, from one corner to the other.
-BOX = np.array([[-4.6, -4.0, -1.6], [3.6, 9.2, 2.6]])
+# Every ball has this many points around it, and half as many from top to bottom.
+BALL_DETAIL = 28
+# Each finger piece starts a little thinner than the end of the piece before it. That way the
+# round end of one always covers the start of the next, and they never fight over who's in front.
+TUCK = 0.94
+
+# The balls inside the palm: where they are, and how big. The knuckles are a bit bigger than the fingers.
+PALM_BALLS = [((-0.72, 0.5, 0), 0.52), ((0.78, 0.5, 0), 0.52)] + [(KNUCKLES[f], RADIUS[f][0] + 0.06) for f in FINGERS]
+SLEEVE_BALLS = [((x, y, 0), 0.4) for x in (-0.65, 0.65) for y in (0.1, -2.7)]
 
 # The colors you see when you open the file in Blender (the app uses its own, from js/diagram.js).
-PREVIEW_COLORS = ['#f1f5f9', '#fde68a', '#bbf7d0', '#bae6fd', '#ddd6fe', '#99f6e4']
+PREVIEW_COLORS = ['#f1f5f9', '#fde68a', '#bbf7d0', '#bae6fd', '#ddd6fe', '#99f6e4', '#e2e8f0']
+SLEEVE_COLOR = 6
 
 
 # ---------- Small math helpers ----------
@@ -58,114 +64,86 @@ def unit(v):
     return v / np.linalg.norm(v)
 
 
-def ramp(start, end, x):
-    """Goes smoothly from 0 (at start) to 1 (at end)."""
-    t = np.clip((x - start) / (end - start), 0, 1)
-    return t * t * (3 - 2 * t)
-
-
-def finger_directions(finger):
-    """Which way a finger points, which way its side faces, and which way its palm side faces."""
-    angle = np.radians(SCULPT_SPREAD[finger])
+def finger_joints(finger):
+    """A finger's four points (knuckle, two joints, tip) while the hand is being built."""
+    angle = np.radians(BUILD_SPREAD[finger])
     along = np.array([np.sin(angle), np.cos(angle), 0])
-    side = np.array([np.cos(angle), -np.sin(angle), 0])
-    return along, side, np.array([0, 0, 1.0])
+    return [KNUCKLES[finger] + along * distance for distance in np.cumsum([0, *LENGTHS[finger]])]
 
 
-def sculpted_thumb():
-    """The thumb's four points (base, knuckle, joint, tip) while the hand is being sculpted."""
+def thumb_joints():
+    """The thumb's four points (base, knuckle, joint, tip) while the hand is being built."""
     points = [THUMB_BASE]
-    for direction, length in zip(SCULPT_THUMB, LENGTHS['thumb']):
+    for direction, length in zip(BUILD_THUMB, LENGTHS['thumb']):
         points.append(points[-1] + unit(direction) * length)
     return points
 
 
-THUMB = sculpted_thumb()
+# For each finger: its four points, and which way its palm side faces.
+CHAINS = {'thumb': (thumb_joints(), -THUMBNAIL), **{f: (finger_joints(f), np.array([0, 0, 1.0])) for f in FINGERS}}
 
 
-# ---------- 1. Sculpting ----------
-# Each shape is a function that answers "how far is this spot from my surface?"
-# (negative = inside). The skin is every spot where the answer is 0.
+# ---------- 1. The pieces ----------
 
-def tube(p, a, b, radius_a, radius_b):
-    """Distance to a rounded tube from a to b."""
-    a, b = np.array(a, float), np.array(b, float)
-    share = np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-    away = p - a - share[..., None] * (b - a)
-    return np.linalg.norm(away, axis=-1) - (radius_a + (radius_b - radius_a) * share)
-
-
-def blend(a, b, softness):
-    """Joins two shapes like clay: the smaller distance, but rounded where they meet."""
-    overlap = np.maximum(softness - np.abs(a - b), 0) / softness
-    return np.minimum(a, b) - overlap * overlap * softness * 0.25
+def ball(center, size, axes=np.eye(3)):
+    """Points on a ball. size can also be three numbers, for a squashed ball."""
+    around = np.linspace(0, 2 * np.pi, BALL_DETAIL, endpoint=False)
+    down = np.linspace(0, np.pi, BALL_DETAIL // 2 + 1)
+    down, around = (grid.ravel() for grid in np.meshgrid(down, around))
+    points = np.stack([np.sin(down) * np.cos(around), np.cos(down), np.sin(down) * np.sin(around)], -1)
+    return np.array(center, float) + (points * size) @ np.array(axes).T
 
 
-def finger_shape(p, base, directions, lengths, radii):
-    """Distance to one finger: a smooth tube with a round end. No wrinkles or bony joints, like a cartoon."""
-    s = (p - base) @ directions[0]
-    joints = np.cumsum([0, *lengths])
-    radius = np.interp(s, joints, radii)
-    nearest = base + np.clip(s, 0, joints[-1])[..., None] * directions[0]
-    return np.linalg.norm(p - nearest, axis=-1) - radius
+def wrap(balls):
+    """Shrink-wraps some balls. (In math, that's called a convex hull.) Returns points and triangles."""
+    shape = bmesh.new()
+    for point in np.unique(np.concatenate(balls).round(6), axis=0):
+        shape.verts.new(point)
+    bmesh.ops.convex_hull(shape, input=shape.verts)
+    bmesh.ops.delete(shape, geom=[v for v in shape.verts if not v.link_faces], context='VERTS')
+    bmesh.ops.triangulate(shape, faces=shape.faces)
+    bmesh.ops.recalc_face_normals(shape, faces=shape.faces)
+    shape.verts.index_update()
+    points = np.array([v.co for v in shape.verts])
+    triangles = [[v.index for v in face.verts] for face in shape.faces]
+    shape.free()
+    return points, triangles
 
 
-def thumb_directions():
-    """Like finger_directions, for the last two thumb bones."""
-    along = unit(THUMB[3] - THUMB[1])
-    palm = -unit(THUMBNAIL - along * (THUMBNAIL @ along))
-    return along, np.cross(along, palm), palm
+def finger_piece(joints, radii, number, axes):
+    """One bone of a finger (0, 1, or 2): two balls, wrapped."""
+    start = radii[number] * (TUCK if number > 0 else 1)
+    return wrap([ball(joints[number], start, axes), ball(joints[number + 1], radii[number + 1], axes)])
 
 
-def thumb_shape(p):
-    """Distance to the thumb. Its first bone is inside the palm, so it's a plain tube."""
-    r = RADIUS['thumb']
-    first_bone = tube(p, THUMB[0], THUMB[1], r[0], r[1])
-    rest = finger_shape(p, THUMB[1], thumb_directions(), [0.001, *LENGTHS['thumb'][1:]], [r[1], *r[1:]])
-    return blend(first_bone, rest, 0.12)
+def nail(joints, radii, axes):
+    """A flat, round nail on the back of a fingertip."""
+    side, along, palm = np.array(axes).T
+    spot = joints[2] + (joints[3] - joints[2]) * 0.86
+    return wrap([ball(spot - palm * radii[3] * 0.98, [0.2, 0.22, 0.06], axes)])
 
 
-def palm_shape(p):
-    """Distance to the palm and arm: a smooth, simple mitten shape."""
-    k = KNUCKLES
-    wrist = np.array([0, 0.45, 0])
-    d = tube(p, [-0.45, 0.6, 0], k['index'], 0.62, RADIUS['index'][0])
-    d = blend(d, tube(p, wrist, k['middle'], 0.66, RADIUS['middle'][0]), 0.6)
-    d = blend(d, tube(p, wrist, k['ring'], 0.66, RADIUS['ring'][0]), 0.6)
-    d = blend(d, tube(p, [0.5, 0.6, 0], k['pinky'], 0.62, RADIUS['pinky'][0]), 0.6)
-    for a, b in zip(FINGERS, FINGERS[1:]):  # close the gaps between the knuckles
-        d = blend(d, tube(p, k[a], k[b], RADIUS[a][0], RADIUS[b][0]), 0.3)
-    # The arm is two tubes side by side, so it's wider than it is thick.
-    arm = [tube(p, [x, 0.4, 0], [x, -2.9, 0], 0.6, 0.6) for x in (-0.3, 0.3)]
-    return blend(d, blend(*arm, 0.6), 0.6)
-
-
-def hand_shape(p):
-    """Distance to the whole hand."""
-    d = blend(palm_shape(p), thumb_shape(p), 0.5)
-    for finger in FINGERS:
-        d = blend(d, finger_shape(p, KNUCKLES[finger], finger_directions(finger), LENGTHS[finger], RADIUS[finger]), 0.12)
-    return d
-
-
-def sculpt():
+def make_pieces():
     """
-    Turns the shapes into a skin made of points and four-sided faces.
-    We measure the distance on a 3D grid, and OpenVDB (part of Blender) builds the skin where it's 0.
+    Makes every piece. For each: the bone it's attached to, its number, its color, and its shape.
+    Lines are drawn between different numbers. The base of the thumb has the palm's number, so it looks like
+    part of the palm. A nail has its finger's number, so it gets no line around it.
     """
-    axes = [np.arange(low, high, DETAIL) for low, high in BOX.T]
-    grid_spots = np.stack(np.meshgrid(*axes, indexing='ij'), -1)
-    grid = openvdb.FloatGrid(2.0)
-    grid.copyFromArray(hand_shape(grid_spots).astype(np.float32))
-    points, faces = grid.convertToQuads(0.0)
-    points = points * DETAIL + BOX[0]
-
-    # The grid makes tiny steps. Slide every point onto the exact surface to smooth them out.
-    step = 0.01
-    for _ in range(4):
-        slope = np.stack([hand_shape(points + offset) - hand_shape(points - offset) for offset in np.eye(3) * step], -1) / (2 * step)
-        points = points - slope * (hand_shape(points) / np.maximum((slope ** 2).sum(-1), 0.2))[:, None]
-    return points, [tuple(int(i) for i in face) for face in faces]
+    pieces = [
+        {'bone': 'hand', 'number': 1, 'color': 0, 'shape': wrap([ball(*b) for b in PALM_BALLS])},
+        {'bone': 'forearm', 'number': 2, 'color': SLEEVE_COLOR, 'shape': wrap([ball(*b) for b in SLEEVE_BALLS])},
+    ]
+    number = 3
+    for color, (finger, (joints, palm)) in enumerate(CHAINS.items(), 1):
+        for i in range(3):
+            axes = bone_axes(joints[i + 1] - joints[i], palm)
+            piece = {'bone': f'{finger}{i + 1}', 'number': number, 'color': color, 'shape': finger_piece(joints, RADIUS[finger], i, axes)}
+            if finger == 'thumb' and i == 0:
+                piece.update(number=1, color=0)
+            pieces.append(piece)
+            number += 1
+        pieces.append({**piece, 'shape': nail(joints, RADIUS[finger], axes), 'is_nail': True})
+    return pieces
 
 
 # ---------- 2. The skeleton ----------
@@ -194,12 +172,7 @@ def add_skeleton():
 
     add_bone('hand', np.zeros(3), np.array([0, 3.6, 0]), [0, 0, 1], '')
     add_bone('forearm', np.zeros(3), np.array([0, -2.9, 0]), [0, 0, 1], 'hand')
-    chains = {'thumb': (THUMB, -THUMBNAIL)}
-    for finger in FINGERS:
-        along = finger_directions(finger)[0]
-        joints = [KNUCKLES[finger] + along * distance for distance in np.cumsum([0, *LENGTHS[finger]])]
-        chains[finger] = (joints, [0, 0, 1])
-    for finger, (joints, palm) in chains.items():
+    for finger, (joints, palm) in CHAINS.items():
         parent = 'hand'
         for number in (1, 2, 3):
             add_bone(f'{finger}{number}', joints[number - 1], joints[number], palm, parent)
@@ -208,103 +181,37 @@ def add_skeleton():
     return skeleton
 
 
-# ---------- 3. Weights ----------
+# ---------- 3. Attaching the pieces ----------
 
-BONES = ['hand', 'forearm'] + [f'{finger}{number}' for finger in ['thumb', *FINGERS] for number in (1, 2, 3)]
+def make_hand_object(pieces, skeleton):
+    """Puts all the pieces in one Blender object, and attaches each piece to its bone."""
+    points, triangles, owner = [], [], []
+    for index, piece in enumerate(pieces):
+        piece_points, piece_triangles = piece['shape']
+        triangles += [[corner + len(points) for corner in triangle] for triangle in piece_triangles]
+        points += piece_points.tolist()
+        owner += [index] * len(piece_points)
 
-
-def split_by_joint(start, first, second):
-    """Shares one finger's pull between its 3 bones. Inputs go from 0 to 1 at each joint."""
-    return start * (1 - first), start * first * (1 - second), start * first * second
-
-
-def find_weights(points, faces):
-    """How much each bone pulls each point. Every row adds up to 1."""
-    weights = np.zeros((len(points), len(BONES)))
-    column = {name: number for number, name in enumerate(BONES)}
-    distances = np.stack([finger_shape(points, KNUCKLES[f], finger_directions(f), LENGTHS[f], RADIUS[f]) for f in FINGERS], -1)
-    to_thumb = thumb_shape(points)
-
-    # Fingers: nearby skin belongs mostly to the closest finger, and changes bones around each joint.
-    closeness = np.exp(-np.maximum(distances, 0) / 0.10)
-    closeness /= np.maximum(closeness.sum(-1, keepdims=True), 1e-9)
-    for number, finger in enumerate(FINGERS):
-        s = (points - KNUCKLES[finger]) @ finger_directions(finger)[0]
-        first, second = LENGTHS[finger][0], LENGTHS[finger][0] + LENGTHS[finger][1]
-        shares = split_by_joint(ramp(-0.5, 0.55, s), ramp(first - 0.36, first + 0.36, s), ramp(second - 0.3, second + 0.3, s))
-        for bone, share in enumerate(shares, 1):
-            weights[:, column[f'{finger}{bone}']] = closeness[:, number] * share
-
-    # Thumb: its first bone also gently pulls the soft pad of the palm around it.
-    past = [(points - THUMB[i]) @ unit(THUMB[i + 1] - THUMB[i]) for i in range(3)]
-    pad = ramp(0.55, -0.02, tube(points, THUMB[0], THUMB[1], RADIUS['thumb'][0], RADIUS['thumb'][1])) * ramp(-0.35, 0.9, past[0])
-    on_thumb = ramp(0.45, 0, to_thumb) * (to_thumb < distances.min(-1))
-    knuckle, joint = ramp(-0.36, 0.36, past[1]) * on_thumb, ramp(-0.3, 0.3, past[2]) * on_thumb
-    weights *= (1 - knuckle)[:, None]
-    pull = np.maximum(pad * (1 - weights.sum(-1)), knuckle)
-    for bone, share in enumerate(split_by_joint(pull, knuckle, joint), 1):
-        weights[:, column[f'thumb{bone}']] = share
-
-    weights[:, column['forearm']] = ramp(0.35, -0.75, points[:, 1])
-    weights /= np.maximum(weights.sum(-1), 1)[:, None]
-    weights[:, column['hand']] = 1 - weights.sum(-1)  # the palm takes whatever is left
-
-    # Average each point with its neighbors a few times, so the skin has no sharp folds.
-    edges = np.array([(face[i], face[i - 1]) for face in faces for i in range(4)])
-    neighbors = np.bincount(edges.ravel(), minlength=len(points))[:, None]
-    for _ in range(3):
-        total = np.zeros_like(weights)
-        np.add.at(total, edges[:, 0], weights[edges[:, 1]])
-        np.add.at(total, edges[:, 1], weights[edges[:, 0]])
-        weights = (weights + total / neighbors) / 2
-    return weights / weights.sum(-1, keepdims=True)
-
-
-# ---------- Putting it together ----------
-
-def finger_colors(points):
-    """
-    For the colors: which finger each point is closest to (1 = thumb ... 5 = pinky), and how far
-    past the line where that finger's color starts it is (negative = palm color).
-    """
-    distances = [thumb_shape(points)]
-    past = [(points - THUMB[1]) @ unit(THUMB[2] - THUMB[1]) - 0.12]
-    for finger in FINGERS:
-        distances.append(finger_shape(points, KNUCKLES[finger], finger_directions(finger), LENGTHS[finger], RADIUS[finger]))
-        past.append((points - KNUCKLES[finger]) @ finger_directions(finger)[0] - 0.72)
-    part = np.argmin(distances, 0) + 1
-    return part, np.choose(part - 1, past)
-
-
-def make_hand_object(points, faces, weights, skeleton):
-    """Makes the Blender object, saves the extra facts export_hands.py needs, and connects the skeleton."""
     mesh = bpy.data.meshes.new('Hand')
-    mesh.from_pydata(points.tolist(), [], faces)
-    mesh.shade_smooth()
+    mesh.from_pydata(points, [], triangles)
     hand = bpy.data.objects.new('Hand', mesh)
     bpy.context.scene.collection.objects.link(hand)
     hand.parent = skeleton
+    hand.modifiers.new('Follow the skeleton', 'ARMATURE').object = skeleton
 
-    part, past = finger_colors(points)
-    facts = {'finger': part, 'past_color_line': past, 'down_the_arm': -points[:, 1]}
-    for name, values in facts.items():
-        mesh.attributes.new(name, 'FLOAT', 'POINT').data.foreach_set('value', values.astype(np.float32))
+    # Facts about each point, for export_hands.py.
+    for name in ('number', 'color', 'is_nail'):
+        values = np.array([pieces[index].get(name, 0) for index in owner], np.float32)
+        mesh.attributes.new(name, 'FLOAT', 'POINT').data.foreach_set('value', values)
 
     palette = np.array([[(int(color[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)] for color in PREVIEW_COLORS])
-    colors = palette[np.where(past > 0, part, 0)]
+    colors = np.array([[*(palette[pieces[i]['color']] * 0.4 + 0.6 if pieces[i].get('is_nail') else palette[pieces[i]['color']]), 1] for i in owner])
     layer = mesh.color_attributes.new('Colors', 'FLOAT_COLOR', 'POINT')
-    layer.data.foreach_set('color', np.c_[colors, np.ones(len(colors))].ravel().astype(np.float32))
+    layer.data.foreach_set('color', colors.ravel().astype(np.float32))
 
-    for number, name in enumerate(BONES):
-        group = hand.vertex_groups.new(name=name)
-        for i in np.nonzero(weights[:, number] > 0.004)[0]:
-            group.add([int(i)], float(weights[i, number]), 'REPLACE')
-
-    follow = hand.modifiers.new('Follow the skeleton', 'ARMATURE')
-    follow.object = skeleton
-    follow.use_deform_preserve_volume = True  # keeps fingers thick where they bend
-    smooth = hand.modifiers.new('Smooth the skin at joints', 'CORRECTIVE_SMOOTH')
-    smooth.iterations = 6
+    for index, piece in enumerate(pieces):
+        group = hand.vertex_groups.get(piece['bone']) or hand.vertex_groups.new(name=piece['bone'])
+        group.add([i for i, o in enumerate(owner) if o == index], 1.0, 'REPLACE')
     return hand
 
 
@@ -363,13 +270,12 @@ def pose_every_letter(skeleton):
 def main():
     """Does all the steps and saves the .blend file."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    points, faces = sculpt()
-    weights = find_weights(points, faces)
+    pieces = make_pieces()
     skeleton = add_skeleton()
-    make_hand_object(points, faces, weights, skeleton)
+    hand = make_hand_object(pieces, skeleton)
     pose_every_letter(skeleton)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_FILE, compress=True)
-    print(f'Signly: built a hand with {len(points)} points and posed it for {len(RECIPES["letters"])} letters')
+    print(f'Signly: built a hand with {len(pieces)} pieces ({len(hand.data.vertices)} points) and posed it for {len(RECIPES["letters"])} letters')
 
 
 main()

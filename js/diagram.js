@@ -513,10 +513,11 @@ const MAX_SAVED_PICTURES = 150;
  * @param {string} letter - The letter.
  * @param {Array<[string, number]>} view - How the hand is turned.
  * @param {number[]} viewBox - The picture frame.
+ * @param {number} middle - How close the middle of the hand is (z).
  * @param {{flipX?:boolean, highlightFingers?:string[]}} options - See renderHandDiagram.
  * @returns {string|null} The picture's address, or null if this browser can't draw 3D.
  */
-function make3dPicture(letter, view, viewBox, options) {
+function make3dPicture(letter, view, viewBox, middle, options) {
   const red = options.highlightFingers ?? [];
   // An arrow makes the frame bigger, so the frame is part of the name too.
   const name = JSON.stringify([letter, view, viewBox, red, options.flipX]);
@@ -527,7 +528,7 @@ function make3dPicture(letter, view, viewBox, options) {
   for (const finger of red) {
     colors[finger] = DIAGRAM_COLORS.highlight3d;
   }
-  const picture = drawHand(letter, { view, viewBox, colors, ink: DIAGRAM_COLORS.outline, flipX: options.flipX ?? false });
+  const picture = drawHand(letter, { view, viewBox, colors, ink: DIAGRAM_COLORS.outline, flipX: options.flipX ?? false, middle });
   if (picture) {
     if (savedPictures.size >= MAX_SAVED_PICTURES) {
       savedPictures.clear();
@@ -560,42 +561,79 @@ export function renderHandDiagram(svg, letter, options = {}) {
   if (waitForHands(svg, () => renderHandDiagram(svg, letter, options))) {
     return;
   }
-  svg.replaceChildren();
   const pose = poseFor(letter);
   if (!pose) {
+    svg.replaceChildren();
     return;
   }
   let { shapes, viewBox, center } = buildDiagramShapes(buildHand(pose), {
     ...options, thumbLayer: pose.thumb.layer, motion: pose.motion,
   });
   let view = pose.view ?? [];
+  let middle = center[2];
   const { yaw, pitch } = options.turn ?? { yaw: 0, pitch: 0 };
   if (yaw !== 0 || pitch !== 0) {
     // Extra turns are added after the recipe's own view, like walking around a statue. The shape
     // and the picture's size stay the same. The middle of the hand stays in the middle.
     const turn = [['y', yaw], ['x', pitch]];
     view = [...view, ...turn];
-    const [x, y] = project(applyRotations(center, turn), options.flipX);
+    const turnedCenter = applyRotations(center, turn);
+    const [x, y] = project(turnedCenter, options.flipX);
+    middle = turnedCenter[2];
     viewBox = [x - viewBox[2] / 2, y - viewBox[3] / 2, viewBox[2], viewBox[3]];
     // Arrows only make sense from the normal angle, so they're left out here. So is the flat
     // drawing's thumb order: from another side, its real depth is right.
     shapes = buildDiagramShapes(buildHand({ ...pose, view }), { ...options, arrow: null }).shapes;
   }
-  svg.setAttribute('viewBox', viewBox.map((n) => n.toFixed(3)).join(' '));
   svg.setAttribute('role', 'img');
   let label = 'Diagram of the handshape for the letter ' + letter;
   if (pose.motion) {
     label += ', with an arrow showing the movement';
   }
   svg.setAttribute('aria-label', label);
-  const picture = make3dPicture(letter, view, viewBox, options);
-  if (!picture) {
+  const picture = make3dPicture(letter, view, viewBox, middle, options);
+  swapPicture(svg, picture, () => {
+    svg.replaceChildren();
+    svg.setAttribute('viewBox', viewBox.map((n) => n.toFixed(3)).join(' '));
+    if (picture) {
+      const [x, y, width, height] = viewBox;
+      svg.append(svgElement('image', { href: picture, x, y, width, height }));
+      shapes = shapes.filter((shape) => shape.type === 'motion');
+    }
     drawShapes(svg, shapes);
+  });
+}
+
+/** For each diagram: the number of its newest drawing, and of the one on screen now. */
+const drawingNumbers = new WeakMap();
+
+/**
+ * Changes a diagram without a flash. Browsers need a moment to unpack a new picture. If we took the
+ * old one away first, the diagram could be blank for that moment, which looks like flickering when
+ * you drag. So the old picture stays until the new one is ready.
+ * @param {SVGElement} svg - The diagram.
+ * @param {string|null} picture - The new picture's address, or null for a flat drawing.
+ * @param {function():void} show - Puts the new drawing in the diagram.
+ * @returns {void}
+ */
+function swapPicture(svg, picture, show) {
+  const numbers = drawingNumbers.get(svg) ?? { newest: 0, shown: 0 };
+  drawingNumbers.set(svg, numbers);
+  numbers.newest += 1;
+  const mine = numbers.newest;
+  const showMine = () => {
+    if (mine > numbers.shown) { // never go back to an older drawing
+      numbers.shown = mine;
+      show();
+    }
+  };
+  if (!picture || !svg.querySelector('image')) {
+    showMine(); // there's no old picture to keep
     return;
   }
-  const [x, y, width, height] = viewBox;
-  svg.append(svgElement('image', { href: picture, x, y, width, height }));
-  drawShapes(svg, shapes.filter((shape) => shape.type === 'motion'));
+  const loader = new Image();
+  loader.src = picture;
+  loader.decode().then(showMine, showMine);
 }
 
 /**
@@ -632,7 +670,7 @@ export function enableDragToTurn(svg, redraw) {
     }
     // Half a degree per pixel dragged; looking up/down is limited to +-80 degrees.
     turn.yaw = dragStart.yaw + (event.clientX - dragStart.x) * 0.5;
-    turn.pitch = Math.max(-80, Math.min(80, dragStart.pitch - (event.clientY - dragStart.y) * 0.5));
+    turn.pitch = Math.max(-80, Math.min(80, dragStart.pitch + (event.clientY - dragStart.y) * 0.5));
     redraw(turn);
   });
   const stop = () => {

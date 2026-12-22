@@ -41,7 +41,7 @@ None of the tests in `tests/` need a camera, because the helpers in `tests/helpe
 | `drill-quiz.test.js` | Practice sets (repeats, never the same letter twice in a row, the summary) and reading quiz questions |
 | `facts-streak.test.js` | Fun facts without repeats, the practice streak, "practice next" suggestions, and the J and Z data |
 | `handModel.test.js` | The 3D diagram hand: bone lengths, rotations, the thumb touching the fingertip in F, O, D, and W, and drawing order |
-| `hand3d.test.js` | The Blender hands match the recipes, no thumb goes through a finger, each thumb touches what it should, fists are closed, and the hand stays in the picture when you turn it |
+| `hand3d.test.js` | The Blender hands match the recipes, no thumb goes through a finger, each thumb touches what it should, fists are closed, the pieces never change shape, and the hand follows your finger and stays in the picture when you turn it |
 | `diagram-accuracy.test.js` | Diagram finger bends match real signers, the coach recognizes all 24 diagrams, and Y's thumb angle matches real signers |
 | `letters.test.js` | Every letter has short steps, the fact-checked details are there, and R crosses the right way |
 | `learn-mode.test.js` | The Learn screen on a pretend page: what gets recorded, and when the hint is neutral, a fix, or correct |
